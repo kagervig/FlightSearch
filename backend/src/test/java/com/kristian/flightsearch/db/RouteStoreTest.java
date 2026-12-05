@@ -311,14 +311,10 @@ class RouteStoreTest {
     }
 
     @Test
-    @DisplayName("routeHome() returns empty legs when no path exists in the graph")
+    @DisplayName("routeHome() returns no options when no path exists in the graph")
     void testRouteHomeNoPath() {
         FlyHomeResult result = RouteStore.routeHome("ZZZ", "YYY", graph, conn);
-        assertFalse(result.options().isEmpty());
-        FlyHomeOption best = result.options().get(0);
-        assertFalse(best.direct());
-        assertTrue(best.legs().isEmpty());
-        assertEquals(0, best.totalPrice());
+        assertTrue(result.options().isEmpty());
     }
 
     @Test

@@ -129,10 +129,7 @@ export function RouteBuilderContent() {
 
   const journeyCodes = journey.map((h) => h.code);
 
-  // No-route-home: backend returns a first option with no legs and direct=false when Dijkstra finds no path
-  const noRouteHome =
-    flyHomeQuery.isSuccess &&
-    (flyHomeQuery.data.options[0]?.legs.length === 0 && !flyHomeQuery.data.options[0]?.direct);
+  const noRouteHome = flyHomeQuery.isSuccess && flyHomeQuery.data.options.length === 0;
 
   const flyHomePrice = flyHomeQuery.data?.options[0]?.totalPrice;
   const showClosingActions = !!homeCode && hopCount > 0 && !closed && !isPendingStay && !isReturnHomeMode;
