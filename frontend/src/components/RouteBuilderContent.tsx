@@ -324,6 +324,10 @@ export function RouteBuilderContent() {
             spiderDestinations={spiderCodes}
             hoveredDestination={hoveredFlight}
             onSpiderHover={setHoveredFlight}
+            onSpiderClick={(code) => {
+              const flight = onwardQuery.data?.find((f) => f.destination === code);
+              if (flight) handlePickFlight(flight);
+            }}
           />
         </div>
 

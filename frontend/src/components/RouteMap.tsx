@@ -2,12 +2,12 @@
 
 /**
  * Visualises a multi-city flight journey as animated great-circle arcs on a world map.
- * Uses D3's geoNaturalEarth1 projection and TopoJSON world topology data from CDN.
- * Supports scroll-to-zoom and drag-to-pan. Defaults to a view fitted around the route.
+ * Uses D3 geo projections and TopoJSON world topology data from CDN.
+ * Supports scroll-to-zoom, drag-to-pan, and three projection styles.
  */
 
 import { useEffect, useRef, useState, useId, useCallback } from "react";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Globe } from "lucide-react";
 import { formatDuration } from "@/lib/utils";
 import type { ZoomBehavior, ZoomTransform } from "d3";
 
@@ -38,8 +38,10 @@ interface RouteMapProps {
   spiderDestinations?: string[];
   /** Destination code to highlight (from external hover, e.g. the flight list) */
   hoveredDestination?: string | null;
-  /** Called when the user hovers or un-hovers a spider arc on the map */
+  /** Called when the user hovers or un-hovers a spider arc/dot/label on the map */
   onSpiderHover?: (code: string | null) => void;
+  /** Called when the user clicks a spider destination dot or label */
+  onSpiderClick?: (code: string) => void;
   /**
    * Per-leg metadata for the arc midpoint cards (parallel to the gaps in the
    * journey array, i.e. index 0 = journey[0]→journey[1]).
@@ -51,17 +53,27 @@ interface RouteMapProps {
 const FLIGHT_PATH_STROKE_WIDTH = 2.5;
 const SPIDER_STROKE_WIDTH = FLIGHT_PATH_STROKE_WIDTH;
 const COUNTRY_BORDER_STROKE_WIDTH = 0.4;
-const MARKER_RADIUS = 4.5;
+const MARKER_RADIUS = 5;
 const MARKER_STROKE_WIDTH = 1.5;
-const SPIDER_DEST_DOT_RADIUS = 3;
+const SPIDER_DEST_DOT_RADIUS = 4;
+const SPIDER_HIT_RADIUS = 14;
 
 // Airport label tile layout
-const FONT_SIZE = 10;
-const TILE_PAD_X = 5;
-const TILE_PAD_Y = 2;
-const TILE_CORNER = 4;
+const FONT_SIZE = 12;
+const TILE_PAD_X = 6;
+const TILE_PAD_Y = 3;
+const TILE_CORNER = 5;
 const TILE_OFFSET_X = 10;
-const TILE_OFFSET_Y = -7;
+const TILE_OFFSET_Y = -8;
+
+// Projection styles
+const PROJ_CYCLE = ["naturalEarth", "mercator", "equalEarth"] as const;
+type ProjStyle = typeof PROJ_CYCLE[number];
+const PROJ_LABEL: Record<ProjStyle, string> = {
+  naturalEarth: "Natural",
+  mercator: "Mercator",
+  equalEarth: "Equal Earth",
+};
 
 // Module-level cache so world data is fetched only once per page session
 let worldDataCache: unknown = null;
@@ -85,6 +97,7 @@ export function RouteMap({
   spiderDestinations,
   hoveredDestination,
   onSpiderHover,
+  onSpiderClick,
   legMeta,
 }: RouteMapProps) {
   const uid = useId().replace(/:/g, "");
@@ -92,6 +105,7 @@ export function RouteMap({
   const svgRef = useRef<SVGSVGElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
+  const [projStyle, setProjStyle] = useState<ProjStyle>("naturalEarth");
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const initialTransformRef = useRef<ZoomTransform | null>(null);
   // Cached d3 module reference so the reset handler doesn't need a dynamic import
@@ -111,7 +125,7 @@ export function RouteMap({
     d3.select(svgRef.current)
       .selectAll<SVGPathElement, unknown>(".spider-path")
       .transition("spider-opacity")
-      .duration(80)
+      .duration(180)
       .attr("stroke-opacity", function() {
         const dest = (this as SVGPathElement).getAttribute("data-dest");
         return dest === hovered ? 1 : 0;
@@ -239,8 +253,14 @@ export function RouteMap({
           ? journeyLons.reduce((s, l) => s + l, 0) / journeyLons.length
           : 0;
 
-      const projection = d3
-        .geoNaturalEarth1()
+      const baseProj =
+        projStyle === "mercator"
+          ? d3.geoMercator()
+          : projStyle === "equalEarth"
+          ? d3.geoEqualEarth()
+          : d3.geoNaturalEarth1();
+
+      const projection = baseProj
         .rotate([-meanLon, 0])
         .scale(width / 6.28)
         .translate([width / 2, height / 2]);
@@ -326,7 +346,8 @@ export function RouteMap({
               d3.select(svgRef.current!).select(".spider-tooltip").attr("display", "none");
               onSpiderHover?.(null);
               applyHighlight(null);
-            });
+            })
+            .on("click", () => { onSpiderClick?.(destCode); });
 
           // Collect destination position for labels
           const projected = projection([dest.lng, dest.lat]);
@@ -335,9 +356,25 @@ export function RouteMap({
           }
         }
 
-        // Spider destination dots — small amber circles at each available next hop
+        // Spider destination dot groups — visual dot + transparent hit area
         for (const sd of spiderDestData) {
-          g.append("circle")
+          const dotGrp = g.append("g")
+            .attr("class", "spider-dest-dot-group")
+            .attr("data-dest", sd.code)
+            .attr("cursor", "pointer")
+            .attr("opacity", 0);
+
+          // Invisible hit area — larger than the visual dot for easier clicking
+          dotGrp.append("circle")
+            .attr("class", "spider-dest-hit")
+            .attr("cx", sd.x)
+            .attr("cy", sd.y)
+            .attr("r", SPIDER_HIT_RADIUS)
+            .attr("fill", "transparent")
+            .attr("stroke", "none");
+
+          // Visual dot
+          dotGrp.append("circle")
             .attr("class", "spider-dest-dot")
             .attr("cx", sd.x)
             .attr("cy", sd.y)
@@ -345,6 +382,14 @@ export function RouteMap({
             .attr("fill", "#eab308")
             .attr("stroke", "none")
             .attr("pointer-events", "none");
+
+          dotGrp
+            .on("mouseenter", () => { onSpiderHover?.(sd.code); applyHighlight(sd.code); })
+            .on("mouseleave", () => { onSpiderHover?.(null); applyHighlight(null); })
+            .on("click", () => { onSpiderClick?.(sd.code); });
+
+          // Fade in
+          dotGrp.transition().duration(300).delay(spiderDestData.indexOf(sd) * 15).attr("opacity", 1);
         }
 
         // Spider destination labels — always-on tiles showing airport code + city
@@ -352,8 +397,8 @@ export function RouteMap({
           const tileSpiderBg = isDarkMode ? "#1a1a0a" : "#fefce8";
           const tileSpiderFg = isDarkMode ? "#fde68a" : "#78350f";
           const tileSpiderBorder = "#eab308";
-          const spiderLabelFontSize = 8;
-          const spiderLabelPadX = 4;
+          const spiderLabelFontSize = 10;
+          const spiderLabelPadX = 5;
           const spiderLabelPadY = 2;
           const spiderLabelH = spiderLabelFontSize + spiderLabelPadY * 2;
 
@@ -367,7 +412,8 @@ export function RouteMap({
               .attr("data-ox", sd.ox)
               .attr("data-oy", sd.oy)
               .attr("transform", `translate(${sd.x + sd.ox}, ${sd.y + sd.oy})`)
-              .attr("pointer-events", "none");
+              .attr("cursor", "pointer")
+              .attr("opacity", 0);
 
             const textEl = grp.append("text")
               .attr("x", spiderLabelPadX)
@@ -386,6 +432,14 @@ export function RouteMap({
               .attr("fill", tileSpiderBg)
               .attr("stroke", tileSpiderBorder)
               .attr("stroke-width", 0.8);
+
+            grp
+              .on("mouseenter", () => { onSpiderHover?.(sd.code); applyHighlight(sd.code); })
+              .on("mouseleave", () => { onSpiderHover?.(null); applyHighlight(null); })
+              .on("click", () => { onSpiderClick?.(sd.code); });
+
+            // Fade in with slight delay per label
+            grp.transition().duration(300).delay(spiderDestData.indexOf(sd) * 15).attr("opacity", 1);
           }
         }
       }
@@ -445,14 +499,14 @@ export function RouteMap({
             const textEl = badge.append("text")
               .attr("text-anchor", "middle")
               .attr("dominant-baseline", "central")
-              .attr("font-size", 8.5)
+              .attr("font-size", 10)
               .attr("font-weight", "600")
               .attr("font-family", "system-ui, sans-serif")
               .attr("fill", "white")
               .text(label);
             const textW = (textEl.node() as SVGTextElement).getBBox().width;
-            const padX = 7;
-            const cardH = 18;
+            const padX = 8;
+            const cardH = 20;
             badge.insert("rect", "text")
               .attr("x", -(textW / 2 + padX))
               .attr("y", -cardH / 2)
@@ -464,14 +518,14 @@ export function RouteMap({
               .attr("stroke-width", 1);
           } else {
             badge.append("circle")
-              .attr("r", 8)
+              .attr("r", 9)
               .attr("fill", "#3b82f6")
               .attr("stroke", "white")
               .attr("stroke-width", 1.5);
             badge.append("text")
               .attr("text-anchor", "middle")
               .attr("dominant-baseline", "central")
-              .attr("font-size", 7)
+              .attr("font-size", 8)
               .attr("font-weight", "700")
               .attr("font-family", "system-ui, sans-serif")
               .attr("fill", "white")
@@ -491,7 +545,7 @@ export function RouteMap({
         if (!airport) return;
         const projected = projection([airport.lng, airport.lat]);
         if (!projected) return;
-        markerData.push({ code, x: projected[0], y: projected[1], ox: 10, oy: -7 });
+        markerData.push({ code, x: projected[0], y: projected[1], ox: 10, oy: -8 });
       });
 
       // Markers use data binding so the zoom handler can update positions
@@ -710,6 +764,9 @@ export function RouteMap({
             g.selectAll<SVGCircleElement, unknown>(".spider-dest-dot")
               .attr("r", SPIDER_DEST_DOT_RADIUS / k);
 
+            g.selectAll<SVGCircleElement, unknown>(".spider-dest-hit")
+              .attr("r", SPIDER_HIT_RADIUS / k);
+
             g.selectAll<SVGGElement, unknown>(".spider-dest-label-group")
               .attr("transform", function() {
                 const x = parseFloat((this as SVGGElement).getAttribute("data-x") ?? "0");
@@ -722,14 +779,16 @@ export function RouteMap({
 
         svg.call(zoom);
 
-        // Animate pan/zoom when reframing an existing journey; jump on first draw
-        if (initialTransformRef.current) {
+        // Jump to previous position first so there's no flash to world-view,
+        // then smoothly animate to the new target position.
+        const startTransform = initialTransformRef.current ?? initialTransform;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        svg.call(zoom.transform as any, startTransform);
+
+        if (initialTransformRef.current && changed) {
           svg.transition().duration(600).ease(d3.easeCubicInOut)
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .call(zoom.transform as any, initialTransform);
-        } else {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          svg.call(zoom.transform as any, initialTransform);
         }
 
         zoomRef.current = zoom;
@@ -747,12 +806,12 @@ export function RouteMap({
           .attr("fill", isDark ? "#0f172a" : "white")
           .attr("stroke", "#eab308")
           .attr("stroke-width", 0.8)
-          .attr("x", -5).attr("y", -15)
-          .attr("height", 19).attr("width", 40);
+          .attr("x", -5).attr("y", -16)
+          .attr("height", 21).attr("width", 40);
         tooltipGrp.append("text")
           .attr("class", "tooltip-text")
           .attr("y", -2)
-          .attr("font-size", 11)
+          .attr("font-size", 13)
           .attr("font-weight", "700")
           .attr("font-family", "system-ui, sans-serif")
           .attr("fill", isDark ? "#fde047" : "#a16207");
@@ -787,7 +846,7 @@ export function RouteMap({
     return () => {
       cancelled = true;
     };
-  }, [journey, airports, spiderDestinations, legMeta, containerWidth, containerHeight, fullPage, uid, mapHeight, interactive, onSpiderHover, applyHighlight]);
+  }, [journey, airports, spiderDestinations, legMeta, containerWidth, containerHeight, fullPage, uid, mapHeight, interactive, projStyle, onSpiderHover, onSpiderClick, applyHighlight]);
 
   const handleReset = useCallback(() => {
     if (!svgRef.current || !zoomRef.current || !initialTransformRef.current || !d3Ref.current) return;
@@ -799,6 +858,13 @@ export function RouteMap({
       .call(zoomRef.current.transform as any, initialTransformRef.current);
   }, []);
 
+  const cycleProjStyle = useCallback(() => {
+    setProjStyle((prev) => {
+      const idx = PROJ_CYCLE.indexOf(prev);
+      return PROJ_CYCLE[(idx + 1) % PROJ_CYCLE.length];
+    });
+  }, []);
+
   if (fullPage) {
     return (
       <div
@@ -808,22 +874,40 @@ export function RouteMap({
       >
         <svg ref={svgRef} style={{ display: "block", width: "100%", height: "100%" }} />
         {interactive && (
-          <button
-            type="button"
-            onClick={handleReset}
-            className="absolute top-3 right-3 flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors z-10"
-            style={{
-              background: "color-mix(in srgb, var(--background) 85%, transparent)",
-              backdropFilter: "blur(4px)",
-              padding: "4px 8px",
-              borderRadius: "8px",
-              border: "1px solid var(--border)",
-            }}
-            aria-label="Reset map view"
-          >
-            <RotateCcw className="w-3 h-3" />
-            Reset
-          </button>
+          <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+            <button
+              type="button"
+              onClick={cycleProjStyle}
+              className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground transition-colors"
+              style={{
+                background: "color-mix(in srgb, var(--background) 85%, transparent)",
+                backdropFilter: "blur(4px)",
+                padding: "4px 10px",
+                borderRadius: "8px",
+                border: "1px solid var(--border)",
+              }}
+              title="Cycle map projection"
+            >
+              <Globe className="w-3 h-3" />
+              {PROJ_LABEL[projStyle]}
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors"
+              style={{
+                background: "color-mix(in srgb, var(--background) 85%, transparent)",
+                backdropFilter: "blur(4px)",
+                padding: "4px 8px",
+                borderRadius: "8px",
+                border: "1px solid var(--border)",
+              }}
+              aria-label="Reset map view"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Reset
+            </button>
+          </div>
         )}
       </div>
     );
