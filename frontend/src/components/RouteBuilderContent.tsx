@@ -14,44 +14,24 @@
 
 import { useReducer, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { Plane, AlertCircle, ArrowRight, RotateCcw } from "lucide-react";
-import { journeyReducer, initialState, deriveJourney } from "@/lib/journeyReducer";
+import { Plane, AlertCircle, RotateCcw } from "lucide-react";
+import { journeyReducer, initialState, deriveJourney, computeLegTimes } from "@/lib/journeyReducer";
 import type { FlightLeg } from "@/lib/journeyReducer";
+import type { ApiAirport, RouteSearchResult, FlyHomeOption, FlyHomeResult } from "@/lib/apiTypes";
 import { AirportAutocomplete } from "@/components/AirportAutocomplete";
 import { RouteMap } from "@/components/RouteMap";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
+import { ItineraryDrawer } from "@/components/routebuilder/ItineraryDrawer";
+import { OnwardFlightCard } from "@/components/routebuilder/OnwardFlightCard";
+import { PendingStayPicker } from "@/components/routebuilder/PendingStayPicker";
+import { FlyHomeOptions } from "@/components/routebuilder/FlyHomeOptions";
+import { TripComplete } from "@/components/routebuilder/TripComplete";
+import { MapHUD } from "@/components/routebuilder/MapHUD";
+import { Tutorial, isTutorialDone } from "@/components/routebuilder/Tutorial";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-
-// --- API response shapes ---
-
-interface ApiAirport {
-  code: string;
-  city: string;
-  latitude: number;
-  longitude: number;
-}
-
-interface RouteSearchResult {
-  flightNumber: string;
-  origin: string;
-  destination: string;
-  destinationCity: string;
-  price: number;
-  airline: string;
-  departureTime: string;
-  distanceKm: number;
-  durationMinutes: number;
-}
-
-interface FlyHomeResult {
-  direct: boolean;
-  legs: RouteSearchResult[];
-  totalPrice: number;
-}
 
 // --- Helper functions ---
 
@@ -59,37 +39,25 @@ function fmtPrice(p: number): string {
   return `£${p.toLocaleString()}`;
 }
 
-function fmtDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m > 0 ? `${h}h ${m}m` : `${h}h`;
-}
-
 function fmtDate(d: Date): string {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
-
-/** Trims Java LocalTime "HH:MM:SS" to "HH:MM". */
-function fmtTime(timeStr: string): string {
-  return timeStr.slice(0, 5);
-}
-
-/** Returns the arrival time string given a departure time and duration in minutes. */
-function arrivalTime(departureTime: string, durationMinutes: number): string {
-  const [h, m] = departureTime.split(":").map(Number);
-  const total = h * 60 + m + durationMinutes;
-  const arrH = Math.floor(total / 60) % 24;
-  const arrM = total % 60;
-  return `${String(arrH).padStart(2, "0")}:${String(arrM).padStart(2, "0")}`;
 }
 
 // --- Main component ---
 
 export function RouteBuilderContent() {
   const [homeCode, setHomeCode] = useState("");
+  const [hoveredFlight, setHoveredFlight] = useState<string | null>(null);
   const [departureDate, setDepartureDate] = useState(
     () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
   );
+  const [isPendingStay, setIsPendingStay] = useState(false);
+  const [isReturnHomeMode, setIsReturnHomeMode] = useState(false);
+
+  // Tutorial state; initialised lazily to avoid SSR mismatch
+  const [showTutorial, setShowTutorial] = useState(() => !isTutorialDone());
+  // Incremented each time a flight is picked so the Tutorial knows to advance from step 2
+  const [flightPickCount, setFlightPickCount] = useState(0);
 
   // Reducer is initialised with a placeholder; SET_HOME resets it once the
   // user picks a home airport.
@@ -127,7 +95,7 @@ export function RouteBuilderContent() {
       if (!res.ok) throw new Error("Failed to load flights");
       return res.json();
     },
-    enabled: !!homeCode && !closed && !atCap,
+    enabled: !!homeCode && !closed && !atCap && !isPendingStay,
     staleTime: 60_000,
   });
 
@@ -161,21 +129,13 @@ export function RouteBuilderContent() {
 
   const journeyCodes = journey.map((h) => h.code);
 
-  // Hops that get a nights stepper (all visited cities after home, excluding the
-  // return-home leg at the end of a closed round trip)
-  const nightHops = useMemo(() => {
-    const hops = journey.slice(1);
-    const trimmed =
-      closed && hops.at(-1)?.code === homeCode ? hops.slice(0, -1) : hops;
-    return trimmed.map((h, i) => ({ ...h, journeyIndex: i + 1 }));
-  }, [journey, closed, homeCode]);
-
-  // No-route-home: backend returns legs=[] when Dijkstra finds no path
+  // No-route-home: backend returns a first option with no legs and direct=false when Dijkstra finds no path
   const noRouteHome =
-    flyHomeQuery.isSuccess && flyHomeQuery.data.legs.length === 0 && !flyHomeQuery.data.direct;
+    flyHomeQuery.isSuccess &&
+    (flyHomeQuery.data.options[0]?.legs.length === 0 && !flyHomeQuery.data.options[0]?.direct);
 
-  const flyHomePrice = flyHomeQuery.data?.totalPrice;
-  const showClosingActions = !!homeCode && hopCount > 0 && !closed;
+  const flyHomePrice = flyHomeQuery.data?.options[0]?.totalPrice;
+  const showClosingActions = !!homeCode && hopCount > 0 && !closed && !isPendingStay && !isReturnHomeMode;
 
   // --- Handlers ---
 
@@ -191,12 +151,15 @@ export function RouteBuilderContent() {
   }
 
   function handlePickFlight(flight: RouteSearchResult) {
+    const { arriveTime, dayShift } = computeLegTimes(flight.departureTime, flight.durationMinutes);
     const leg: FlightLeg = {
       flightNumber: flight.flightNumber,
       airline: flight.airline,
       departureTime: flight.departureTime,
       durationMinutes: flight.durationMinutes,
       cityName: flight.destinationCity,
+      arriveTime,
+      dayShift,
     };
     dispatch({
       type: "APPEND_HOP",
@@ -205,13 +168,33 @@ export function RouteBuilderContent() {
       distanceKm: flight.distanceKm,
       leg,
     });
+    setIsPendingStay(true);
+    setFlightPickCount((c) => c + 1);
   }
 
-  function handleFlyHome() {
-    if (!flyHomeQuery.data) return;
-    const price = flyHomeQuery.data.totalPrice;
-    const firstLeg = flyHomeQuery.data.legs[0];
-    dispatch({ type: "FLY_HOME", price, distanceKm: firstLeg?.distanceKm });
+  function handleConfirmStay(nights: number) {
+    dispatch({ type: "SET_NIGHTS", index: journey.length - 1, nights });
+    setIsPendingStay(false);
+  }
+
+  function handleEnterReturnHomeMode() {
+    setIsReturnHomeMode(true);
+  }
+
+  function handleSelectReturnOption(option: FlyHomeOption) {
+    const firstLeg = option.legs[0];
+    dispatch({ type: "FLY_HOME", price: option.totalPrice, distanceKm: firstLeg?.distanceKm });
+    setIsReturnHomeMode(false);
+  }
+
+  function handleBackFromReturnHome() {
+    setIsReturnHomeMode(false);
+  }
+
+  function handleUndo() {
+    dispatch({ type: "UNDO_HOP" });
+    setIsPendingStay(false);
+    setIsReturnHomeMode(false);
   }
 
   function handleOneWay() {
@@ -219,16 +202,28 @@ export function RouteBuilderContent() {
   }
 
   function handleReset() {
+    setIsPendingStay(false);
+    setIsReturnHomeMode(false);
     dispatch({ type: "RESET" });
+  }
+
+  function handleTutorialComplete(code: string, date: string) {
+    setHomeCode(code);
+    setDepartureDate(date);
+    dispatch({ type: "SET_HOME", code });
+  }
+
+  function handleTutorialDismiss() {
+    setShowTutorial(false);
   }
 
   // --- Render ---
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--background)" }}>
+    <div className="min-h-screen md:h-screen md:overflow-hidden md:flex md:flex-col" style={{ background: "var(--background)" }}>
       {/* Sticky header: home airport selector + date + theme */}
       <header
-        className="sticky top-0 z-30 border-b"
+        className="sticky top-0 z-30 border-b md:shrink-0"
         style={{ borderColor: "var(--border)", background: "var(--card)" }}
       >
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
@@ -275,11 +270,11 @@ export function RouteBuilderContent() {
       </div>
 
       {/* Two-column layout */}
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row" style={{ minHeight: "calc(100vh - 57px)" }}>
+      <div className="max-w-7xl mx-auto w-full flex flex-col md:flex-row md:flex-1 md:overflow-hidden">
 
         {/* ── Left panel ── */}
         <aside
-          className="w-full md:w-[380px] shrink-0 md:border-r flex flex-col"
+          className="w-full md:w-[380px] shrink-0 md:border-r flex flex-col md:overflow-hidden"
           style={{ borderColor: "var(--border)" }}
         >
           {!homeCode ? (
@@ -347,222 +342,148 @@ export function RouteBuilderContent() {
                 </div>
               </div>
 
-              {/* Nights per city */}
-              {nightHops.length > 0 && !closed && (
-                <div className="px-4 py-3 border-b" style={{ borderColor: "var(--border)" }}>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted mb-2">
-                    Nights per city
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    {nightHops.map((hop) => (
-                      <div key={hop.code} className="flex items-center justify-between">
-                        <span className="text-xs text-foreground">{hop.code}</span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              dispatch({ type: "SET_NIGHTS", index: hop.journeyIndex, nights: hop.nights - 1 })
-                            }
-                            className="w-6 h-6 rounded border flex items-center justify-center text-muted hover:text-foreground hover:border-primary transition-colors text-xs leading-none"
-                            style={{ borderColor: "var(--border)" }}
-                            aria-label={`Decrease nights in ${hop.code}`}
-                          >
-                            −
-                          </button>
-                          <span className="w-12 text-center text-xs text-foreground">
-                            {hop.nights} {hop.nights === 1 ? "nt" : "nts"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              dispatch({ type: "SET_NIGHTS", index: hop.journeyIndex, nights: hop.nights + 1 })
-                            }
-                            className="w-6 h-6 rounded border flex items-center justify-center text-muted hover:text-foreground hover:border-primary transition-colors text-xs leading-none"
-                            style={{ borderColor: "var(--border)" }}
-                            aria-label={`Increase nights in ${hop.code}`}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+              {/* Itinerary drawer — visible whenever there are confirmed hops */}
+              {hopCount > 0 && (
+                <ItineraryDrawer
+                  journey={journey}
+                  onUndo={handleUndo}
+                  disableUndo={hopCount <= 0 || closed}
+                />
               )}
 
-              {/* Flight list header */}
-              <div
-                className="px-4 py-2 border-b flex items-center justify-between"
-                style={{ borderColor: "var(--border)" }}
-              >
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  {closed
-                    ? "Trip closed"
-                    : atCap
-                    ? "City limit reached"
-                    : `Cheapest out of ${currentCode}`}
-                </span>
-                {!closed && !atCap && (
-                  <span className="text-[10px] text-muted">Price ↑</span>
-                )}
-              </div>
+              {/* Main content area — switches based on mode */}
+              {closed ? (
+                <div className="flex-1 overflow-y-auto">
+                  <TripComplete
+                    journey={journey}
+                    homeCode={homeCode}
+                    cityByCode={cityByCode}
+                    onKeepExploring={handleUndo}
+                    onReset={handleReset}
+                  />
+                </div>
+              ) : isPendingStay ? (
+                <PendingStayPicker
+                  cityName={cityByCode.get(currentCode) ?? currentCode}
+                  onConfirm={handleConfirmStay}
+                />
+              ) : isReturnHomeMode ? (
+                <FlyHomeOptions
+                  options={flyHomeQuery.data?.options ?? []}
+                  homeCode={homeCode}
+                  currentCode={currentCode}
+                  isLoading={flyHomeQuery.isPending}
+                  noRoute={noRouteHome}
+                  onSelect={handleSelectReturnOption}
+                  onHoverOption={() => {}}
+                  onBack={handleBackFromReturnHome}
+                />
+              ) : (
+                <>
+                  {/* Flight list header */}
+                  <div
+                    className="px-4 py-2 border-b flex items-center justify-between"
+                    style={{ borderColor: "var(--border)" }}
+                  >
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      {atCap ? "City limit reached" : `Cheapest out of ${currentCode}`}
+                    </span>
+                    {!atCap && (
+                      <span className="text-[10px] text-muted">Price ↑</span>
+                    )}
+                  </div>
 
-              {/* Flight list or booked itinerary */}
-              <div className="flex-1 overflow-y-auto">
-                {closed ? (
-                  /* Booked itinerary */
-                  <>
-                    {journey.slice(1).map((hop, i) => {
-                      const from = journey[i];
-                      const fromCity = cityByCode.get(from.code);
-                      const toCity = hop.leg?.cityName ?? cityByCode.get(hop.code);
-                      return (
-                        <div
-                          key={`${from.code}-${hop.code}-${i}`}
-                          className="px-4 py-3 border-b"
-                          style={{ borderColor: "var(--border)" }}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-foreground tracking-wide">
-                                {from.code} → {hop.code}
-                              </p>
-                              {(fromCity || toCity) && (
-                                <p className="text-xs text-muted mt-0.5">
-                                  {fromCity ?? from.code} → {toCity ?? hop.code}
-                                </p>
-                              )}
-                              {hop.leg && (
-                                <p className="text-xs text-muted mt-0.5">
-                                  {hop.leg.airline} {hop.leg.flightNumber}
-                                  {" · "}
-                                  {fmtTime(hop.leg.departureTime)} → {arrivalTime(hop.leg.departureTime, hop.leg.durationMinutes)}
-                                </p>
-                              )}
-                            </div>
-                            <p className="text-sm font-semibold text-foreground shrink-0">
-                              {hop.price > 0 ? fmtPrice(hop.price) : "—"}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                    <div
-                      className="flex items-center justify-between px-4 py-3 border-t"
-                      style={{ borderColor: "var(--border)" }}
-                    >
-                      <span className="text-sm font-semibold text-foreground">
-                        {fmtPrice(runningTotal)} total
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleReset}
-                        className="text-xs border rounded-lg px-3 py-1.5 text-muted hover:text-foreground hover:border-primary transition-colors"
-                        style={{ borderColor: "var(--border)" }}
-                      >
-                        Start a new chain
-                      </button>
-                    </div>
-                  </>
-                ) : atCap ? (
-                  <div className="p-6 text-center text-sm text-muted">
-                    Choose fly home or one way below.
-                  </div>
-                ) : onwardQuery.isPending ? (
-                  <div className="p-3 flex flex-col gap-2">
-                    {[...Array(5)].map((_, i) => (
-                      <Skeleton key={i} className="h-14 w-full" />
-                    ))}
-                  </div>
-                ) : onwardQuery.isError ? (
-                  <div className="p-4 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
-                    <p className="text-xs text-muted">Could not load flights. Please try again.</p>
-                  </div>
-                ) : (onwardQuery.data ?? []).length === 0 ? (
-                  <div className="p-8 flex flex-col items-center gap-3 text-center">
-                    <Plane className="w-8 h-8 text-muted" />
-                    <p className="text-sm text-muted">No onward flights found from {currentCode}.</p>
-                  </div>
-                ) : (
-                  (onwardQuery.data ?? []).map((flight, idx) => (
-                    <motion.button
-                      key={flight.flightNumber}
-                      type="button"
-                      onClick={() => handlePickFlight(flight)}
-                      className="w-full flex items-center gap-2 px-4 py-3 border-t text-left hover:bg-card/60 transition-colors group"
-                      style={{ borderColor: "var(--border)" }}
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.18, delay: idx * 0.03 }}
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-foreground tracking-wide">
-                          {flight.destination}
-                          <span className="text-muted font-normal"> · {flight.destinationCity}</span>
-                        </p>
-                        <p className="text-[11px] text-muted mt-0.5">
-                          {flight.airline} {flight.flightNumber}
-                          {" · "}
-                          {fmtDuration(flight.durationMinutes)}
-                          {" · "}
-                          {flight.distanceKm.toLocaleString()} km
-                        </p>
+                  {/* Flight list */}
+                  <div className="flex-1 overflow-y-auto">
+                    {atCap ? (
+                      <div className="p-6 text-center text-sm text-muted">
+                        Choose fly home or one way below.
                       </div>
-                      <span className="text-sm font-semibold text-foreground shrink-0">
-                        {fmtPrice(flight.price)}
-                      </span>
-                      <ArrowRight className="w-4 h-4 text-primary opacity-25 group-hover:opacity-100 transition-opacity shrink-0" />
-                    </motion.button>
-                  ))
-                )}
-              </div>
+                    ) : onwardQuery.isPending ? (
+                      <div className="p-3 flex flex-col gap-2">
+                        {[...Array(5)].map((_, i) => (
+                          <Skeleton key={i} className="h-14 w-full" />
+                        ))}
+                      </div>
+                    ) : onwardQuery.isError ? (
+                      <div className="p-4 flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                        <p className="text-xs text-muted">Could not load flights. Please try again.</p>
+                      </div>
+                    ) : (onwardQuery.data ?? []).length === 0 ? (
+                      <div className="p-8 flex flex-col items-center gap-3 text-center">
+                        <Plane className="w-8 h-8 text-muted" />
+                        <p className="text-sm text-muted">No onward flights found from {currentCode}.</p>
+                      </div>
+                    ) : (
+                      (onwardQuery.data ?? []).map((flight, idx) => (
+                        <OnwardFlightCard
+                          key={flight.flightNumber}
+                          flight={flight}
+                          rank={idx + 1}
+                          isHovered={hoveredFlight === flight.destination}
+                          onHoverEnter={() => setHoveredFlight(flight.destination)}
+                          onHoverLeave={() => setHoveredFlight(null)}
+                          onSelect={() => handlePickFlight(flight)}
+                        />
+                      ))
+                    )}
+                  </div>
 
-              {/* Closing actions (open trip, ≥1 hop) */}
-              {showClosingActions && (
-                <div className="p-4 border-t flex flex-col gap-2" style={{ borderColor: "var(--border)" }}>
-                  {noRouteHome ? (
-                    <div className="flex items-start gap-2 text-xs text-muted">
-                      <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
-                      No route home from {currentCode} to {homeCode}.
-                    </div>
-                  ) : (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={handleFlyHome}
-                        disabled={flyHomeQuery.isPending || !flyHomeQuery.data || noRouteHome}
-                        className="flex-1 h-10 rounded-xl border border-primary text-primary text-sm font-medium hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                      >
-                        {flyHomeQuery.isPending
-                          ? "Finding route…"
-                          : flyHomePrice != null
-                          ? `Fly home to ${homeCode} · ${fmtPrice(flyHomePrice)}`
-                          : `Fly home to ${homeCode}`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleOneWay}
-                        className="h-10 px-4 rounded-xl border text-sm text-muted hover:text-foreground hover:border-primary/60 transition-colors"
-                        style={{ borderColor: "var(--border)" }}
-                      >
-                        One way
-                      </button>
+                  {/* Closing actions (open trip, ≥1 hop) */}
+                  {showClosingActions && (
+                    <div className="p-4 border-t flex flex-col gap-2" style={{ borderColor: "var(--border)" }}>
+                      {noRouteHome ? (
+                        <div className="flex items-start gap-2 text-xs text-muted">
+                          <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                          No route home from {currentCode} to {homeCode}.
+                        </div>
+                      ) : (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={handleEnterReturnHomeMode}
+                            disabled={flyHomeQuery.isPending || noRouteHome}
+                            className="flex-1 h-10 rounded-xl border border-primary text-primary text-sm font-medium hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                          >
+                            {flyHomeQuery.isPending
+                              ? "Finding route…"
+                              : flyHomePrice != null
+                              ? `Fly home to ${homeCode} · ${fmtPrice(flyHomePrice)}`
+                              : `Fly home to ${homeCode}`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleOneWay}
+                            className="h-10 px-4 rounded-xl border text-sm text-muted hover:text-foreground hover:border-primary/60 transition-colors"
+                            style={{ borderColor: "var(--border)" }}
+                          >
+                            One way
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
-                </div>
+                </>
               )}
             </>
           )}
         </aside>
 
         {/* ── Right panel: map ── */}
-        <div className="hidden md:flex flex-1 flex-col relative p-4">
+        <div className="hidden md:flex flex-1 flex-col relative p-4 overflow-hidden">
           <RouteMap
             journey={journeyCodes}
             airports={mapCoords}
-            spiderDestinations={!closed ? (onwardQuery.data?.map((f) => f.destination) ?? []) : []}
+            spiderDestinations={!closed && !isPendingStay && !isReturnHomeMode ? (onwardQuery.data?.map((f) => f.destination) ?? []) : []}
+            hoveredDestination={hoveredFlight}
+            onSpiderHover={setHoveredFlight}
           />
+
+          {/* Map HUD — shows route chain and cost summary */}
+          {hopCount > 0 && (
+            <MapHUD journey={journey} homeCode={homeCode} />
+          )}
 
           {/* 10-city cap modal — overlays the map only */}
           {atCap && !closed && (
@@ -588,8 +509,8 @@ export function RouteBuilderContent() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={handleFlyHome}
-                    disabled={flyHomeQuery.isPending || !flyHomeQuery.data}
+                    onClick={handleEnterReturnHomeMode}
+                    disabled={flyHomeQuery.isPending || noRouteHome}
                     className="flex-1 h-10 rounded-xl border border-primary text-primary text-sm font-medium hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     {flyHomePrice != null
@@ -624,8 +545,8 @@ export function RouteBuilderContent() {
             ) : (
               <button
                 type="button"
-                onClick={handleFlyHome}
-                disabled={flyHomeQuery.isPending || !flyHomeQuery.data}
+                onClick={handleEnterReturnHomeMode}
+                disabled={flyHomeQuery.isPending}
                 className="w-full h-12 rounded-xl border border-primary text-primary text-sm font-medium hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {flyHomePrice != null
@@ -636,6 +557,16 @@ export function RouteBuilderContent() {
           </div>
         )}
       </div>
+
+      {/* Tutorial overlay — shown to first-time users */}
+      {showTutorial && (
+        <Tutorial
+          homeCode={homeCode}
+          flightPickCount={flightPickCount}
+          onComplete={handleTutorialComplete}
+          onDismiss={handleTutorialDismiss}
+        />
+      )}
     </div>
   );
 }

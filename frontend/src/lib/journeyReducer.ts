@@ -9,6 +9,10 @@ export interface FlightLeg {
   departureTime: string;
   durationMinutes: number;
   cityName: string;
+  /** Computed arrival time as "HH:MM", wrapping past midnight. */
+  arriveTime: string;
+  /** 1 if the flight lands on the following calendar day, otherwise 0. */
+  dayShift: number;
 }
 
 export interface JourneyHop {
@@ -30,7 +34,8 @@ export type JourneyAction =
   | { type: "ONE_WAY" }
   | { type: "RESET" }
   | { type: "SET_HOME"; code: string }
-  | { type: "SET_NIGHTS"; index: number; nights: number };
+  | { type: "SET_NIGHTS"; index: number; nights: number }
+  | { type: "UNDO_HOP" };
 
 export function initialState(homeCode: string): JourneyState {
   return {
@@ -95,6 +100,11 @@ export function journeyReducer(
       return { ...state, journey };
     }
 
+    case "UNDO_HOP": {
+      if (state.journey.length <= 1) return state;
+      return { journey: state.journey.slice(0, -1), closed: false };
+    }
+
     default:
       return state;
   }
@@ -126,4 +136,18 @@ export function deriveJourney(
   const atCap = hopCount >= MAX_HOPS;
 
   return { hopCount, visitedSet, runningTotal, cumulativeDistanceKm, daysAway, backHomeDate, atCap };
+}
+
+/** Computes the arrival time and day shift for a flight leg. */
+export function computeLegTimes(
+  departureTime: string,
+  durationMinutes: number
+): { arriveTime: string; dayShift: number } {
+  const [h, m] = departureTime.split(":").map(Number);
+  const totalMins = h * 60 + m + durationMinutes;
+  const arrH = Math.floor(totalMins / 60) % 24;
+  const arrM = totalMins % 60;
+  const arriveTime = `${String(arrH).padStart(2, "0")}:${String(arrM).padStart(2, "0")}`;
+  const dayShift = totalMins >= 1440 ? 1 : 0;
+  return { arriveTime, dayShift };
 }

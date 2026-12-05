@@ -12,6 +12,7 @@ import com.kristian.flightsearch.flightgraph.FlightGraph;
 import com.kristian.flightsearch.models.Airport;
 import com.kristian.flightsearch.models.Flight;
 import com.kristian.flightsearch.models.FlightResult;
+import com.kristian.flightsearch.models.FlyHomeOption;
 import com.kristian.flightsearch.models.FlyHomeResult;
 import com.kristian.flightsearch.models.RouteSearchResult;
 
@@ -300,20 +301,24 @@ class RouteStoreTest {
         assumeTrue(withDirect != null, "No LHR outbound destination has a direct flight back — skipping test");
 
         FlyHomeResult result = RouteStore.routeHome(withDirect, "LHR", graph, conn);
-        assertTrue(result.direct());
-        assertEquals(1, result.legs().size());
-        assertEquals(withDirect, result.legs().get(0).origin());
-        assertEquals("LHR", result.legs().get(0).destination());
-        assertTrue(result.totalPrice() > 0);
+        assertFalse(result.options().isEmpty());
+        FlyHomeOption best = result.options().get(0);
+        assertTrue(best.direct());
+        assertEquals(1, best.legs().size());
+        assertEquals(withDirect, best.legs().get(0).origin());
+        assertEquals("LHR", best.legs().get(0).destination());
+        assertTrue(best.totalPrice() > 0);
     }
 
     @Test
     @DisplayName("routeHome() returns empty legs when no path exists in the graph")
     void testRouteHomeNoPath() {
         FlyHomeResult result = RouteStore.routeHome("ZZZ", "YYY", graph, conn);
-        assertFalse(result.direct());
-        assertTrue(result.legs().isEmpty());
-        assertEquals(0, result.totalPrice());
+        assertFalse(result.options().isEmpty());
+        FlyHomeOption best = result.options().get(0);
+        assertFalse(best.direct());
+        assertTrue(best.legs().isEmpty());
+        assertEquals(0, best.totalPrice());
     }
 
     @Test
@@ -324,10 +329,12 @@ class RouteStoreTest {
         assumeTrue(noDirectOrigin != null, "Every airport has a direct flight to LHR — skipping Dijkstra fallback test");
 
         FlyHomeResult result = RouteStore.routeHome(noDirectOrigin, "LHR", graph, conn);
-        assertFalse(result.direct());
-        assertFalse(result.legs().isEmpty(), "Expected Dijkstra to find a multi-leg route");
-        assertTrue(result.totalPrice() > 0);
-        assertEquals("LHR", result.legs().get(result.legs().size() - 1).destination());
+        assertFalse(result.options().isEmpty());
+        FlyHomeOption best = result.options().get(0);
+        assertFalse(best.direct());
+        assertFalse(best.legs().isEmpty(), "Expected Dijkstra to find a multi-leg route");
+        assertTrue(best.totalPrice() > 0);
+        assertEquals("LHR", best.legs().get(best.legs().size() - 1).destination());
     }
 
     /** Returns an IATA code that appears in the graph but has no direct flight to the given home airport, or null if none found. */

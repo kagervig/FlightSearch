@@ -3,6 +3,7 @@ import {
   journeyReducer,
   deriveJourney,
   initialState,
+  computeLegTimes,
   type JourneyState,
   type FlightLeg,
 } from "./journeyReducer";
@@ -82,6 +83,8 @@ describe("APPEND_HOP", () => {
       departureTime: "09:15:00",
       durationMinutes: 135,
       cityName: "Paris",
+      arriveTime: "11:30",
+      dayShift: 0,
     };
     const s = journeyReducer(makeState(), { type: "APPEND_HOP", code: "CDG", price: 120, leg });
     expect(s.journey[1].leg).toEqual(leg);
@@ -277,5 +280,66 @@ describe("deriveJourney", () => {
     let s = makeState();
     s = journeyReducer(s, { type: "APPEND_HOP", code: "CDG", price: 120 });
     expect(deriveJourney(s, departure).cumulativeDistanceKm).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// UNDO_HOP
+// ---------------------------------------------------------------------------
+
+describe("UNDO_HOP", () => {
+  it("pops the last hop", () => {
+    let s = makeState();
+    s = journeyReducer(s, { type: "APPEND_HOP", code: "CDG", price: 120 });
+    s = journeyReducer(s, { type: "APPEND_HOP", code: "IST", price: 90 });
+    s = journeyReducer(s, { type: "UNDO_HOP" });
+    expect(s.journey).toHaveLength(2);
+    expect(s.journey.at(-1)?.code).toBe("CDG");
+  });
+
+  it("sets closed to false after undoing the return-home leg", () => {
+    let s = makeState();
+    s = journeyReducer(s, { type: "APPEND_HOP", code: "CDG", price: 120 });
+    s = journeyReducer(s, { type: "FLY_HOME", price: 200 });
+    expect(s.closed).toBe(true);
+    s = journeyReducer(s, { type: "UNDO_HOP" });
+    expect(s.closed).toBe(false);
+    expect(s.journey.at(-1)?.code).toBe("CDG");
+  });
+
+  it("does nothing when only the home hop remains", () => {
+    const s = makeState();
+    const next = journeyReducer(s, { type: "UNDO_HOP" });
+    expect(next).toEqual(s);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// computeLegTimes
+// ---------------------------------------------------------------------------
+
+describe("computeLegTimes", () => {
+  it("returns same-day arrival when flight does not cross midnight", () => {
+    const { arriveTime, dayShift } = computeLegTimes("09:15:00", 135); // 09:15 + 2h15m = 11:30
+    expect(arriveTime).toBe("11:30");
+    expect(dayShift).toBe(0);
+  });
+
+  it("returns +1 day shift when flight crosses midnight", () => {
+    const { arriveTime, dayShift } = computeLegTimes("22:00:00", 180); // 22:00 + 3h = 01:00+1
+    expect(arriveTime).toBe("01:00");
+    expect(dayShift).toBe(1);
+  });
+
+  it("handles zero-minute duration", () => {
+    const { arriveTime, dayShift } = computeLegTimes("14:30:00", 0);
+    expect(arriveTime).toBe("14:30");
+    expect(dayShift).toBe(0);
+  });
+
+  it("handles HH:MM format without seconds", () => {
+    const { arriveTime, dayShift } = computeLegTimes("08:00", 90); // 08:00 + 1h30m = 09:30
+    expect(arriveTime).toBe("09:30");
+    expect(dayShift).toBe(0);
   });
 });
