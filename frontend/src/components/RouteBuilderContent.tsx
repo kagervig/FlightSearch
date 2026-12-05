@@ -5,14 +5,14 @@
  * time to build a custom journey — up to 10 stops — and then closes the loop
  * home or keeps it one way.
  *
- * Layout: sticky header (home + date), then a two-column panel (left: journey
- * details / right: RouteMap). On mobile the map moves to the top at a fixed
- * non-interactive height and the closing action sticks to the bottom.
+ * Layout: sticky header (home + date + theme), then a full-page map with the
+ * left panel as a glassy sidebar overlay. On mobile the map is a fixed
+ * non-interactive strip at the top and the panel scrolls below it.
  */
 
 "use client";
 
-import { useReducer, useState, useMemo } from "react";
+import { useReducer, useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plane, AlertCircle, RotateCcw } from "lucide-react";
 import { journeyReducer, initialState, deriveJourney, computeLegTimes } from "@/lib/journeyReducer";
@@ -47,6 +47,7 @@ function fmtDate(d: Date): string {
 
 export function RouteBuilderContent() {
   const [homeCode, setHomeCode] = useState("");
+  const [homeDisplayValue, setHomeDisplayValue] = useState("");
   const [hoveredFlight, setHoveredFlight] = useState<string | null>(null);
   const [departureDate, setDepartureDate] = useState(
     () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
@@ -54,8 +55,25 @@ export function RouteBuilderContent() {
   const [isPendingStay, setIsPendingStay] = useState(false);
   const [isReturnHomeMode, setIsReturnHomeMode] = useState(false);
 
-  // Tutorial state; initialised lazily to avoid SSR mismatch
-  const [showTutorial, setShowTutorial] = useState(() => !isTutorialDone());
+  // Tutorial and default-airport state; initialised after mount to avoid SSR mismatch.
+  const [showTutorial, setShowTutorial] = useState(false);
+  useEffect(() => {
+    const saved = localStorage.getItem("cityhopper_home_airport");
+    if (saved) {
+      try {
+        const { code, display } = JSON.parse(saved) as { code: string; display: string };
+        setHomeCode(code);
+        setHomeDisplayValue(display);
+        dispatch({ type: "SET_HOME", code });
+        setShowTutorial(false);
+      } catch {
+        localStorage.removeItem("cityhopper_home_airport");
+        setShowTutorial(true);
+      }
+    } else {
+      setShowTutorial(true);
+    }
+  }, []);
   // Incremented each time a flight is picked so the Tutorial knows to advance from step 2
   const [flightPickCount, setFlightPickCount] = useState(0);
 
@@ -119,6 +137,7 @@ export function RouteBuilderContent() {
       code: a.code,
       lat: a.latitude,
       lng: a.longitude,
+      city: a.city,
     }));
   }, [airportsQuery.data]);
 
@@ -129,20 +148,31 @@ export function RouteBuilderContent() {
 
   const journeyCodes = journey.map((h) => h.code);
 
+  // Per-leg metadata for arc midpoint cards (parallel to journey gaps)
+  const legMeta = useMemo(
+    () => journey.slice(1).map((h) => ({ price: h.price, durationMinutes: h.leg?.durationMinutes })),
+    [journey]
+  );
+
   const noRouteHome = flyHomeQuery.isSuccess && flyHomeQuery.data.options.length === 0;
 
   const flyHomePrice = flyHomeQuery.data?.options[0]?.totalPrice;
   const showClosingActions = !!homeCode && hopCount > 0 && !closed && !isPendingStay && !isReturnHomeMode;
 
+  const spiderCodes = !closed && !isPendingStay && !isReturnHomeMode
+    ? (onwardQuery.data?.map((f) => f.destination) ?? [])
+    : [];
+
   // --- Handlers ---
 
   function handleHomeChange(code: string, city: string) {
     if (city) {
-      // User selected a valid airport from the dropdown
+      const display = `${city} (${code})`;
+      localStorage.setItem("cityhopper_home_airport", JSON.stringify({ code, display }));
       setHomeCode(code);
+      setHomeDisplayValue(display);
       dispatch({ type: "SET_HOME", code });
     } else {
-      // User is still typing — disable all queries until a selection is made
       setHomeCode("");
     }
   }
@@ -179,8 +209,12 @@ export function RouteBuilderContent() {
   }
 
   function handleSelectReturnOption(option: FlyHomeOption) {
-    const firstLeg = option.legs[0];
-    dispatch({ type: "FLY_HOME", price: option.totalPrice, distanceKm: firstLeg?.distanceKm });
+    // Add any connection airports as 0-night hops so the full route draws on the map
+    for (const leg of option.legs.slice(0, -1)) {
+      dispatch({ type: "APPEND_HOP", code: leg.destination, price: 0, distanceKm: leg.distanceKm, nights: 0 });
+    }
+    const lastLeg = option.legs.at(-1);
+    dispatch({ type: "FLY_HOME", price: option.totalPrice, distanceKm: lastLeg?.distanceKm });
     setIsReturnHomeMode(false);
   }
 
@@ -204,8 +238,11 @@ export function RouteBuilderContent() {
     dispatch({ type: "RESET" });
   }
 
-  function handleTutorialComplete(code: string, date: string) {
+  function handleTutorialComplete(code: string, date: string, city: string) {
+    const display = `${city} (${code})`;
+    localStorage.setItem("cityhopper_home_airport", JSON.stringify({ code, display }));
     setHomeCode(code);
+    setHomeDisplayValue(display);
     setDepartureDate(date);
     dispatch({ type: "SET_HOME", code });
   }
@@ -217,7 +254,10 @@ export function RouteBuilderContent() {
   // --- Render ---
 
   return (
-    <div className="min-h-screen md:h-screen md:overflow-hidden md:flex md:flex-col" style={{ background: "var(--background)" }}>
+    <div
+      className="min-h-screen md:h-screen md:overflow-hidden md:flex md:flex-col"
+      style={{ background: "var(--background)" }}
+    >
       {/* Sticky header: home airport selector + date + theme */}
       <header
         className="sticky top-0 z-30 border-b md:shrink-0"
@@ -232,7 +272,7 @@ export function RouteBuilderContent() {
           <div className="flex-1 flex items-center gap-2 min-w-0 max-w-md">
             <div className="flex-1 min-w-0">
               <AirportAutocomplete
-                value=""
+                value={homeDisplayValue}
                 onChange={handleHomeChange}
                 placeholder="Home airport"
                 icon={<Plane className="w-4 h-4" />}
@@ -253,26 +293,65 @@ export function RouteBuilderContent() {
         </div>
       </header>
 
-      {/* Mobile map — non-interactive, fixed 300px */}
-      <div
-        className="md:hidden border-b"
-        style={{ borderColor: "var(--border)" }}
-      >
-        <RouteMap
-          journey={journeyCodes}
-          airports={mapCoords}
-          mapHeight={300}
-          interactive={false}
-        />
-      </div>
+      {/* Main area: full-page map behind sidebar on desktop, stacked on mobile */}
+      <main className="flex-1 relative md:overflow-hidden">
 
-      {/* Two-column layout */}
-      <div className="max-w-7xl mx-auto w-full flex flex-col md:flex-row md:flex-1 md:overflow-hidden">
+        {/* Full-page interactive map — desktop only */}
+        <div className="hidden md:block absolute inset-0">
+          <RouteMap
+            journey={journeyCodes}
+            airports={mapCoords}
+            legMeta={legMeta}
+            fullPage
+            spiderDestinations={spiderCodes}
+            hoveredDestination={hoveredFlight}
+            onSpiderHover={setHoveredFlight}
+          />
+        </div>
 
-        {/* ── Left panel ── */}
-        <aside
-          className="w-full md:w-[380px] shrink-0 md:border-r flex flex-col md:overflow-hidden"
+        {/* Mobile map — non-interactive at fixed height */}
+        <div
+          className="md:hidden border-b"
           style={{ borderColor: "var(--border)" }}
+        >
+          <RouteMap
+            journey={journeyCodes}
+            airports={mapCoords}
+            legMeta={legMeta}
+            mapHeight={260}
+            interactive={false}
+          />
+        </div>
+
+        {/* Empty state hint — centred in the map area to the right of the sidebar */}
+        {homeCode && hopCount === 0 && !isPendingStay && !closed && (
+          <div
+            className="hidden md:flex absolute inset-0 items-center justify-center pointer-events-none z-10"
+            style={{ paddingLeft: "380px" }}
+          >
+            <p
+              className="text-sm font-medium px-4 py-2 rounded-xl"
+              style={{
+                color: "var(--muted-foreground, var(--muted))",
+                background: "color-mix(in srgb, var(--background) 72%, transparent)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              Pick a destination from the list to begin
+            </p>
+          </div>
+        )}
+
+        {/* ── Sidebar ── */}
+        {/* On mobile: full-width block. On desktop: absolute left-side glassy overlay. */}
+        <aside
+          className="relative md:absolute md:left-0 md:top-0 md:bottom-0 md:z-20 w-full md:w-[380px] flex flex-col md:border-r md:overflow-hidden border-b md:border-b-0"
+          style={{
+            borderColor: "var(--border)",
+            background: "color-mix(in srgb, var(--card) 96%, transparent)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+          } as React.CSSProperties}
         >
           {!homeCode ? (
             /* Setup prompt */
@@ -467,66 +546,60 @@ export function RouteBuilderContent() {
           )}
         </aside>
 
-        {/* ── Right panel: map ── */}
-        <div className="hidden md:flex flex-1 flex-col relative p-4 overflow-hidden">
-          <RouteMap
-            journey={journeyCodes}
-            airports={mapCoords}
-            spiderDestinations={!closed && !isPendingStay && !isReturnHomeMode ? (onwardQuery.data?.map((f) => f.destination) ?? []) : []}
-            hoveredDestination={hoveredFlight}
-            onSpiderHover={setHoveredFlight}
-          />
-
-          {/* Map HUD — shows route chain and cost summary */}
-          {hopCount > 0 && (
+        {/* Map HUD — bottom-right of the visible map area, desktop only */}
+        {hopCount > 0 && (
+          <div className="hidden md:block absolute bottom-4 right-4 z-10 pointer-events-none">
             <MapHUD journey={journey} homeCode={homeCode} />
-          )}
+          </div>
+        )}
 
-          {/* 10-city cap modal — overlays the map only */}
-          {atCap && !closed && (
+        {/* 10-city cap modal — overlays the map area, offset past the sidebar */}
+        {atCap && !closed && (
+          <div
+            className="hidden md:flex absolute inset-0 items-center justify-center z-30"
+            style={{
+              background: "rgba(15, 17, 28, 0.78)",
+              paddingLeft: "380px",
+            }}
+          >
             <div
-              className="absolute inset-4 flex items-center justify-center rounded-2xl"
-              style={{ background: "rgba(15, 17, 28, 0.78)" }}
+              className="mx-4 w-full max-w-sm p-6 rounded-2xl shadow-2xl"
+              style={{
+                background: "var(--card)",
+                border: "1px solid var(--border)",
+                boxShadow: "0 16px 40px rgba(0,0,0,0.65)",
+              }}
             >
-              <div
-                className="mx-4 w-full max-w-sm p-6 rounded-2xl shadow-2xl"
-                style={{
-                  background: "var(--card)",
-                  border: "1px solid var(--border)",
-                  boxShadow: "0 16px 40px rgba(0,0,0,0.65)",
-                }}
-              >
-                <h2 className="text-lg font-semibold text-foreground mb-2">Ten cities reached</h2>
-                <p className="text-sm text-muted leading-relaxed mb-5">
-                  That is the limit for one hop chain. Close the loop back to{" "}
-                  <strong className="text-foreground">{homeCode}</strong>
-                  {flyHomePrice != null && ` for ${fmtPrice(flyHomePrice)}`}, or stop here and
-                  keep it one way.
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleEnterReturnHomeMode}
-                    disabled={flyHomeQuery.isPending || noRouteHome}
-                    className="flex-1 h-10 rounded-xl border border-primary text-primary text-sm font-medium hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  >
-                    {flyHomePrice != null
-                      ? `Fly home to ${homeCode} · ${fmtPrice(flyHomePrice)}`
-                      : "Finding route home…"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOneWay}
-                    className="h-10 px-4 rounded-xl border text-sm text-muted hover:text-foreground transition-colors"
-                    style={{ borderColor: "var(--border)" }}
-                  >
-                    Finish one way
-                  </button>
-                </div>
+              <h2 className="text-lg font-semibold text-foreground mb-2">Ten cities reached</h2>
+              <p className="text-sm text-muted leading-relaxed mb-5">
+                That is the limit for one hop chain. Close the loop back to{" "}
+                <strong className="text-foreground">{homeCode}</strong>
+                {flyHomePrice != null && ` for ${fmtPrice(flyHomePrice)}`}, or stop here and
+                keep it one way.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleEnterReturnHomeMode}
+                  disabled={flyHomeQuery.isPending || noRouteHome}
+                  className="flex-1 h-10 rounded-xl border border-primary text-primary text-sm font-medium hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  {flyHomePrice != null
+                    ? `Fly home to ${homeCode} · ${fmtPrice(flyHomePrice)}`
+                    : "Finding route home…"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOneWay}
+                  className="h-10 px-4 rounded-xl border text-sm text-muted hover:text-foreground transition-colors"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  Finish one way
+                </button>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Mobile sticky closing action */}
         {showClosingActions && (
@@ -553,15 +626,17 @@ export function RouteBuilderContent() {
             )}
           </div>
         )}
-      </div>
 
-      {/* Tutorial overlay — shown to first-time users */}
+      </main>
+
+      {/* Tutorial overlay — step 1 always shown until a home airport is saved as default */}
       {showTutorial && (
         <Tutorial
           homeCode={homeCode}
           flightPickCount={flightPickCount}
           onComplete={handleTutorialComplete}
           onDismiss={handleTutorialDismiss}
+          skipTour={isTutorialDone()}
         />
       )}
     </div>
