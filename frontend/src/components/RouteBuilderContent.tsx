@@ -210,11 +210,29 @@ export function RouteBuilderContent() {
 
   function handleSelectReturnOption(option: FlyHomeOption) {
     // Add any connection airports as 0-night hops so the full route draws on the map
-    for (const leg of option.legs.slice(0, -1)) {
-      dispatch({ type: "APPEND_HOP", code: leg.destination, price: 0, distanceKm: leg.distanceKm, nights: 0 });
+    for (const r of option.legs.slice(0, -1)) {
+      const { arriveTime, dayShift } = computeLegTimes(r.departureTime, r.durationMinutes);
+      dispatch({
+        type: "APPEND_HOP",
+        code: r.destination,
+        price: 0,
+        distanceKm: r.distanceKm,
+        nights: 0,
+        leg: { flightNumber: r.flightNumber, airline: r.airline, departureTime: r.departureTime, durationMinutes: r.durationMinutes, cityName: r.destinationCity, arriveTime, dayShift },
+      });
     }
-    const lastLeg = option.legs.at(-1);
-    dispatch({ type: "FLY_HOME", price: option.totalPrice, distanceKm: lastLeg?.distanceKm });
+    const lastR = option.legs.at(-1);
+    if (lastR) {
+      const { arriveTime, dayShift } = computeLegTimes(lastR.departureTime, lastR.durationMinutes);
+      dispatch({
+        type: "FLY_HOME",
+        price: option.totalPrice,
+        distanceKm: lastR.distanceKm,
+        leg: { flightNumber: lastR.flightNumber, airline: lastR.airline, departureTime: lastR.departureTime, durationMinutes: lastR.durationMinutes, cityName: lastR.destinationCity, arriveTime, dayShift },
+      });
+    } else {
+      dispatch({ type: "FLY_HOME", price: option.totalPrice });
+    }
     setIsReturnHomeMode(false);
   }
 
@@ -418,8 +436,8 @@ export function RouteBuilderContent() {
                 </div>
               </div>
 
-              {/* Itinerary drawer — visible whenever there are confirmed hops */}
-              {hopCount > 0 && (
+              {/* Itinerary drawer — visible during trip-building, replaced by TripComplete when closed */}
+              {hopCount > 0 && !closed && (
                 <ItineraryDrawer
                   journey={journey}
                   onUndo={handleUndo}

@@ -606,6 +606,11 @@ export function RouteMap({
 
       let initialTransform = d3.zoomIdentity;
 
+      // Clamp a y-translation so the map always covers the full viewport height at scale k.
+      // The map (drawn at width × height) must satisfy: height*(1−k) ≤ ty ≤ 0.
+      const clampTy = (ty: number, k: number) =>
+        Math.min(0, Math.max(height * (1 - k), ty));
+
       if (projectedCoords.length >= 2) {
         const xs = projectedCoords.map((c) => c[0]);
         const ys = projectedCoords.map((c) => c[1]);
@@ -617,35 +622,68 @@ export function RouteMap({
         const routeH = maxY - minY;
 
         const padding = Math.min(80, width * 0.12);
-        const scale = Math.min(
+        // Floor at 1 so the map never starts smaller than "full world" scale
+        const scale = Math.max(1, Math.min(
           routeW > 0 ? (width - 2 * padding) / routeW : 8,
           routeH > 0 ? (height - 2 * padding) / routeH : 8,
           10 // cap so very short routes don't zoom in absurdly
-        );
+        ));
 
         const cx = (minX + maxX) / 2;
         const cy = (minY + maxY) / 2;
-        initialTransform = d3.zoomIdentity
-          .translate(width / 2 - scale * cx, height / 2 - scale * cy)
-          .scale(scale);
+        const tx = width / 2 - scale * cx;
+        const ty = clampTy(height / 2 - scale * cy, scale);
+        initialTransform = d3.zoomIdentity.translate(tx, ty).scale(scale);
       } else if (projectedCoords.length === 1) {
         // Single airport (home selected, no hops yet): pan to it with a moderate zoom
         const [px, py] = projectedCoords[0];
         const scale = 2.5;
-        initialTransform = d3.zoomIdentity
-          .translate(width / 2 - scale * px, height / 2 - scale * py)
-          .scale(scale);
+        const tx = width / 2 - scale * px;
+        const ty = clampTy(height / 2 - scale * py, scale);
+        initialTransform = d3.zoomIdentity.translate(tx, ty).scale(scale);
+      }
+
+      // When a new leg is added, pan to centre the new destination at the current zoom level
+      // rather than reframing the entire route.
+      if (isExtension && journey.length >= 2 && initialTransformRef.current) {
+        const newDest = airportLookup.get(journey[journey.length - 1]);
+        if (newDest) {
+          const proj = projection([newDest.lng, newDest.lat]);
+          if (proj) {
+            const prevK = initialTransformRef.current.k;
+            const tx = width / 2 - prevK * proj[0];
+            const ty = clampTy(height / 2 - prevK * proj[1], prevK);
+            initialTransform = d3.zoomIdentity.translate(tx, ty).scale(prevK);
+          }
+        }
       }
 
       if (interactive) {
         // Zoom behaviour — transforms the content group and inverse-scales
-        // strokes/markers/labels so they stay visually constant size
+        // strokes/markers/labels so they stay visually constant size.
+        // Min scale = 1 so the map never shrinks below the full-world view.
+        // A clamping flag prevents the y-correction from triggering a recursive zoom event.
+        let clamping = false;
         const zoom = d3.zoom<SVGSVGElement, unknown>()
-          .scaleExtent([Math.min(0.1, initialTransform.k * 0.8), 15])
+          .scaleExtent([1, 15])
           .on("zoom", (event) => {
             const { transform } = event;
-            g.attr("transform", transform);
             const k = transform.k;
+
+            // Clamp y so the map always covers the full viewport height
+            if (!clamping) {
+              const ty = clampTy(transform.y, k);
+              if (ty !== transform.y) {
+                const clamped = d3.zoomIdentity.translate(transform.x, ty).scale(k);
+                clamping = true;
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                svg.call(zoom.transform as any, clamped);
+                clamping = false;
+                return;
+              }
+            }
+
+            g.attr("transform", transform);
 
             g.selectAll<SVGPathElement, unknown>(".flight-path")
               .attr("stroke-width", FLIGHT_PATH_STROKE_WIDTH / k);

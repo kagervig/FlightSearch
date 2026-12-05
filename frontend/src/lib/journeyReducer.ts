@@ -29,8 +29,8 @@ export interface JourneyState {
 }
 
 export type JourneyAction =
-  | { type: "APPEND_HOP"; code: string; price: number; distanceKm?: number; leg?: FlightLeg }
-  | { type: "FLY_HOME"; price: number; distanceKm?: number }
+  | { type: "APPEND_HOP"; code: string; price: number; distanceKm?: number; leg?: FlightLeg; nights?: number }
+  | { type: "FLY_HOME"; price: number; distanceKm?: number; leg?: FlightLeg }
   | { type: "ONE_WAY" }
   | { type: "RESET" }
   | { type: "SET_HOME"; code: string }
@@ -59,7 +59,7 @@ export function journeyReducer(
         ...state,
         journey: [
           ...state.journey,
-          { code: action.code, nights: 3, price: action.price, distanceKm: action.distanceKm, leg: action.leg },
+          { code: action.code, nights: action.nights ?? 3, price: action.price, distanceKm: action.distanceKm, leg: action.leg },
         ],
       };
     }
@@ -74,7 +74,7 @@ export function journeyReducer(
         ...state,
         journey: [
           ...state.journey,
-          { code: home, nights: 0, price: action.price, distanceKm: action.distanceKm },
+          { code: home, nights: 0, price: action.price, distanceKm: action.distanceKm, leg: action.leg },
         ],
         closed: true,
       };

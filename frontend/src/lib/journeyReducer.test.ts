@@ -130,6 +130,22 @@ describe("FLY_HOME", () => {
     expect(s.journey).toHaveLength(1);
     expect(s.closed).toBe(true);
   });
+
+  it("stores leg details on the return hop when provided", () => {
+    const leg: FlightLeg = {
+      flightNumber: "BA456",
+      airline: "British Airways",
+      departureTime: "14:00:00",
+      durationMinutes: 120,
+      cityName: "London",
+      arriveTime: "16:00",
+      dayShift: 0,
+    };
+    let s = makeState();
+    s = journeyReducer(s, { type: "APPEND_HOP", code: "CDG", price: 120 });
+    s = journeyReducer(s, { type: "FLY_HOME", price: 200, leg });
+    expect(s.journey.at(-1)?.leg).toEqual(leg);
+  });
 });
 
 // ---------------------------------------------------------------------------
