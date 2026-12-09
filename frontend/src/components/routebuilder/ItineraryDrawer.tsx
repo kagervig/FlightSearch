@@ -85,30 +85,45 @@ export function ItineraryDrawer({ journey, onUndo, disableUndo }: ItineraryDrawe
                 const i = idx + 1;
                 const hop = journey[i];
                 const from = journey[i - 1];
+                const isLast = i === hopCount;
                 return (
-                  <div
-                    key={`${from.code}-${hop.code}-${i}`}
-                    className="flex items-start gap-2 px-4 py-1.5"
-                  >
-                    <span
-                      className="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0"
-                      style={{ background: "var(--primary-15, color-mix(in srgb, var(--primary) 15%, transparent))", color: "var(--primary)" }}
-                    >
-                      {i}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <span className="text-xs font-medium text-foreground">
-                        {from.code} → {hop.code}
+                  <div key={`${from.code}-${hop.code}-${i}`}>
+                    <div className="flex items-start gap-2 px-4 py-1.5">
+                      <span
+                        className="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0"
+                        style={{ background: "var(--primary-15, color-mix(in srgb, var(--primary) 15%, transparent))", color: "var(--primary)" }}
+                      >
+                        {i}
                       </span>
-                      {hop.leg && (
-                        <p className="text-[10px] text-muted mt-0.5 leading-snug">
-                          {airlineName(hop.leg.airline)} {hop.leg.flightNumber}
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs font-medium text-foreground">
+                          {from.code} → {hop.code}
+                        </span>
+                        {hop.leg && (
+                          <p className="text-[10px] text-muted mt-0.5 leading-snug">
+                            {airlineName(hop.leg.airline)} {hop.leg.flightNumber}
+                            {" · "}
+                            {hop.leg.departureTime.slice(0, 5)} → {hop.leg.arriveTime}
+                            {hop.leg.dayShift > 0 && (
+                              <span style={{ color: "var(--primary)" }}> +1d</span>
+                            )}
+                          </p>
+                        )}
+                      </div>
+                      {hop.price > 0 && (
+                        <span className="text-xs text-muted shrink-0">
+                          £{hop.price.toLocaleString()}
+                        </span>
                       )}
                     </div>
-                    <span className="text-xs text-muted shrink-0">
-                      £{hop.price.toLocaleString()}
-                    </span>
+
+                    {/* Nights in destination city — not shown after the last hop or for 0-night connections */}
+                    {!isLast && hop.nights > 0 && (
+                      <p className="px-10 pb-1 text-[10px] text-muted">
+                        {hop.nights} {hop.nights === 1 ? "night" : "nights"} in{" "}
+                        {hop.leg?.cityName ?? hop.code}
+                      </p>
+                    )}
                   </div>
                 );
               })}

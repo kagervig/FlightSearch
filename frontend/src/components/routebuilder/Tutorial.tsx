@@ -23,16 +23,19 @@ interface TutorialProps {
    */
   flightPickCount: number;
   /** Called when the user submits their home airport and start date in step 1. */
-  onComplete: (homeCode: string, startDate: string) => void;
+  onComplete: (homeCode: string, startDate: string, homeCity: string) => void;
   /** Called when the tutorial is dismissed (step 5 or skip). Saves to localStorage. */
   onDismiss: () => void;
+  /** When true, dismiss immediately after step 1 — the user already knows the UI. */
+  skipTour?: boolean;
 }
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
-export function Tutorial({ homeCode, flightPickCount, onComplete, onDismiss }: TutorialProps) {
+export function Tutorial({ homeCode, flightPickCount, onComplete, onDismiss, skipTour }: TutorialProps) {
   const [step, setStep] = useState<Step>(1);
   const [pendingHomeCode, setPendingHomeCode] = useState("");
+  const [pendingHomeCity, setPendingHomeCity] = useState("");
   const [startDate, setStartDate] = useState(
     () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
   );
@@ -46,8 +49,12 @@ export function Tutorial({ homeCode, flightPickCount, onComplete, onDismiss }: T
 
   function handleStep1Submit() {
     if (!pendingHomeCode) return;
-    onComplete(pendingHomeCode, startDate);
-    setStep(2);
+    onComplete(pendingHomeCode, startDate, pendingHomeCity);
+    if (skipTour) {
+      handleDismiss();
+    } else {
+      setStep(2);
+    }
   }
 
   function handleDismiss() {
@@ -55,7 +62,8 @@ export function Tutorial({ homeCode, flightPickCount, onComplete, onDismiss }: T
     onDismiss();
   }
 
-  const isModal = step === 1 || step === 2;
+  // Only step 1 uses a full-screen backdrop; step 2 must leave the flight list clickable
+  const isModal = step === 1;
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none">
@@ -110,8 +118,8 @@ export function Tutorial({ homeCode, flightPickCount, onComplete, onDismiss }: T
                   <AirportAutocomplete
                     value=""
                     onChange={(code, city) => {
-                      if (city) setPendingHomeCode(code);
-                      else setPendingHomeCode("");
+                      if (city) { setPendingHomeCode(code); setPendingHomeCity(city); }
+                      else { setPendingHomeCode(""); setPendingHomeCity(""); }
                     }}
                     placeholder="Search airports…"
                   />
@@ -149,42 +157,37 @@ export function Tutorial({ homeCode, flightPickCount, onComplete, onDismiss }: T
         )}
       </AnimatePresence>
 
-      {/* Step 2 — Pick first destination prompt */}
+      {/* Step 2 — Pick first destination tooltip (no backdrop, flight list must stay clickable) */}
       <AnimatePresence>
         {step === 2 && (
           <motion.div
             key="step2"
-            className="absolute inset-0 flex items-center justify-center p-6 pointer-events-none"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
+            className="absolute top-20 right-6 w-72 pointer-events-auto"
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 12 }}
             transition={{ duration: 0.2 }}
           >
             <div
-              className="w-full max-w-md rounded-2xl shadow-2xl pointer-events-auto overflow-hidden"
+              className="rounded-2xl shadow-2xl p-5 space-y-3"
               style={{ background: "var(--card)", border: "1px solid var(--border)" }}
             >
-              <div className="px-6 pt-6 pb-4" style={{ borderBottom: "1px solid var(--border)" }}>
-                <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--primary)" }}>
-                  Step 1 of 2
-                </div>
-                <h3 className="text-lg font-bold text-foreground">Pick your first destination</h3>
-                <p className="text-sm text-muted mt-1">
-                  Cheapest flights from{" "}
-                  <span className="font-mono font-semibold text-foreground">{homeCode}</span>.
-                  Hover a flight to see it on the map.
-                </p>
+              <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--primary)" }}>
+                Step 1 of 2
               </div>
-              <div className="p-4 flex flex-col gap-2">
-                <p className="text-xs text-muted text-center py-2">← Pick a flight from the list on the left</p>
-                <button
-                  type="button"
-                  onClick={handleDismiss}
-                  className="text-xs text-muted hover:text-foreground transition-colors py-2"
-                >
-                  Skip tutorial
-                </button>
-              </div>
+              <p className="text-sm font-semibold text-foreground">Pick your first destination</p>
+              <p className="text-xs text-muted">
+                Cheapest flights from{" "}
+                <span className="font-mono font-semibold text-foreground">{homeCode}</span>{" "}
+                are in the left panel. Hover a flight to preview it on the map, then click to select.
+              </p>
+              <button
+                type="button"
+                onClick={handleDismiss}
+                className="text-xs text-muted hover:text-foreground transition-colors"
+              >
+                Skip tutorial
+              </button>
             </div>
           </motion.div>
         )}
