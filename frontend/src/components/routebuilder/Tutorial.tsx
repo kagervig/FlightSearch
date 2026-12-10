@@ -193,39 +193,62 @@ export function Tutorial({ homeCode, flightPickCount, onComplete, onDismiss, ski
         )}
       </AnimatePresence>
 
-      {/* Step 3 — Stay days tooltip */}
+      {/* Step 3 — Stay days tooltip + undo pointer */}
       <AnimatePresence>
         {step === 3 && (
-          <motion.div
-            key="step3"
-            className="absolute top-20 right-6 w-72 pointer-events-auto"
-            initial={{ opacity: 0, x: 12 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 12 }}
-            transition={{ duration: 0.2 }}
-          >
-            <div
-              className="rounded-2xl shadow-2xl p-5 space-y-3"
-              style={{ background: "var(--card)", border: "1px solid var(--border)" }}
+          <>
+            {/* Undo pointer — anchored beside the sidebar's itinerary header */}
+            <motion.div
+              key="step3-undo"
+              className="absolute pointer-events-none"
+              style={{ top: "218px", left: "390px" }}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -8 }}
+              transition={{ duration: 0.25, delay: 0.1 }}
             >
-              <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--primary)" }}>
-                Step 2 of 2
-              </div>
-              <p className="text-sm font-semibold text-foreground">How long are you staying?</p>
-              <p className="text-xs text-muted">
-                Use the + / − stepper below to pick your nights in this city, then hit{" "}
-                <strong className="text-foreground">Show onward flights</strong> to continue.
-              </p>
-              <button
-                type="button"
-                onClick={() => setStep(4)}
-                className="w-full h-9 rounded-xl text-sm font-semibold transition-colors"
-                style={{ background: "var(--primary)", color: "white" }}
+              <div
+                className="flex items-center gap-2 px-3 py-2 rounded-xl shadow-lg text-xs font-medium whitespace-nowrap"
+                style={{ background: "var(--card)", border: "1px solid var(--border)", color: "var(--muted-foreground)" }}
               >
-                Got it →
-              </button>
-            </div>
-          </motion.div>
+                <RotateCcw className="w-3 h-3 shrink-0" style={{ color: "var(--primary)" }} />
+                Changed your mind? Hit <strong className="text-foreground ml-0.5">Undo</strong>
+                <span className="text-base leading-none" style={{ color: "var(--primary)" }}>←</span>
+              </div>
+            </motion.div>
+
+            {/* Stay days tooltip */}
+            <motion.div
+              key="step3"
+              className="absolute top-20 right-6 w-72 pointer-events-auto"
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 12 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div
+                className="rounded-2xl shadow-2xl p-5 space-y-3"
+                style={{ background: "var(--card)", border: "1px solid var(--border)" }}
+              >
+                <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--primary)" }}>
+                  Step 2 of 2
+                </div>
+                <p className="text-sm font-semibold text-foreground">How long are you staying?</p>
+                <p className="text-xs text-muted">
+                  Use the + / − stepper to pick your nights, then hit{" "}
+                  <strong className="text-foreground">Show onward flights</strong> to continue.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setStep(4)}
+                  className="w-full h-9 rounded-xl text-sm font-semibold transition-colors"
+                  style={{ background: "var(--primary)", color: "white" }}
+                >
+                  Got it →
+                </button>
+              </div>
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
 

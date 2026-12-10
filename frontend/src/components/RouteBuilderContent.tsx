@@ -54,6 +54,7 @@ export function RouteBuilderContent() {
   );
   const [isPendingStay, setIsPendingStay] = useState(false);
   const [isReturnHomeMode, setIsReturnHomeMode] = useState(false);
+  const [showMapHint, setShowMapHint] = useState(true);
 
   // Tutorial and default-airport state; initialised after mount to avoid SSR mismatch.
   const [showTutorial, setShowTutorial] = useState(false);
@@ -146,6 +147,11 @@ export function RouteBuilderContent() {
     return new Map(airportsQuery.data.map((a) => [a.code, a.city]));
   }, [airportsQuery.data]);
 
+  const nameByCode = useMemo(() => {
+    if (!airportsQuery.data) return new Map<string, string>();
+    return new Map(airportsQuery.data.map((a) => [a.code, a.name]));
+  }, [airportsQuery.data]);
+
   const journeyCodes = journey.map((h) => h.code);
 
   // Per-leg metadata for arc midpoint cards (parallel to journey gaps)
@@ -171,6 +177,7 @@ export function RouteBuilderContent() {
       localStorage.setItem("cityhopper_home_airport", JSON.stringify({ code, display }));
       setHomeCode(code);
       setHomeDisplayValue(display);
+      setShowMapHint(true);
       dispatch({ type: "SET_HOME", code });
     } else {
       setHomeCode("");
@@ -346,13 +353,13 @@ export function RouteBuilderContent() {
         </div>
 
         {/* Empty state hint — centred in the map area to the right of the sidebar */}
-        {homeCode && hopCount === 0 && !isPendingStay && !closed && (
+        {homeCode && hopCount === 0 && !isPendingStay && !closed && showMapHint && (
           <div
-            className="hidden md:flex absolute inset-0 items-center justify-center pointer-events-none z-10"
+            className="hidden md:flex absolute inset-0 items-center justify-center z-10 pointer-events-none"
             style={{ paddingLeft: "380px" }}
           >
-            <p
-              className="text-sm font-medium px-4 py-2 rounded-xl"
+            <div
+              className="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-xl pointer-events-auto"
               style={{
                 color: "var(--muted-foreground, var(--muted))",
                 background: "color-mix(in srgb, var(--background) 72%, transparent)",
@@ -360,7 +367,15 @@ export function RouteBuilderContent() {
               }}
             >
               Pick a destination from the list to begin
-            </p>
+              <button
+                type="button"
+                onClick={() => setShowMapHint(false)}
+                className="ml-1 text-muted hover:text-foreground transition-colors leading-none"
+                aria-label="Dismiss hint"
+              >
+                ×
+              </button>
+            </div>
           </div>
         )}
 
@@ -519,6 +534,7 @@ export function RouteBuilderContent() {
                           key={flight.flightNumber}
                           flight={flight}
                           rank={idx + 1}
+                          airportName={nameByCode.get(flight.destination)}
                           isHovered={hoveredFlight === flight.destination}
                           onHoverEnter={() => setHoveredFlight(flight.destination)}
                           onHoverLeave={() => setHoveredFlight(null)}

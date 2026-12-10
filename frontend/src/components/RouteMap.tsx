@@ -67,11 +67,10 @@ const TILE_OFFSET_X = 10;
 const TILE_OFFSET_Y = -8;
 
 // Projection styles
-const PROJ_CYCLE = ["naturalEarth", "mercator", "equalEarth"] as const;
+const PROJ_CYCLE = ["naturalEarth", "equalEarth"] as const;
 type ProjStyle = typeof PROJ_CYCLE[number];
 const PROJ_LABEL: Record<ProjStyle, string> = {
   naturalEarth: "Natural",
-  mercator: "Mercator",
   equalEarth: "Equal Earth",
 };
 
@@ -81,7 +80,7 @@ let worldDataCache: unknown = null;
 async function getWorldData(): Promise<unknown> {
   if (worldDataCache) return worldDataCache;
   const res = await fetch(
-    "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"
+    "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json"
   );
   worldDataCache = await res.json();
   return worldDataCache;
@@ -116,6 +115,8 @@ export function RouteMap({
   const hasAnimated = useRef<string | null>(null);
   // Tracks the currently hovered destination without triggering a full map redraw
   const hoveredDestRef = useRef<string | null>(null);
+  // Set to true when the user manually pans/zooms so spider updates don't re-frame
+  const userHasZoomedRef = useRef(false);
 
   // Sets spider arc opacity: show only the hovered arc (opacity 1), hide all others (opacity 0).
   // When hovered is null (mouse leaves), all arcs return to 0 — hidden by default.
@@ -254,9 +255,7 @@ export function RouteMap({
           : 0;
 
       const baseProj =
-        projStyle === "mercator"
-          ? d3.geoMercator()
-          : projStyle === "equalEarth"
+        projStyle === "equalEarth"
           ? d3.geoEqualEarth()
           : d3.geoNaturalEarth1();
 
@@ -650,8 +649,12 @@ export function RouteMap({
         });
       }
 
-      // Compute initial transform to fit the route's bounding box with padding
-      const uniqueCodes = [...new Set(journey)];
+      // Compute initial transform to fit the route + available spider destinations.
+      // Including spider destinations keeps all options in view, not just confirmed legs.
+      const uniqueCodes = [...new Set([
+        ...journey,
+        ...(spiderDestinations ?? []),
+      ])];
       const projectedCoords = uniqueCodes
         .map((code) => airportLookup.get(code))
         .filter(Boolean)
@@ -721,6 +724,8 @@ export function RouteMap({
         const zoom = d3.zoom<SVGSVGElement, unknown>()
           .scaleExtent([1, 15])
           .on("zoom", (event) => {
+            // Track user-initiated pan/zoom so spider updates don't auto-reframe
+            if (event.sourceEvent) userHasZoomedRef.current = true;
             const { transform } = event;
             const k = transform.k;
 
@@ -779,17 +784,27 @@ export function RouteMap({
 
         svg.call(zoom);
 
-        // Jump to previous position first so there's no flash to world-view,
-        // then smoothly animate to the new target position.
+        // Jump to the previous position first so the redraw never flashes to world-view,
+        // then smoothly animate to the new target position when the view genuinely changed.
         const startTransform = initialTransformRef.current ?? initialTransform;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         svg.call(zoom.transform as any, startTransform);
 
-        if (initialTransformRef.current && changed) {
+        const transformDiffers = !initialTransformRef.current || (
+          Math.abs(initialTransform.k - startTransform.k) > 0.05 ||
+          Math.abs(initialTransform.x - startTransform.x) > 10 ||
+          Math.abs(initialTransform.y - startTransform.y) > 10
+        );
+        // Re-frame on journey change, or when spider dests change the bounding box
+        // (but not if the user has manually panned/zoomed).
+        const shouldReframe = changed || (!userHasZoomedRef.current && transformDiffers);
+        if (initialTransformRef.current && shouldReframe) {
           svg.transition().duration(600).ease(d3.easeCubicInOut)
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .call(zoom.transform as any, initialTransform);
         }
+        // Reset user-zoom flag when journey actually changes so new hops re-frame correctly
+        if (changed) userHasZoomedRef.current = false;
 
         zoomRef.current = zoom;
         initialTransformRef.current = initialTransform;

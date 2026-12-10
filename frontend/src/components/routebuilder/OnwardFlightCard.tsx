@@ -1,13 +1,11 @@
 /**
  * Displays a single onward flight option as a selectable card row in the route builder.
- * Shows destination, airline, times, duration, distance, and price.
- * Highlights the top three cheapest options with a Deal badge.
+ * Shows destination airport name, city, code, airline, times, duration, distance, and price.
  */
 
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
 import { computeLegTimes } from "@/lib/journeyReducer";
 import { airlineName } from "@/data/airline-names";
 import { formatDuration, cn } from "@/lib/utils";
@@ -16,6 +14,8 @@ import type { RouteSearchResult } from "@/lib/apiTypes";
 interface OnwardFlightCardProps {
   flight: RouteSearchResult;
   rank: number;
+  /** Full airport name from the airports lookup (e.g. "Charles de Gaulle Airport") */
+  airportName?: string;
   isHovered: boolean;
   onHoverEnter: () => void;
   onHoverLeave: () => void;
@@ -25,6 +25,7 @@ interface OnwardFlightCardProps {
 export function OnwardFlightCard({
   flight,
   rank,
+  airportName,
   isHovered,
   onHoverEnter,
   onHoverLeave,
@@ -40,7 +41,7 @@ export function OnwardFlightCard({
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
       className={cn(
-        "w-full flex items-center gap-3 px-4 py-3 border-t text-left transition-colors group",
+        "w-full flex items-center gap-3 px-4 py-3 border-t text-left transition-colors",
         isHovered ? "bg-primary/10" : "hover:bg-card/60"
       )}
       style={{ borderColor: "var(--border)" }}
@@ -49,53 +50,40 @@ export function OnwardFlightCard({
       transition={{ duration: 0.18, delay: (rank - 1) * 0.03 }}
     >
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-            {flight.destination}
-          </span>
-          <span className="text-sm" style={{ color: "var(--muted-foreground)" }}>
-            · {flight.destinationCity}
-          </span>
-          {rank <= 3 && (
-            <span
-              className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
-              style={{
-                background: "var(--primary)",
-                color: "var(--primary-foreground)",
-              }}
-            >
-              Deal
-            </span>
-          )}
-        </div>
-
-        <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-          {airlineName(flight.airline)}
-          {" · "}
-          {flight.flightNumber}
-          {" · "}
-          {depTime} → {arriveTime}
-          {dayShift > 0 && (
-            <span className="ml-0.5" style={{ color: "var(--primary)" }}>
-              +1d
-            </span>
-          )}
+        {/* Airport name (primary) */}
+        <p className="text-sm font-bold truncate" style={{ color: "var(--foreground)" }}>
+          {airportName ?? flight.destinationCity}
         </p>
 
-        <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-          {formatDuration(flight.durationMinutes)}
+        {/* City + code */}
+        <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
+          {flight.destinationCity}
+          <span className="font-mono ml-1">{flight.destination}</span>
+        </p>
+
+        {/* Airline + flight number */}
+        <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
+          {airlineName(flight.airline)} · {flight.flightNumber}
+        </p>
+
+        {/* Departure → arrival */}
+        <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
+          {depTime} → {arriveTime}
+          {dayShift > 0 && (
+            <span className="ml-0.5" style={{ color: "var(--primary)" }}>+1d</span>
+          )}
           {" · "}
-          {flight.distanceKm.toLocaleString()} km
+          {formatDuration(flight.durationMinutes)} · {flight.distanceKm.toLocaleString()} km
         </p>
       </div>
 
-      <span className="text-sm font-semibold shrink-0" style={{ color: "var(--foreground)" }}>
+      {/* Price — styled as a button */}
+      <span
+        className="shrink-0 text-sm font-semibold px-3 py-1.5 rounded-lg"
+        style={{ background: "var(--primary)", color: "white" }}
+      >
         £{flight.price.toLocaleString()}
       </span>
-      <ArrowRight
-        className="w-4 h-4 shrink-0 opacity-25 group-hover:opacity-100 transition-opacity"
-        style={{ color: "var(--primary)" }}
-      />
     </motion.button>
   );
 }

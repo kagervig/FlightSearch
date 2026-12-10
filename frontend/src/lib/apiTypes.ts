@@ -2,7 +2,9 @@
 
 export interface ApiAirport {
   code: string;
+  name: string;
   city: string;
+  country: string;
   latitude: number;
   longitude: number;
 }
