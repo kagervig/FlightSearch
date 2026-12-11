@@ -65,6 +65,23 @@ public class Flight {
         this.price = flightPricer((int) distance);
     }
 
+    /**
+     * Constructor for live flight data sources where departure/arrival times,
+     * duration, and price are all known and must not be derived from distance.
+     */
+    public Flight(Airport origin, Airport destination,
+                  LocalTime departureTime, LocalTime arrivalTime,
+                  int durationMinutes, String flightNumber, int price) {
+        this.origin = origin;
+        this.destination = destination;
+        this.distance = 0;
+        this.departureTime = departureTime;
+        this.arrivalTime = arrivalTime;
+        this.duration = java.time.Duration.ofMinutes(durationMinutes);
+        this.flightNumber = flightNumber;
+        this.price = price;
+    }
+
     // Getters
     public Airport getOrigin() {
         return origin;
