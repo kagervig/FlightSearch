@@ -18,6 +18,7 @@ import { Plane, AlertCircle, ChevronDown } from "lucide-react";
 import { FlightSearchForm, type SearchFormValues } from "@/components/FlightSearchForm";
 import { FlightCombinationCard, type BackendRoute } from "@/components/FlightCombinationCard";
 import { FlightFilterSort } from "@/components/FlightFilterSort";
+import { useSearchCache, buildCacheKey } from "@/hooks/useSearchCache";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ProblemSection } from "@/components/ProblemSection";
@@ -121,12 +122,29 @@ export function HomeContent() {
   const [formKey, setFormKey] = useState(0);
   const resultsRef = useRef<HTMLDivElement>(null);
 
+  const { getCached, setCached } = useSearchCache<SearchResult>();
+
   const { mutate, data, isPending, error, reset } = useMutation<
     SearchResult,
     Error,
     SearchFormValues
   >({
-    mutationFn: fetchRoutes,
+    mutationFn: async (values: SearchFormValues) => {
+      const key = buildCacheKey({
+        from: values.homeAirport.code.toUpperCase(),
+        destinations: values.destinations.map((d) => d.code.toUpperCase()),
+        departureDate: values.departureDate,
+        daysAtEachDestination: values.destinations.map((d) => d.days),
+        optimizeBy: values.optimizeBy,
+      });
+
+      const cached = getCached(key, values.departureDate);
+      if (cached) return cached;
+
+      const result = await fetchRoutes(values);
+      setCached(key, values.departureDate, result);
+      return result;
+    },
   });
 
   // Only show loading animations if the request takes more than 1 second.
