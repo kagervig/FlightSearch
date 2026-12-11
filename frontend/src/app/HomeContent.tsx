@@ -29,6 +29,12 @@ import { PopularRoutes } from "@/components/PopularRoutes";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
+// Mirror of ROUTESTACK_ENABLED on the backend.
+// When true: live RouteStack prices are used and results are cached (tokens cost money).
+// When false: Railway DB prices are used; cache writes are skipped since DB calls are free.
+// Set NEXT_PUBLIC_ROUTESTACK_ENABLED=true in Vercel env vars alongside ROUTESTACK_ENABLED=true in Railway.
+const ROUTESTACK_ENABLED = process.env.NEXT_PUBLIC_ROUTESTACK_ENABLED === "true";
+
 /** Serialises search form values into a /?... URL for sharing or history push. */
 function buildSearchUrl(values: SearchFormValues): string {
   const params = new URLSearchParams({
@@ -138,11 +144,17 @@ export function HomeContent() {
         optimizeBy: values.optimizeBy,
       });
 
-      const cached = getCached(key, values.departureDate);
-      if (cached) return cached;
+      if (ROUTESTACK_ENABLED) {
+        const cached = getCached(key, values.departureDate);
+        if (cached) return cached;
+      }
 
       const result = await fetchRoutes(values);
-      setCached(key, values.departureDate, result);
+
+      if (ROUTESTACK_ENABLED) {
+        setCached(key, values.departureDate, result);
+      }
+
       return result;
     },
   });
