@@ -1,0 +1,1246 @@
+Fetching: https://serpapi.com/search?engine=google_travel_explore&departure_id=LHR&outbound_date=2027-06-01&type=2&currency=GBP&hl=en&api_key=<redacted>
+
+── Metadata ─────────────────────────────────────────────────────
+search_metadata: {
+  "id": "6b1b45bbb69cbe98bf9e68a9",
+  "status": "Success",
+  "json_endpoint": "https://serpapi.com/searches/wknHYITCxutAo4MaiNLSQRgavLhHWkHrIZGxyKeyFTs/6b1b45bbb69cbe98bf9e68a9.json",
+  "markdown_endpoint": "https://serpapi.com/searches/wknHYITCxutAo4MaiNLSQRgavLhHWkHrIZGxyKeyFTs/6b1b45bbb69cbe98bf9e68a9.md",
+  "created_at": "2026-12-11 00:37:15 UTC",
+  "processed_at": "2026-12-11 00:37:15 UTC",
+  "google_travel_explore_url": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQE",
+  "raw_html_file": "https://serpapi.com/searches/wknHYITCxutAo4MaiNLSQRgavLhHWkHrIZGxyKeyFTs/6b1b45bbb69cbe98bf9e68a9.html",
+  "prettify_html_file": "https://serpapi.com/searches/wknHYITCxutAo4MaiNLSQRgavLhHWkHrIZGxyKeyFTs/6b1b45bbb69cbe98bf9e68a9.prettify",
+  "total_time_taken": 3.26
+}
+search_parameters: {
+  "engine": "google_travel_explore",
+  "hl": "en",
+  "gl": "us",
+  "type": "2",
+  "departure_id": "LHR",
+  "outbound_date": "2027-06-01",
+  "currency": "GBP"
+}
+
+── Results (67 destinations) ──────────────────────────────
+{
+  "destination_id": "/m/02cft",
+  "name": "Dublin",
+  "country": "Ireland",
+  "gps_coordinates": {
+    "latitude": 53.3498053,
+    "longitude": -6.2603097
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQv0MeqLYIcCBFKHWTvpIP3eYABuDWIZkpzBtCaWoA2_oa7Xd6SBHzrHPtk9sNrihH6Wxq3pVHcgeLd0Spy_rQhTt-d1MsjteMLdbm82A",
+  "destination_airport": {
+    "code": "DUB"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 60,
+  "flight_duration": 85,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMmNmdA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F02cft&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/04llb",
+  "name": "Lisbon",
+  "country": "Portugal",
+  "gps_coordinates": {
+    "latitude": 38.7222524,
+    "longitude": -9.1393366
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTi-3njUkXEYdomku6zLNILg9DH5_v50zXJVvsDvf22pr60vFZIn0TCKhcPTkmQwQdLQSgml-e83PrkO4Rc-iTqJyxAbTLD2WkDu8zg4w",
+  "destination_airport": {
+    "code": "LIS"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 112,
+  "flight_duration": 170,
+  "number_of_stops": 0,
+  "airline": "Tap Air Portugal",
+  "airline_code": "TP",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNGxsYg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F04llb&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0n2z",
+  "name": "Athens",
+  "country": "Greece",
+  "gps_coordinates": {
+    "latitude": 37.9838096,
+    "longitude": 23.7275388
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQogyXj6m-TGp0s3FAMCqU7-77RCsQQ4FuuMVBLHVkalZqIn-qbF2WCSKc0yLLyqN4KkK2RpLUBGJnr6amiZ4_CzyIEOCyqghnkB8GdtQ",
+  "destination_airport": {
+    "code": "ATH"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 109,
+  "flight_duration": 215,
+  "number_of_stops": 0,
+  "airline": "Aegean",
+  "airline_code": "A3",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ0qCwgDEgcvbS8wbjJ6",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0n2z&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/05qtj",
+  "name": "Paris",
+  "country": "France",
+  "gps_coordinates": {
+    "latitude": 48.8575475,
+    "longitude": 2.3513765
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQqBkfxJKf4FPkN9wibVFEjWDzIwnWCbOSCc1PtKLTbh7iXUGcunx5lB_WSR6jCDup9b1zSVKaalqcHcytus1mpsDDWoFnnaYuLS7UR5A",
+  "destination_airport": {
+    "code": "CDG"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 75,
+  "flight_duration": 85,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNXF0ag",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F05qtj&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0k3p",
+  "name": "Amsterdam",
+  "country": "Netherlands",
+  "gps_coordinates": {
+    "latitude": 52.3675734,
+    "longitude": 4.9041389
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSMEZk-V-NynohN3IlbvWriB5IPXbgdQkfVQpdYx_KNyFdAJvxEGaX3IMjWDRkcZxtPsc_UKC3wWCFqIlqFdA241K07dShbNeCRJ4Bgtw",
+  "destination_airport": {
+    "code": "AMS"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 57,
+  "flight_duration": 70,
+  "number_of_stops": 0,
+  "airline": "KLM",
+  "airline_code": "KL",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ0qCwgDEgcvbS8wazNw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0k3p&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/06c62",
+  "name": "Rome",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 41.8967068,
+    "longitude": 12.4822025
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQbPDHRJ1mpe3Ciqhm0quXXrKsDcz2TFBAJZrdC9aINdpgSwAxbdlGVr0n7KCOhIkfKc3kK3BTeeb-muzbqKNxrwqugqC0U0Rh7IhLxyg",
+  "destination_airport": {
+    "code": "FCO"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 93,
+  "flight_duration": 445,
+  "number_of_stops": 1,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNmM2Mg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F06c62&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/01f62",
+  "name": "Barcelona",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 41.3874374,
+    "longitude": 2.1686496
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSR2Zry5fT8CDZ7BzRos141fuxjtJEVf2oicTxcSGYPDETRNheDbbishAau7MbwyXyFJkgxtES2fk7TbwQ8aVuTGSxWLprnqK9yCfu0_g",
+  "destination_airport": {
+    "code": "BCN"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 78,
+  "flight_duration": 140,
+  "number_of_stops": 0,
+  "airline": "Vueling",
+  "airline_code": "VY",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMWY2Mg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F01f62&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/09949m",
+  "name": "Istanbul",
+  "country": "Türkiye",
+  "gps_coordinates": {
+    "latitude": 41.0082376,
+    "longitude": 28.9783589
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcTCxBjNwAoLrTOKowDJwZyOgqpPqpGuPY1umCd0ey6x2mma7s1rFxR63gC-wiSQxRp8LzzpwbK_vjhTOg",
+  "destination_airport": {
+    "code": "IST"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 107,
+  "flight_duration": 490,
+  "number_of_stops": 1,
+  "airline": "LOT",
+  "airline_code": "LO",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wOTk0OW0",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F09949m&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/056_y",
+  "name": "Madrid",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 40.4167279,
+    "longitude": -3.7032905
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSiaNqWAE3IUqPuNUQrVgXskJXc71yyaquPJak6TnwikJRj-aoeySqD_fdKJ0S2GvCaY2imsxQV5I7Dav9boXFtPB8447h7NhsU-gJGng",
+  "destination_airport": {
+    "code": "MAD"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 72,
+  "flight_duration": 145,
+  "number_of_stops": 0,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNTZfeQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F056_y&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/07_pf",
+  "name": "Venice",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 45.440379,
+    "longitude": 12.3159547
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQXybzmSZQ2U8gyRpB-ICGxEpXs7OMkl6hUVhBzpsnZAcAQ1PFDaxtZoTh0WRmQJpK5j64a_FNmZ0HLYx3hkToP1KZEM6gynSyFLAJEKw",
+  "destination_airport": {
+    "code": "VCE"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 92,
+  "flight_duration": 420,
+  "number_of_stops": 1,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wN19wZg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F07_pf&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0156q",
+  "name": "Berlin",
+  "country": "Germany",
+  "gps_coordinates": {
+    "latitude": 52.5200066,
+    "longitude": 13.404954
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTrFo-Rf52zx3hxicgyBFixzlpQTXfApzCDlg31BL6JXke1gp2U8rX2xF7cg6Hx98moJXttM16FATcpcFr3YILO0xaAzgM3YzeuecfK4A",
+  "destination_airport": {
+    "code": "BER"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 90,
+  "flight_duration": 115,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMTU2cQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0156q&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/031y2",
+  "name": "Florence",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 43.7699685,
+    "longitude": 11.2576706
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYl3u2KPEF9mn-698OBtX19WEDpT0ed1EhT12hey5VRkWMCYIvtZ_mlGmE_6Q_1CgyuxGRRGnfn9SHlntudL017v5tKQmt6AJr4pQvdA",
+  "destination_airport": {
+    "code": "FLR"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 110,
+  "flight_duration": 705,
+  "number_of_stops": 1,
+  "airline": "SWISS",
+  "airline_code": "LX",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMzF5Mg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F031y2&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/05ywg",
+  "name": "Prague",
+  "country": "Czechia",
+  "gps_coordinates": {
+    "latitude": 50.0755381,
+    "longitude": 14.4378005
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ8F-KMG3jhweqYHaJbchm3x_-Gx8NF84JQHdBk9HQAzpeisls1bZqjhKSgfefZOv22KrJ-eQiSJteGAvHjEyzs--gNU6nMx_osYLlatw",
+  "destination_airport": {
+    "code": "PRG"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 84,
+  "flight_duration": 115,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNXl3Zw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F05ywg&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0fhp9",
+  "name": "Vienna",
+  "country": "Austria",
+  "gps_coordinates": {
+    "latitude": 48.2080696,
+    "longitude": 16.3713095
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMIYU8vv1VZzdDH4cPvyyiDbdjbZVjfqDSFUnzO9a32l4g4VUvRBsr1nFGZqxXgxiZgkBv6po68PMHh6NSIqNCqM8L4ZH7nHZEIQqxiA",
+  "destination_airport": {
+    "code": "VIE"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 84,
+  "flight_duration": 130,
+  "number_of_stops": 0,
+  "airline": "Austrian",
+  "airline_code": "OS",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZmhwOQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0fhp9&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/095w_",
+  "name": "Budapest",
+  "country": "Hungary",
+  "gps_coordinates": {
+    "latitude": 47.497912,
+    "longitude": 19.040235
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcS0rV5HoLeOZjEbBvMmLiJHPXGQa80uh1ibFXtJRBjq-iD4A7YJwwlJzomhDntpHZm2IJXyhmDbsC77l74ABeUgbu2GuirxKkP1Pnq8XA",
+  "destination_airport": {
+    "code": "BUD"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 96,
+  "flight_duration": 145,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOTV3Xw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F095w_&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/070t9",
+  "name": "Santorini",
+  "country": "Greece",
+  "gps_coordinates": {
+    "latitude": 36.3931562,
+    "longitude": 25.4615092
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQ6OQ143mXHrW6p0pePDsw5ZDLeuMzIppuzJOmbEhH2eXzzQZnyRdnBMYcnLY8jhWjUO4uNK22HVnMSiN7lQ2Enbg_R8lkH5Hnl_vqajQ",
+  "destination_airport": {
+    "code": "JTR"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 131,
+  "flight_duration": 705,
+  "number_of_stops": 1,
+  "airline": "SWISS and Edelweiss Air",
+  "airline_code": "multi",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNzB0OQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F070t9&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0947l",
+  "name": "Milan",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 45.468503,
+    "longitude": 9.1824027
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSLJv3t_EuAFFBnBY-w2C-c9ceu7OiVJaqEp8G_NYf9u57k4sPpA3_NopX-vOApDaJs988YwlgRBDRwK16i_s2ch7_p70dyJB5z27DTNg",
+  "destination_airport": {
+    "code": "MXP"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 101,
+  "flight_duration": 630,
+  "number_of_stops": 1,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOTQ3bA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0947l&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0fbwq",
+  "name": "Dubrovnik",
+  "country": "Croatia",
+  "gps_coordinates": {
+    "latitude": 42.6506606,
+    "longitude": 18.0944238
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPngpnZYa7mJeXbr5mVem90Fvs9bvJ0IbBLT3MytW8sNGMO-KLYudnEvINd3drJvgyUaNkqgm8uynyshQy_g4pONh9fLZewJ8JgtVaDw",
+  "destination_airport": {
+    "code": "DBV"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 137,
+  "flight_duration": 715,
+  "number_of_stops": 1,
+  "airline": "SWISS",
+  "airline_code": "LX",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZmJ3cQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0fbwq&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/02h6_6p",
+  "name": "Munich",
+  "country": "Germany",
+  "gps_coordinates": {
+    "latitude": 48.1351253,
+    "longitude": 11.5819806
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcS_6gtApFe2tOHhproeOzj1XVyhkFzg96JJsnC-RjAX7pMyNitfWlL6RELvi3k25802wTvN3Lioy44KcolaJemEEOcnstK-UpGifLdi_w",
+  "destination_airport": {
+    "code": "MUC"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 78,
+  "flight_duration": 115,
+  "number_of_stops": 0,
+  "airline": "Lufthansa",
+  "airline_code": "LH",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyARAqDggDEgovbS8wMmg2XzZw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F02h6_6p&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0pmn7",
+  "name": "Porto",
+  "country": "Portugal",
+  "gps_coordinates": {
+    "latitude": 41.1579438,
+    "longitude": -8.6291053
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcRVJGYgm2p3tZ7Wqsm8Jrw6hnHiwvT9Ymhm4G0RcePvYqwWrjWCxW1CFko2Hv-oqa1-Mv-9UOFVRS3_FVx176rDUHgKRo_m3LYsmbyPIQ",
+  "destination_airport": {
+    "code": "OPO"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 105,
+  "flight_duration": 700,
+  "number_of_stops": 1,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wcG1uNw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0pmn7&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/09f3c",
+  "name": "Seville",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 37.3890924,
+    "longitude": -5.9844589
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8jpZgilUelUwc6D5N2sSpLtqC0yTCvDUiCbqZoGTQnShWM5IAApjyRp59PGEkIyqiHSeyVh8zCu-tekW-hPSRMF2ZpW-5jlFS9EdNLw",
+  "destination_airport": {
+    "code": "SVQ"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 116,
+  "flight_duration": 695,
+  "number_of_stops": 1,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOWYzYw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F09f3c&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/02gtbh",
+  "name": "Mykonos",
+  "country": "Greece",
+  "gps_coordinates": {
+    "latitude": 37.4414601,
+    "longitude": 25.3667218
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRQfJTKBNS1BnMT8zOTrD6UhswoPSIWsRZXqofG-kG2VwWHE8DrXrHsLY825-wpoqkwsRkXfirFF9zISQG7Uh46E758rSkkz_00b_2uhw",
+  "destination_airport": {
+    "code": "JMK"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 182,
+  "flight_duration": 480,
+  "number_of_stops": 1,
+  "airline": "Lufthansa",
+  "airline_code": "LH",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMmd0Ymg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F02gtbh&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/052bw",
+  "name": "Manchester",
+  "country": "United Kingdom",
+  "gps_coordinates": {
+    "latitude": 53.4807593,
+    "longitude": -2.2426305
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSUyB-QI7_s3KKcMDZIMp7STSYjexpORme6EcVaJ6z2DXBvioPJPBMwxpz--zloc9rGtQPGoADwsG1w5inklog06vF4P4ezABhP8JyquQ",
+  "destination_airport": {
+    "code": "MAN"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 54,
+  "flight_duration": 55,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNTJidw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F052bw&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/08966",
+  "name": "Zürich",
+  "country": "Switzerland",
+  "gps_coordinates": {
+    "latitude": 47.3768866,
+    "longitude": 8.541694
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQa8T7B_x1IiqSq46kDfePp_hqEcKKQPV6jVElPOOfhnSQRCSEBpLQJJUyIpMO_t3_fGaNeGKay7u8jLfB02lYM_KQ7rWmhHlsHPRNJiQ",
+  "destination_airport": {
+    "code": "ZRH"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 80,
+  "flight_duration": 105,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wODk2Ng",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F08966&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/g/1233f22n",
+  "name": "Naples",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 40.8517746,
+    "longitude": 14.2681244
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/licensed-image?q=tbn:ANd9GcTqG5ywCaWZL7Yjf7LU_zRbxz0q2MYKtFSKzgfCxBghmbbSJthI-RWe3idQ3odcCWJXa9sENUMFTb-shqMTpdma20Jt2qFbLaPx28WG2g",
+  "destination_airport": {
+    "code": "NAP"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 98,
+  "flight_duration": 670,
+  "number_of_stops": 1,
+  "airline": "ITA",
+  "airline_code": "AZ",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAREqDwgDEgsvZy8xMjMzZjIybg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fg%2F1233f22n&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/01b85",
+  "name": "Bordeaux",
+  "country": "France",
+  "gps_coordinates": {
+    "latitude": 44.8416106,
+    "longitude": -0.5810938
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcT-E0Wp1CSrOIzSfL7Ed1irGj6CvzcpP4t6wvbpV0I3A32COycBlJ5pDtcBBnut52bmYsaWlmzvZy3PVV-aez8cXYoApI16QmuPrG1-9w",
+  "destination_airport": {
+    "code": "BOD"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 144,
+  "flight_duration": 610,
+  "number_of_stops": 1,
+  "airline": "British Airways and Iberia",
+  "airline_code": "multi",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMWI4NQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F01b85&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0h3tv",
+  "name": "València",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 39.4738338,
+    "longitude": -0.3756348
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQgZ_gjHrXaC67LG5tkAwE946mpzdFkUnyCiUqMLnewZhycbIUUm2TZPbiEgv11qzCvh9HgiwQoUd7-mxqd_ljxY2Nvm0MZU7WGY38_Pg",
+  "destination_airport": {
+    "code": "VLC"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 110,
+  "flight_duration": 270,
+  "number_of_stops": 1,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8waDN0dg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0h3tv&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0491y",
+  "name": "Kraków",
+  "country": "Poland",
+  "gps_coordinates": {
+    "latitude": 50.0646501,
+    "longitude": 19.9449799
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQFJmpHfqhMHzYj8BESFpR9Z8gwMptit1U8EuYzbNOXDoQO486gP3A4D8hRWPGjIEAlMbzJLYH__RCEoXiW4EClduwwGVIsuzwMddWkcA",
+  "destination_airport": {
+    "code": "KRK"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 112,
+  "flight_duration": 265,
+  "number_of_stops": 1,
+  "airline": "LOT",
+  "airline_code": "LO",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNDkxeQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0491y&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0cp6w",
+  "name": "Nice",
+  "country": "France",
+  "gps_coordinates": {
+    "latitude": 43.7101728,
+    "longitude": 7.2619532
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTVrd4pIWyp53uW7opuAsZZF94y5I1TULlSoiUOgEh8dY5ztx83s0l7uejpIucv6hfZCD6_3PZoeA502bplg1X94c8pt2eL7GfT4NvsCg",
+  "destination_airport": {
+    "code": "NCE"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 107,
+  "flight_duration": 645,
+  "number_of_stops": 1,
+  "airline": "Vueling",
+  "airline_code": "VY",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wY3A2dw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0cp6w&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/03hrz",
+  "name": "Hamburg",
+  "country": "Germany",
+  "gps_coordinates": {
+    "latitude": 53.5488282,
+    "longitude": 9.9871703
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_xzXPEdEKSnZpgLW8sZWEKQ7kH_ztE4dmaKENLdd6l1GP_VNq5DscYlRirKP0NNKAP211ztAXSJeFB-8boyit8Fe-bs6MkQvHEHdllA",
+  "destination_airport": {
+    "code": "HAM"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 70,
+  "flight_duration": 95,
+  "number_of_stops": 0,
+  "airline": "Eurowings",
+  "airline_code": "EW",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wM2hyeg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F03hrz&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0b1mf",
+  "name": "Salzburg",
+  "country": "Austria",
+  "gps_coordinates": {
+    "latitude": 47.8014154,
+    "longitude": 13.0448441
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcRB7jTFciRN_LmU3dnlBI9PmHKjcxvoryiGZCvBw62WrsKgRGqwCFVPOgwOs39l_K6hQyMZscO6aMPyO-SNsF8wF5y8oeKLiDQs3AUMjA",
+  "destination_airport": {
+    "code": "ZSB"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 113,
+  "flight_duration": 409,
+  "number_of_stops": 3,
+  "airline": "Austrian",
+  "airline_code": "OS",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wYjFtZg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0b1mf&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/09jq0",
+  "name": "Granada",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 37.1824607,
+    "longitude": -3.6011676
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYEO_F7A9Cppu2iF314xuyHZ3KGLtjMzYnX1pfKb9oaaYugedtI4nvgzrACcZD8DYGHFFQc8FEjYO3SiHFOd5Io6SuBatK0Dju0HjlTg",
+  "destination_airport": {
+    "code": "GRX"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 116,
+  "flight_duration": 745,
+  "number_of_stops": 1,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOWpxMA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F09jq0&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/02z0j",
+  "name": "Frankfurt am Main",
+  "country": "Germany",
+  "gps_coordinates": {
+    "latitude": 50.1109221,
+    "longitude": 8.6821267
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSoO1N9Kqv7W1PWgpxrU4IB2bm8WCEKXFT_OuoN0hcJQ9jXfynIAlKNYxF2Q36Oq95eUML9gfe0G76t1N50Dn4lsSpyjwzkBWD9VxwU6g",
+  "destination_airport": {
+    "code": "FRA"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 76,
+  "flight_duration": 95,
+  "number_of_stops": 0,
+  "airline": "Lufthansa",
+  "airline_code": "LH",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMnowag",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F02z0j&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/01g_k3",
+  "name": "Split",
+  "country": "Croatia",
+  "gps_coordinates": {
+    "latitude": 43.5147118,
+    "longitude": 16.4435148
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcRm_7HtSiZ4LfqO6Zrj90tLRnl8Cg7k7Uy2bHhUQFZ49n903YsvibliOs9cvotP03sZkU1V8hbsnx8LSfAWvrkciqO3ExDdo-LMjarmKw",
+  "destination_airport": {
+    "code": "SPU"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 134,
+  "flight_duration": 1445,
+  "number_of_stops": 1,
+  "airline": "Air Serbia",
+  "airline_code": "JU",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMWdfazM",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F01g_k3&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0jdtt",
+  "name": "Marseille",
+  "country": "France",
+  "gps_coordinates": {
+    "latitude": 43.3025742,
+    "longitude": 5.3690743
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTQ9xCM45seAVeW_iXjskrz455DM6Sq50NBtHMleQf97iKfxNpjfTIiqpZcgJsIBUEJzdnhZzQW8GKHDk3PCGsGwSmsg8uIHS_gcRwQFg",
+  "destination_airport": {
+    "code": "MRS"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 83,
+  "flight_duration": 395,
+  "number_of_stops": 1,
+  "airline": "Iberia",
+  "airline_code": "IB",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wamR0dA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0jdtt&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0bmm4",
+  "name": "Ljubljana",
+  "country": "Slovenia",
+  "gps_coordinates": {
+    "latitude": 46.0569465,
+    "longitude": 14.5057515
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcS_s7kdb17sLah-pDXGRe5puI8pZNCUmXZESvET2o0EJeHiI6abJiR7y1CZO8iqv3-bvlmK8HmqfPJ6ESWLNFmTgIzMoNjUcRGHLj_iCg",
+  "destination_airport": {
+    "code": "LJU"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 138,
+  "flight_duration": 1055,
+  "number_of_stops": 1,
+  "airline": "LOT",
+  "airline_code": "LO",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wYm1tNA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0bmm4&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/01v8c",
+  "name": "Cologne",
+  "country": "Germany",
+  "gps_coordinates": {
+    "latitude": 50.937531,
+    "longitude": 6.9602786
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS7nFDWioYTtr2UdtUlGOhNPAnI5YSyk4lmn7Wf1VC2G_6S5eBRXCyITnOHl1pD-sSGgNK1K8KaC8VU7mV-3DGXtLNTkJ1g4F75dtU_yA",
+  "destination_airport": {
+    "code": "QKL"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 107,
+  "flight_duration": 559,
+  "number_of_stops": 3,
+  "airline": "Lufthansa and Brussels Airlines",
+  "airline_code": "multi",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMXY4Yw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F01v8c&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/081m_",
+  "name": "Warsaw",
+  "country": "Poland",
+  "gps_coordinates": {
+    "latitude": 52.2296756,
+    "longitude": 21.0122287
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQMByFzTq7tTX3ScNBTx6O4X_PEDPacDz2SAZs4pGyfVxPLCGgjurQQoxYNIooC3iyp5jGzWHRQ-gTKuWtrJo56eNzXqTtu1T3T93zDhQ",
+  "destination_airport": {
+    "code": "WAW"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 79,
+  "flight_duration": 145,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wODFtXw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F081m_&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/09b83",
+  "name": "Strasbourg",
+  "country": "France",
+  "gps_coordinates": {
+    "latitude": 48.5734053,
+    "longitude": 7.7521113
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTMUivxIQbefOB2lIoq9eoJp6Kx6GcUWtK5w1765lM4Wi2-Mjjgwkaaj0UjawZYvgxT3mfXMc_Ig40-2VnUXrMkxWq03M7ELkaamq_knQ",
+  "destination_airport": {
+    "code": "SXB"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 188,
+  "flight_duration": 620,
+  "number_of_stops": 1,
+  "airline": "British Airways and Iberia",
+  "airline_code": "multi",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOWI4Mw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F09b83&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/03902",
+  "name": "Geneva",
+  "country": "Switzerland",
+  "gps_coordinates": {
+    "latitude": 46.2043907,
+    "longitude": 6.1431577
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT8KnZ49jzEb6Wgy6tvT1bGqHqL2jyHsAG9eQbGIiO2zIASEmyFNMDvUn7o0EuTD2EeSzufhbrv00y_CXmvW_71l-fxQyoz2yvCpLmJlA",
+  "destination_airport": {
+    "code": "GVA"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 82,
+  "flight_duration": 105,
+  "number_of_stops": 0,
+  "airline": "SWISS",
+  "airline_code": "LX",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMzkwMg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F03902&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/096g3",
+  "name": "Bologna",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 44.494887,
+    "longitude": 11.3426163
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTSp9gOSO1OgmR0bjo0YzzEU9NRsQSgI98SakMM7hYAh8MH5usOC1NNypwDVS2lx33sauDP9UGJAwo2HImcVm8gSe-vIS5p_P1UihJ1mA",
+  "destination_airport": {
+    "code": "BLQ"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 82,
+  "flight_duration": 125,
+  "number_of_stops": 0,
+  "airline": "British Airways",
+  "airline_code": "BA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOTZnMw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F096g3&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0dprg",
+  "name": "Lyon",
+  "country": "France",
+  "gps_coordinates": {
+    "latitude": 45.764043,
+    "longitude": 4.835659
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcS-ZmxiMwOu6g7lR6_UO2qFhKoIsrZBkQ2AwGl_WSOxytdE6Y8C0C4PA-ppl34fM-oUyFmahkf8Lapn5RqAMGAEQQ4V0N4csTIFH1-SCg",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZHByZw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0dprg&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/09pxc",
+  "name": "Palermo",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 38.1156864,
+    "longitude": 13.3614635
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcTlqbgfxtP8xdbOzt1znySpczgRbRn56yKa-DlMbbFKt3RO2L1jnD8Oe9xp-A7GLFDRLle0aDPdYesE4O1j8r72KjjnAfvikk6ovoU3yg",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOXB4Yw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F09pxc&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/02l6l8",
+  "name": "Donostia / San Sebastián",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 43.318237,
+    "longitude": -1.9817051
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcTx22T0nhaBGqo6zMb3msYFYSUL1_LlFnHLDXLPD_4lKmXUSJ0rgGC6dqbsHSKm1SwIHHyu_gogh42D-zyKDnRG1mwMabrPyzrxxv5bCA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMmw2bDg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F02l6l8&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/01_hhp",
+  "name": "Antalya",
+  "country": "Türkiye",
+  "gps_coordinates": {
+    "latitude": 36.8968908,
+    "longitude": 30.7133233
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSnI3Japv2PHXdSYu-aAyQBgPZI8vyodwhqjEYQfDyFgJ1fcW9lUPbUQwZftahWvgLuTbhH_3th__01xgpJsx4xTZK3iuK-AMCx-eye5A",
+  "destination_airport": {
+    "code": "AYT"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 196,
+  "flight_duration": 1280,
+  "number_of_stops": 1,
+  "airline": "SWISS and Edelweiss Air",
+  "airline_code": "multi",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMV9oaHA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F01_hhp&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0htqt",
+  "name": "Bilbao",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 43.2633799,
+    "longitude": -2.9348121
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSv_MBj4uQ5EI2gsbcEsRRdSa69ZhwHU-_EEtfe3hbzc0FnbaSSSS05ZmrfV9f5Dl5Lr-SgsJrZBjq6GPIlQyBN8XhBM3Njvx94hUve-w",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8waHRxdA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0htqt&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/096gm",
+  "name": "Bucharest",
+  "country": "Romania",
+  "gps_coordinates": {
+    "latitude": 44.4267674,
+    "longitude": 26.1025384
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcSLZsVSQvaRd2U8HwapnhcrcCxvi3M57w1a1ZcJCtrCBOTSMKts3lobnABAiFPVbR6wrJ9FrmKDpvS0j8f6tzIIo_om28sHQV7v2MyuHw",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOTZnbQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F096gm&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/06hdk",
+  "name": "Rotterdam",
+  "country": "Netherlands",
+  "gps_coordinates": {
+    "latitude": 51.9244201,
+    "longitude": 4.4777325
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcThzVp5iTtuX8Igy2HXsBhmtPNODOikJXUea60L30ZNVQxrwIr38vwp0emBhFTCm3RfMaZ9J-lAedkymmazGzS1icL3ctpPlksGVbJYvA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNmhkaw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F06hdk&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0jwz5",
+  "name": "Palma",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 39.5726541,
+    "longitude": 2.6568551
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSG7waSnNK8FMBocuLKKQXKfytT-rHtXXX5xhzYMymb0uuv1dy_YR0AVdHyXmAqycGBaYx7R4NgKm4oA3LhPiTRTx1VzkI6hScRQ3bIRQ",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wand6NQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0jwz5&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0clz7",
+  "name": "Cork",
+  "country": "Ireland",
+  "gps_coordinates": {
+    "latitude": 51.8985143,
+    "longitude": -8.4756035
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTGtgfQ8FBAwpNpMyFaLuyiQBNuNq6PyAsr5mwuZWbpu8jaQLkrEOmT4MnpC8wq-WqDKIFFX9Tg1LRak2YU_PkVaSvmLcyGzPpnLsZoSg",
+  "destination_airport": {
+    "code": "ORK"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 86,
+  "flight_duration": 85,
+  "number_of_stops": 0,
+  "airline": "Aer Lingus",
+  "airline_code": "EI",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wY2x6Nw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0clz7&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/06wr9",
+  "name": "Santiago de Compostela",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 42.8768606,
+    "longitude": -8.5441729
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQcfNsqfaOu1_1ieH1p-0GLkBwBqdeChT4DlJJMSrD1XefFLn6WfE6lgiUFvNLH9J6ryjvVFF8xiLxYEYmvEHd9qRckTMFp7vRgoXwmZw",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNndyOQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F06wr9&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0c630",
+  "name": "Catania",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 37.5078836,
+    "longitude": 15.0830032
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcStZST5Jiazc6swoAX6lYrTZfLif_NfQOT-XA_VL1afszonb_Lh8Bq-QjYONIJbQbdBLYyvK7uI3PxthMwF5gZ-_Ukogj9epfPUiNRSJA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wYzYzMA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0c630&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0ftjx",
+  "name": "Sofia",
+  "country": "Bulgaria",
+  "gps_coordinates": {
+    "latitude": 42.6977082,
+    "longitude": 23.3218675
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcRlc5wsAc4iXeRDeqRP2bDiFr0aBuZ9sNFQnHVmVFz14vgNeysOBcEulia_IHpki9hMIEf_-jOP_TJgHJ4NJHsBfen75Y9oLeZGcnOAhw",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZnRqeA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0ftjx&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/07yfd0",
+  "name": "Rhodes",
+  "country": "Greece",
+  "gps_coordinates": {
+    "latitude": 36.4359325,
+    "longitude": 28.2172676
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSegYf4ytbgMmpIONr7gvxoQz48WbF1s6WUrEc1jOP1CtpdmRtf7nBdQc7tNROyAEocjUHMDGdaq4Dfyq0hiQGjvKeaOT8pEhnGJrnaug",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wN3lmZDA",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F07yfd0&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/029v4j",
+  "name": "Faro",
+  "country": "Portugal",
+  "gps_coordinates": {
+    "latitude": 37.0164626,
+    "longitude": -7.9351983
+  },
+  "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjW-6WDhvlQyE5e1Vdx_9FVar-qu7qgMURqBBDBw7Sx9ef_MgUmf0cMjbFGM9ML_KIYzZBFkan4cDkRCYdbYlRzU6h6lzKgrH1NjXLYQ",
+  "destination_airport": {
+    "code": "FAO"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 115,
+  "flight_duration": 875,
+  "number_of_stops": 1,
+  "airline": "Tap Air Portugal",
+  "airline_code": "TP",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMjl2NGo",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F029v4j&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/0g87v",
+  "name": "Menorca",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 39.9496287,
+    "longitude": 4.1104449
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSI7foXGtcXK69SYP8XvMTdvWAHcLQKVCPU1B349VhW4j1cWhb4fTWZTpXH99Dhs9PzEfSw2ZrQVg-Shdndwkrs2H1vAe0RGEz1O7FHiA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZzg3dg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0g87v&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0c7l_",
+  "name": "Cagliari",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 39.2237323,
+    "longitude": 9.1217194
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSO3mehkc-TBvR4aLhYZSPq9cfX7X7Y4QTOWHyFLO22BSt3IojGn04wVvscGLZLXmuQFZtJhjMn_ik1FbrlfT4zBKxKCDK0F5BDdYlPTw",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wYzdsXw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0c7l_&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/07bbc",
+  "name": "Skopje",
+  "country": "North Macedonia",
+  "gps_coordinates": {
+    "latitude": 41.9981294,
+    "longitude": 21.4254355
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRm_7nG4N7JFL8HRgdrdIvCoNkXIg6LFWSRra_1jklRi2O8Ir_P8pAHzfatnWctTwLwcvl0jzqC4AKWLAUJ6Hu5vzxaxXJVfChJFHWK6g",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wN2JiYw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F07bbc&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0ccn5",
+  "name": "Alghero",
+  "country": "Italy",
+  "gps_coordinates": {
+    "latitude": 40.5582971,
+    "longitude": 8.319107
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSAqWcSw0i1eLyeCnSB3RFFpGEYISzoTFzfhSQu0_Cm7irRcAuiCpK56CoDcv2YFWM38OXJrxdOcKwP0355X4cQ7M3MabJt-wMlfngamQ",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wY2NuNQ",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0ccn5&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/02hvjy",
+  "name": "A Coruña",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 43.3637626,
+    "longitude": -8.4103923
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcRUk-Z3FVskYGmuj6bTMw9yHhNcLPznmqP95nNwUmAMLTfqhMFUTnj3JklyTYr2vnQsfzyKnnAXPqGKe6GKk6jiHNFbz3STqlerVROadA",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMmh2ank",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F02hvjy&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0lxg6",
+  "name": "Varna",
+  "country": "Bulgaria",
+  "gps_coordinates": {
+    "latitude": 43.2140504,
+    "longitude": 27.9147333
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcS9PW3as_bzGoNgG6ew1inKrXbKeqmHDjk5VD3g5fWEKYoHMY3FwezP_xRmLYQoHXd85DfeFrfIhhwYlUC1QYZ_FnuPhMysUqPrCAH7vw",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wbHhnNg",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0lxg6&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0fn77",
+  "name": "Chișinău",
+  "country": "Moldova",
+  "gps_coordinates": {
+    "latitude": 47.0104529,
+    "longitude": 28.8638103
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSAyk7sNMBOXk0ijboxeNfN1mm-Crr6EYu_MiuHm5SKvT2cBidk5-7gAqAoTsEh0VznqmLtqqUIdfiRg_jiCUXcMF5-o-F9Gd7YEE86bQ",
+  "destination_airport": {
+    "code": "RMO"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 134,
+  "flight_duration": 2155,
+  "number_of_stops": 1,
+  "airline": "Air Serbia",
+  "airline_code": "JU",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZm43Nw",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0fn77&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/026kzs",
+  "name": "Vigo",
+  "country": "Spain",
+  "gps_coordinates": {
+    "latitude": 42.2405989,
+    "longitude": -8.7207268
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcTxZMO2UI-g76sGgHb5Awpl7NkBla2mTW0pB9DP4y5KZO_QkAOfoBMJwIVl5270-MCBpqucLqLQy3e2jV99ZQeq8jVGIyVuX-VphWEoWw",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMjZrenM",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F026kzs&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/0dlxj",
+  "name": "Minsk",
+  "country": "Belarus",
+  "gps_coordinates": {
+    "latitude": 53.9006011,
+    "longitude": 27.558972
+  },
+  "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcQgP0PJI10vAc1_O9B5qiUP1My_2etV-ihSP7QbdKYEMoRGNYzpPbieEqAiGly_2oBGdm1wkyHQh5b08t5dgSb2SYQgF9xCyAmxaTUd5Rk",
+  "start_date": "2027-06-01",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZGx4ag",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F0dlxj&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/01nc62",
+  "name": "Constanța",
+  "country": "Romania",
+  "gps_coordinates": {
+    "latitude": 44.1759147,
+    "longitude": 28.6519359
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTkyeVxyH7ncx9GWON1gqEYK-QVfVLVNL-txVyndC900qgeBJc3Pa5BItODkWcipAGHe1wrRKRnjtz2rcyaHwadKCpGHAJETffj2Up7CQ",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoJagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMW5jNjI",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F01nc62&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&type=2"
+}
+{
+  "destination_id": "/m/01k571",
+  "name": "Kayseri",
+  "country": "Türkiye",
+  "gps_coordinates": {
+    "latitude": 38.720489,
+    "longitude": 35.482597
+  },
+  "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQKHnfn4Ch3vscIFED79cSroaB9BtGhwAbF8MKNtk-2oGOCDPUJtwlWL7rWXKrspzWHx2egKAj8vUrdu5FrG1TKoxaBraRQX0OCrkaN1w",
+  "destination_airport": {
+    "code": "ASR"
+  },
+  "start_date": "2027-06-01",
+  "flight_price": 245,
+  "flight_duration": 980,
+  "number_of_stops": 2,
+  "airline": "Air Serbia and Turkish Airlines",
+  "airline_code": "multi",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMWs1NzE",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F01k571&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
+{
+  "destination_id": "/m/01br62",
+  "name": "Sinop",
+  "country": "Türkiye",
+  "gps_coordinates": {
+    "latitude": 42.027974,
+    "longitude": 35.151725
+  },
+  "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTxQcOsTJC39DpZpfa7pIj3-8mhf597Ib1kyMr_QKQpU5cU6QtHsoX3myUIM3jiUBQG3QGl6Hj--HqRKmmjBB_7t7tLq_QkRA7yLGMUHA",
+  "start_date": "2027-06-01",
+  "link": "https://www.google.com/travel/explore?hl=en&gl=us&curr=GBP&tfs=CBwQAxoVEgoyMDI3LTA2LTAxagcIARIDTEhSQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMWJyNjI",
+  "serpapi_link": "https://serpapi.com/search.json?arrival_id=%2Fm%2F01br62&currency=GBP&departure_id=LHR&engine=google_travel_explore&gl=us&hl=en&outbound_date=2027-06-01&type=2"
+}
