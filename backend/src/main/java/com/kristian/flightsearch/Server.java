@@ -38,11 +38,13 @@ public class Server {
     private static AirportStore airportStore; // Provides airport lookup by code
     private static HashMap<String, ArrayList<Flight>> flightIndex; // Flights indexed by route (e.g., "JFKLAX")
 
-    // RateLimiter(maxRequests, windowMillis): multicity search is expensive, so 1 req/2 s per IP;
-    // airport search is lightweight but called on every keystroke, so 1 req/1 s; all other
-    // endpoints share a generous 3 req/60 s.
+    // RateLimiter(maxRequests, windowMillis): multicity search is expensive (full graph traversal),
+    // so 1 req/2 s per IP; airport search is lightweight but called on every keystroke, so 1 req/1 s;
+    // route-builder endpoints are cheap DB queries fired interactively on each hop, so 10 req/10 s;
+    // everything else shares a conservative 3 req/60 s.
     private static final RateLimiter MULTICITY_LIMITER = new RateLimiter(1, 2_000);
     private static final RateLimiter AIRPORT_SEARCH_LIMITER = new RateLimiter(1, 1_000);
+    private static final RateLimiter ROUTE_LIMITER = new RateLimiter(10, 10_000);
     private static final RateLimiter DEFAULT_LIMITER = new RateLimiter(3, 60_000);
 
     public static void main(String[] args) {
@@ -82,6 +84,8 @@ public class Server {
                 limiter = MULTICITY_LIMITER;
             } else if (ctx.path().equals("/api/airports/search")) {
                 limiter = AIRPORT_SEARCH_LIMITER;
+            } else if (ctx.path().startsWith("/api/routes/")) {
+                limiter = ROUTE_LIMITER;
             } else {
                 limiter = DEFAULT_LIMITER;
             }
@@ -124,7 +128,11 @@ public class Server {
         app.get("/api/graph/connections", Server::getGraphConnections);
 
         // Returns the top 20 cheapest flights departing from the given airport, one per destination.
+        // Optional: exclude=A,B,C omits those destinations (visited-city exclusion for route building).
         app.get("/api/routes/search", Server::searchRoutes);
+
+        // Returns cheapest route home — direct if possible, Dijkstra multi-leg otherwise.
+        app.get("/api/routes/home", Server::getFlightHome);
 
         // Step 5: Start the server
         app.start(port);
@@ -170,15 +178,32 @@ public class Server {
         // System.out.println("Loaded " + airports.length + " airports and " + flightList.size() + " flights");
     }
 
-    private static void searchRoutes(Context ctx){
+    private static void searchRoutes(Context ctx) {
         String origin = ctx.queryParam("origin");
         if (origin == null) {
             ctx.status(400).json(Map.of("error", "origin is required"));
             return;
         }
+        String excludeParam = ctx.queryParam("exclude");
+        List<String> exclude = (excludeParam != null && !excludeParam.isBlank())
+            ? List.of(excludeParam.split(","))
+            : List.of();
         try (Connection conn = DatabaseManager.getDataSource().getConnection()) {
-            List<FlightResult> results = RouteStore.findFlights(origin, conn);
-            ctx.json(results);
+            ctx.json(RouteStore.searchFlights(origin, exclude, conn));
+        } catch (SQLException e) {
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
+
+    private static void getFlightHome(Context ctx) {
+        String from = ctx.queryParam("from");
+        String home = ctx.queryParam("home");
+        if (from == null || home == null) {
+            ctx.status(400).json(Map.of("error", "from and home are required"));
+            return;
+        }
+        try (Connection conn = DatabaseManager.getDataSource().getConnection()) {
+            ctx.json(RouteStore.routeHome(from, home, flightNetwork, conn));
         } catch (SQLException e) {
             ctx.status(500).json(Map.of("error", e.getMessage()));
         }
