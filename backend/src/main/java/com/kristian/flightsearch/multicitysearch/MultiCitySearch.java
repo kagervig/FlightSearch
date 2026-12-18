@@ -167,12 +167,50 @@ public class MultiCitySearch {
             validRoutes.add(new Route(perm, routeFlights));
         }
 
+        sortRoutes(validRoutes, optimizeBy);
+        return validRoutes;
+    }
+
+    public record DatedLeg(String origin, String destination, LocalDate date) {}
+
+    public static List<DatedLeg> datedLegs(String[] airports, LocalDate startDate,
+                                           Map<String, Integer> daysAtAirport) {
+        LocalDate[] dates = computeLegDates(airports, startDate, daysAtAirport);
+        var legs = new ArrayList<DatedLeg>(dates.length);
+        for (int i = 0; i < dates.length; i++) {
+            legs.add(new DatedLeg(airports[i], airports[i + 1], dates[i]));
+        }
+        return legs;
+    }
+
+    /** Prices each route using only offers for its exact leg dates. */
+    public static ArrayList<Route> searchDated(
+            String homeAirport, String[] destinations, String optimizeBy,
+            LocalDate departureDate, Map<String, Integer> daysAtAirport,
+            Map<DatedLeg, ArrayList<Flight>> flightIndex) {
+        var validRoutes = new ArrayList<Route>();
+        for (String[] perm : flightCombinations(destinations, homeAirport)) {
+            List<DatedLeg> legs = datedLegs(perm, departureDate, daysAtAirport);
+            var routeFlights = new ArrayList<ArrayList<Flight>>(legs.size());
+            for (DatedLeg leg : legs) {
+                ArrayList<Flight> offers = flightIndex.get(leg);
+                if (offers == null || offers.isEmpty()) break;
+                routeFlights.add(offers);
+            }
+            if (routeFlights.size() == legs.size()) {
+                validRoutes.add(new Route(perm, routeFlights));
+            }
+        }
+        sortRoutes(validRoutes, optimizeBy);
+        return validRoutes;
+    }
+
+    private static void sortRoutes(ArrayList<Route> validRoutes, String optimizeBy) {
         if ("duration".equalsIgnoreCase(optimizeBy)) {
             validRoutes.sort((a, b) -> Long.compare(a.getShortestTotalDurationMinutes(), b.getShortestTotalDurationMinutes()));
         } else {
             validRoutes.sort((a, b) -> Integer.compare(a.getCheapestTotalPrice(), b.getCheapestTotalPrice()));
         }
-        return validRoutes;
     }
 
     // -------------------------------------------------------------------------

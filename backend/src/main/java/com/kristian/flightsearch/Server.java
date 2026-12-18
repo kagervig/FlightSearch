@@ -606,28 +606,25 @@ public class Server {
             optimizeBy = "price";
         }
 
-        HashMap<String, ArrayList<Flight>> activeIndex;
+        ArrayList<Route> validRoutes;
         if (FeatureFlagConfig.get().routeStackEnabled) {
             try {
-                activeIndex = RouteStackFlightIndexBuilder.build(
+                var datedIndex = RouteStackFlightIndexBuilder.build(
                         from, destinations, departureDate, daysAtAirport, airportStore, routeStackClient);
+                validRoutes = MultiCitySearch.searchDated(
+                        from, destinations, optimizeBy, departureDate, daysAtAirport, datedIndex);
             } catch (Exception e) {
                 ctx.status(502).json(Map.of("error", "Flight data unavailable — " + e.getMessage()));
                 return;
             }
         } else {
-            activeIndex = flightIndex;
-        }
-
-        MultiCitySearch multiCitySearch = new MultiCitySearch(airportStore, activeIndex);
-        ArrayList<Route> validRoutes = multiCitySearch.search(from, destinations, optimizeBy);
-
-        // Connection search via Dijkstra is only available in DB mode — it validates
-        // time gaps between flights, which requires real schedule data not present in
-        // RouteStack responses.
-        if (validRoutes.isEmpty() && !FeatureFlagConfig.get().routeStackEnabled) {
-            validRoutes = multiCitySearch.searchByDateWithConnections(
-                    from, destinations, optimizeBy, flightNetwork);
+            MultiCitySearch multiCitySearch = new MultiCitySearch(airportStore, flightIndex);
+            validRoutes = multiCitySearch.search(from, destinations, optimizeBy);
+            // The graph-based connection fallback is only available for the database index.
+            if (validRoutes.isEmpty()) {
+                validRoutes = multiCitySearch.searchByDateWithConnections(
+                        from, destinations, optimizeBy, flightNetwork);
+            }
         }
 
         if (validRoutes.isEmpty()) {
