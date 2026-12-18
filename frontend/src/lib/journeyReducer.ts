@@ -13,6 +13,7 @@ export interface FlightLeg {
   arriveTime: string;
   /** 1 if the flight lands on the following calendar day, otherwise 0. */
   dayShift: number;
+  bookingUrl?: string;
 }
 
 export interface JourneyHop {

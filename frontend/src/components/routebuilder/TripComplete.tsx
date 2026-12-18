@@ -98,12 +98,25 @@ export function TripComplete({
                   </p>
                 ) : null}
 
-                {/* Price (non-zero legs) */}
-                {hop.price > 0 && (
-                  <p className="text-xs font-semibold mt-1 ml-5" style={{ color: "var(--foreground)" }}>
-                    £{hop.price.toLocaleString()}
-                  </p>
-                )}
+                {/* Price + optional booking link */}
+                <div className="flex items-center gap-3 mt-1 ml-5">
+                  {hop.price > 0 && (
+                    <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
+                      £{hop.price.toLocaleString()}
+                    </p>
+                  )}
+                  {hop.leg?.bookingUrl && (
+                    <a
+                      href={hop.leg.bookingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-medium underline"
+                      style={{ color: "var(--primary)" }}
+                    >
+                      Book
+                    </a>
+                  )}
+                </div>
               </div>
 
               {/* Nights in city — between flights, not after the final leg */}
