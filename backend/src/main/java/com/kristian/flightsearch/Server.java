@@ -25,6 +25,8 @@ import com.kristian.flightsearch.models.Flight;
 import com.kristian.flightsearch.models.FlightResult;
 import com.kristian.flightsearch.models.Route;
 import com.kristian.flightsearch.multicitysearch.MultiCitySearch;
+import com.kristian.flightsearch.routestack.RouteStackClient;
+import com.kristian.flightsearch.routestack.RouteStackFlightIndexBuilder;
 
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -38,11 +40,20 @@ public class Server {
     private static AirportStore airportStore; // Provides airport lookup by code
     private static HashMap<String, ArrayList<Flight>> flightIndex; // Flights indexed by route (e.g., "JFKLAX")
 
+    // Instantiated at startup; getToken() is called lazily on first use.
+    // If the env vars are absent the client exists but every call will fail fast with an auth error.
+    private static final RouteStackClient routeStackClient = new RouteStackClient(
+            System.getenv("ROUTESTACK_API_KEY"),
+            System.getenv("ROUTESTACK_API_SECRET"));
+
     // RateLimiter(maxRequests, windowMillis): multicity search is expensive (full graph traversal),
-    // so 1 req/2 s per IP; airport search is lightweight but called on every keystroke, so 1 req/1 s;
+    // so 1 req/2 s per IP in DB mode. In RouteStack mode it issues up to 90 external API calls and
+    // can take 25-30s, so the limit tightens to 1 req/60s to prevent token exhaustion.
+    // Airport search is lightweight but called on every keystroke, so 1 req/1 s;
     // route-builder endpoints are cheap DB queries fired interactively on each hop, so 10 req/10 s;
     // everything else shares a conservative 3 req/60 s.
-    private static final RateLimiter MULTICITY_LIMITER = new RateLimiter(1, 2_000);
+    private static final RateLimiter MULTICITY_LIMITER =
+            FeatureFlagConfig.get().routeStackEnabled ? new RateLimiter(1, 60_000) : new RateLimiter(1, 2_000);
     private static final RateLimiter AIRPORT_SEARCH_LIMITER = new RateLimiter(1, 1_000);
     private static final RateLimiter ROUTE_LIMITER = new RateLimiter(10, 10_000);
     private static final RateLimiter DEFAULT_LIMITER = new RateLimiter(3, 60_000);
@@ -595,17 +606,28 @@ public class Server {
             optimizeBy = "price";
         }
 
-        // System.out.println("[multicity] from=" + from + " destinations=" + Arrays.toString(destinations) + " optimizeBy=" + optimizeBy);
+        HashMap<String, ArrayList<Flight>> activeIndex;
+        if (FeatureFlagConfig.get().routeStackEnabled) {
+            try {
+                activeIndex = RouteStackFlightIndexBuilder.build(
+                        from, destinations, departureDate, daysAtAirport, airportStore, routeStackClient);
+            } catch (Exception e) {
+                ctx.status(502).json(Map.of("error", "Flight data unavailable — " + e.getMessage()));
+                return;
+            }
+        } else {
+            activeIndex = flightIndex;
+        }
 
-        MultiCitySearch multiCitySearch = new MultiCitySearch(airportStore, flightIndex);
+        MultiCitySearch multiCitySearch = new MultiCitySearch(airportStore, activeIndex);
         ArrayList<Route> validRoutes = multiCitySearch.search(from, destinations, optimizeBy);
-        // System.out.println("[multicity] direct search: " + validRoutes.size() + " routes");
 
-        // When no direct-flight routes exist, fall back to connection search via Dijkstra
-        if (validRoutes.isEmpty()) {
+        // Connection search via Dijkstra is only available in DB mode — it validates
+        // time gaps between flights, which requires real schedule data not present in
+        // RouteStack responses.
+        if (validRoutes.isEmpty() && !FeatureFlagConfig.get().routeStackEnabled) {
             validRoutes = multiCitySearch.searchByDateWithConnections(
                     from, destinations, optimizeBy, flightNetwork);
-            // System.out.println("[multicity] connection search: " + validRoutes.size() + " routes");
         }
 
         if (validRoutes.isEmpty()) {

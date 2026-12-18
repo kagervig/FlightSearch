@@ -25,6 +25,8 @@ import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { ComparisonSection } from "@/components/ComparisonSection";
 import { FinalCTASection } from "@/components/FinalCTASection";
 import { PopularRoutes } from "@/components/PopularRoutes";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
+import { useSearchCache, buildMultiCityKey } from "@/hooks/useSearchCache";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -121,12 +123,31 @@ export function HomeContent() {
   const [formKey, setFormKey] = useState(0);
   const resultsRef = useRef<HTMLDivElement>(null);
 
+  const { routeStackEnabled } = useFeatureFlags();
+  const { getCached, setCached } = useSearchCache<SearchResult>("routestack");
+
   const { mutate, data, isPending, error, reset } = useMutation<
     SearchResult,
     Error,
     SearchFormValues
   >({
-    mutationFn: fetchRoutes,
+    mutationFn: async (values) => {
+      if (routeStackEnabled) {
+        const key = buildMultiCityKey({
+          from: values.homeAirport.code.toUpperCase(),
+          destinations: values.destinations.map((d) => d.code.toUpperCase()),
+          daysAtEachDestination: values.destinations.map((d) => d.days),
+          departureDate: values.departureDate,
+          optimizeBy: values.optimizeBy,
+        });
+        const cached = getCached(key, values.departureDate);
+        if (cached) return cached;
+        const result = await fetchRoutes(values);
+        setCached(key, values.departureDate, result);
+        return result;
+      }
+      return fetchRoutes(values);
+    },
   });
 
   // Only show loading animations if the request takes more than 1 second.
