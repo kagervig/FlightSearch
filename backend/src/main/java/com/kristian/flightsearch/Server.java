@@ -134,6 +134,9 @@ public class Server {
         // Returns cheapest route home — direct if possible, Dijkstra multi-leg otherwise.
         app.get("/api/routes/home", Server::getFlightHome);
 
+        // Returns active feature flags so the frontend can adapt without its own env vars.
+        app.get("/api/config", Server::getFeatureConfig);
+
         // Step 5: Start the server
         app.start(port);
         // System.out.println("Server started on port " + port);
@@ -176,6 +179,14 @@ public class Server {
         FlightGraph.addFlightEdges(flightNetwork, flightIndex);
 
         // System.out.println("Loaded " + airports.length + " airports and " + flightList.size() + " flights");
+    }
+
+    private static void getFeatureConfig(Context ctx) {
+        FeatureFlagConfig flags = FeatureFlagConfig.get();
+        ctx.json(Map.of(
+            "serpApiEnabled", flags.serpApiEnabled,
+            "routeStackEnabled", flags.routeStackEnabled
+        ));
     }
 
     private static void searchRoutes(Context ctx) {
