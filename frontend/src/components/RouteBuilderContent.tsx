@@ -15,6 +15,8 @@
 import { useReducer, useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plane, AlertCircle, RotateCcw } from "lucide-react";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
+import { useSearchCache, buildRouteCacheKey } from "@/hooks/useSearchCache";
 import { journeyReducer, initialState, deriveJourney, computeLegTimes } from "@/lib/journeyReducer";
 import type { FlightLeg } from "@/lib/journeyReducer";
 import type { ApiAirport, RouteSearchResult, FlyHomeOption, FlyHomeResult } from "@/lib/apiTypes";
@@ -91,6 +93,10 @@ export function RouteBuilderContent() {
   const { hopCount, visitedSet, runningTotal, cumulativeDistanceKm, daysAway, backHomeDate, atCap } = derived;
   const currentCode = journey.at(-1)!.code;
 
+  const { serpApiEnabled } = useFeatureFlags();
+  const { getCached: getCachedOnward, setCached: setCachedOnward } = useSearchCache<RouteSearchResult[]>("serpapi");
+  const { getCached: getCachedHome, setCached: setCachedHome } = useSearchCache<FlyHomeResult>("serpapi");
+
   // --- Queries ---
 
   const airportsQuery = useQuery<ApiAirport[]>({
@@ -106,8 +112,20 @@ export function RouteBuilderContent() {
   const excludeParam = [...visitedSet].join(",");
 
   const onwardQuery = useQuery<RouteSearchResult[]>({
-    queryKey: ["onward-flights", currentCode, excludeParam],
+    queryKey: ["onward-flights", currentCode, excludeParam, serpApiEnabled],
     queryFn: async () => {
+      if (serpApiEnabled) {
+        const key = buildRouteCacheKey(currentCode, departureDate, [...visitedSet]);
+        const cached = getCachedOnward(key, departureDate);
+        if (cached) return cached;
+        const res = await fetch(
+          `/api/live-routes/search?origin=${currentCode}&date=${departureDate}&exclude=${excludeParam}`
+        );
+        if (!res.ok) throw new Error("Failed to load flights");
+        const data: RouteSearchResult[] = await res.json();
+        setCachedOnward(key, departureDate, data);
+        return data;
+      }
       const res = await fetch(
         `${API_URL}/api/routes/search?origin=${currentCode}&exclude=${excludeParam}`
       );
@@ -119,8 +137,20 @@ export function RouteBuilderContent() {
   });
 
   const flyHomeQuery = useQuery<FlyHomeResult>({
-    queryKey: ["fly-home", currentCode, homeCode],
+    queryKey: ["fly-home", currentCode, homeCode, serpApiEnabled],
     queryFn: async () => {
+      if (serpApiEnabled) {
+        const key = `${currentCode}|${homeCode}|${departureDate}`;
+        const cached = getCachedHome(key, departureDate);
+        if (cached) return cached;
+        const res = await fetch(
+          `/api/live-routes/home?from=${currentCode}&home=${homeCode}&date=${departureDate}`
+        );
+        if (!res.ok) throw new Error("Failed to find route home");
+        const data: FlyHomeResult = await res.json();
+        setCachedHome(key, departureDate, data);
+        return data;
+      }
       const res = await fetch(
         `${API_URL}/api/routes/home?from=${currentCode}&home=${homeCode}`
       );
@@ -194,6 +224,7 @@ export function RouteBuilderContent() {
       cityName: flight.destinationCity,
       arriveTime,
       dayShift,
+      bookingUrl: flight.bookingUrl,
     };
     dispatch({
       type: "APPEND_HOP",
@@ -225,7 +256,7 @@ export function RouteBuilderContent() {
         price: 0,
         distanceKm: r.distanceKm,
         nights: 0,
-        leg: { flightNumber: r.flightNumber, airline: r.airline, departureTime: r.departureTime, durationMinutes: r.durationMinutes, cityName: r.destinationCity, arriveTime, dayShift },
+        leg: { flightNumber: r.flightNumber, airline: r.airline, departureTime: r.departureTime, durationMinutes: r.durationMinutes, cityName: r.destinationCity, arriveTime, dayShift, bookingUrl: r.bookingUrl },
       });
     }
     const lastR = option.legs.at(-1);
@@ -235,7 +266,7 @@ export function RouteBuilderContent() {
         type: "FLY_HOME",
         price: option.totalPrice,
         distanceKm: lastR.distanceKm,
-        leg: { flightNumber: lastR.flightNumber, airline: lastR.airline, departureTime: lastR.departureTime, durationMinutes: lastR.durationMinutes, cityName: lastR.destinationCity, arriveTime, dayShift },
+        leg: { flightNumber: lastR.flightNumber, airline: lastR.airline, departureTime: lastR.departureTime, durationMinutes: lastR.durationMinutes, cityName: lastR.destinationCity, arriveTime, dayShift, bookingUrl: lastR.bookingUrl },
       });
     } else {
       dispatch({ type: "FLY_HOME", price: option.totalPrice });

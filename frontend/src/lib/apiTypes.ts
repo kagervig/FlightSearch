@@ -19,6 +19,8 @@ export interface RouteSearchResult {
   departureTime: string;
   distanceKm: number;
   durationMinutes: number;
+  bookingUrl?: string;
+  stops?: number;
 }
 
 export interface FlyHomeOption {
