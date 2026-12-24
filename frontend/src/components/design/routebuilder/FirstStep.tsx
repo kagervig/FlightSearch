@@ -2,57 +2,48 @@
 
 /** The first flight out of home: return trips for a weekend, one-way flights for everything else. */
 
-import { useMemo, useState } from "react";
-import { DateField } from "@/components/design/shared/DateField";
+import { useMemo } from "react";
+import { DateInput } from "@/components/design/shared/DateInput";
 import { weekendOptions } from "@/lib/routePlan";
 import { cityOf, formatDay, shiftIsoDate } from "@/lib/sampleRouting";
+import { BudgetField } from "./BudgetField";
 import { CityFlights } from "./CityFlights";
 import { FlightChoice } from "./FlightChoice";
 import { ListControls, Segments } from "./ListControls";
-import type { ListSettings } from "./RouteBuilder";
-import { FIELD } from "./styles";
-import type { RoutePlanner } from "./useRoutePlan";
+import type { RouteSession } from "./useRouteSession";
 
 const WEEKEND_NIGHTS = [2, 3, 4];
+// Matches the height of the switches these fields sit beside
+const FIELD_HEIGHT = "h-[52px]";
 
-export interface ListStepProps {
-  planner: RoutePlanner;
-  settings: ListSettings;
-  onSettingsChange: (settings: ListSettings) => void;
-  fareLeft: number | null;
-}
-
-function Weekend({ planner, settings, onSettingsChange, fareLeft }: ListStepProps) {
-  const { plan, setDate, pickReturnTrip } = planner;
-  const [nights, setNights] = useState(WEEKEND_NIGHTS[0]);
+function Weekend({ session }: { session: RouteSession }) {
+  const { plan, settings, fareLeft, weekendNights } = session;
   const { haul, sortBy } = settings;
   const options = useMemo(
-    () => weekendOptions(plan.home, plan.date, nights, haul, sortBy),
-    [plan.home, plan.date, nights, haul, sortBy]
+    () => weekendOptions(plan.home, plan.date, weekendNights, haul, sortBy),
+    [plan.home, plan.date, weekendNights, haul, sortBy]
   );
   return (
     <>
-      <div className="mt-5 flex flex-wrap items-end gap-4">
-        <div>
-          <span aria-hidden="true" className="mb-1 block font-semibold">Leaving</span>
-          <DateField value={plan.date} onChange={setDate} className={FIELD} />
-        </div>
+      <div className="mt-5 flex flex-wrap items-start gap-4">
+        <DateInput label="Leaving" value={plan.date} onChange={session.setDate} className={FIELD_HEIGHT} />
         <div>
           <span className="mb-1 block font-semibold">Coming back</span>
           <Segments
             label="Coming back"
-            value={String(nights)}
+            value={String(weekendNights)}
             options={WEEKEND_NIGHTS.map((n) => ({
               value: String(n),
               label: `${formatDay(shiftIsoDate(plan.date, n), { weekday: "short" })}, ${n} nights`,
             }))}
-            onChange={(value) => setNights(Number(value))}
+            onChange={(value) => session.setWeekendNights(Number(value))}
           />
         </div>
       </div>
       <div className="mt-4 mb-6">
-        <ListControls settings={settings} onChange={onSettingsChange} hasGrouping={false} />
+        <ListControls settings={settings} onChange={session.setSettings} hasGrouping={false} />
       </div>
+      {options.length === 0 && <p className="text-lg">No return flights of that length. Try “Any length”.</p>}
       <ul className="grid gap-3 xl:grid-cols-2">
         {options.map(({ out, back, price }) => (
           <FlightChoice
@@ -60,8 +51,9 @@ function Weekend({ planner, settings, onSettingsChange, fareLeft }: ListStepProp
             flights={[out, back]}
             price={price}
             hasCity
+            note="You can change either flight after you pick"
             fareLeft={fareLeft}
-            onPick={() => pickReturnTrip(out.to, nights)}
+            onPick={() => session.pickReturnTrip(out.to)}
           />
         ))}
       </ul>
@@ -69,9 +61,10 @@ function Weekend({ planner, settings, onSettingsChange, fareLeft }: ListStepProp
   );
 }
 
-export function FirstStep({ isWeekend, ...props }: ListStepProps & { isWeekend: boolean }) {
-  const { planner, settings, onSettingsChange, fareLeft } = props;
-  const home = cityOf(planner.plan.home);
+export function FirstStep({ session }: { session: RouteSession }) {
+  const { plan, mode, budget } = session;
+  const home = cityOf(plan.home);
+  const isWeekend = mode?.id === "weekend";
   return (
     <div className="px-5 py-8 sm:px-8">
       <h1 className="design-display text-4xl leading-tight font-bold">
@@ -83,14 +76,17 @@ export function FirstStep({ isWeekend, ...props }: ListStepProps & { isWeekend: 
           : "Pick a flight and we’ll ask how long you want to stay."}
       </p>
       {isWeekend ? (
-        <Weekend {...props} />
+        <Weekend session={session} />
       ) : (
         <>
-          <div className="mt-5 mb-6 flex flex-wrap items-center gap-3">
-            <DateField value={planner.plan.date} onChange={planner.setDate} className={`${FIELD} h-[52px]`} />
-            <ListControls settings={settings} onChange={onSettingsChange} />
+          <div className="mt-5 mb-6 flex flex-wrap items-end gap-3">
+            {mode?.id === "budget" && budget !== null && (
+              <BudgetField budget={budget} onChange={session.setBudget} className={FIELD_HEIGHT} />
+            )}
+            <DateInput label="Leaving" value={plan.date} onChange={session.setDate} className={FIELD_HEIGHT} />
+            <ListControls settings={session.settings} onChange={session.setSettings} />
           </div>
-          <CityFlights planner={planner} settings={settings} fareLeft={fareLeft} />
+          <CityFlights session={session} />
         </>
       )}
     </div>

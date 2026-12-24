@@ -1,19 +1,21 @@
 /** Tests for the flights and trip rules behind the route builder prototype. */
 
 import { describe, expect, it } from "vitest";
-import { flightsBetween, SHORT_HAUL_MINUTES } from "./sampleFlights";
+import { flightsBetween, flightsOf, SHORT_HAUL_MINUTES } from "./sampleFlights";
 import {
   LIST_SIZE,
   addStop,
   buildRoute,
+  describeChange,
   groupByRegion,
   onwardOptions,
   removeStop,
   toRouteText,
+  toTripText,
   weekendOptions,
   type RoutePlan,
 } from "./routePlan";
-import { SAMPLE_AIRPORTS, shiftIsoDate } from "./sampleRouting";
+import { SAMPLE_AIRPORTS, priceTrip, shiftIsoDate } from "./sampleRouting";
 import { EXTRA_AIRPORTS } from "./sampleHopAirports";
 
 const DATE = "2027-02-12";
@@ -59,6 +61,17 @@ describe("onwardOptions", () => {
     expect(longest).toBeLessThan(SHORT_HAUL_MINUTES);
   });
 
+  it("should offer the direct flight when a city's cheapest one is slowed by a stop", () => {
+    const madrid = onwardOptions(EMPTY, "short", "price").find((f) => f.to === "MAD");
+    expect(madrid?.via).toBeUndefined();
+  });
+
+  it("should put every city in short or long haul", () => {
+    const count = (haul: "any" | "short" | "long") =>
+      groupByRegion(EMPTY, haul, "price").reduce((sum, g) => sum + g.flights.length, 0);
+    expect(count("short") + count("long")).toBe(count("any"));
+  });
+
   it("should keep nearby cities out of long haul, even when a stop makes the flight slow", () => {
     const codes = onwardOptions(EMPTY, "long", "price").map((f) => f.to);
     expect(codes).not.toContain("MAD");
@@ -102,6 +115,12 @@ describe("buildRoute", () => {
 
   it("should fly on from the city reached overland", () => {
     expect(buildRoute({ ...EMPTY, stops: [BANGKOK, HANOI] }).origin).toBe("HAN");
+  });
+
+  it("should add the days an overland journey takes", () => {
+    const { leaveDate } = buildRoute({ ...EMPTY, stops: [BANGKOK, HANOI] });
+    const slower = buildRoute({ ...EMPTY, stops: [BANGKOK, { ...HANOI, travelDays: 2 }] });
+    expect(slower.leaveDate).toBe(shiftIsoDate(leaveDate, 2));
   });
 
   it("should let the trip finish at a different airport", () => {
@@ -159,5 +178,47 @@ describe("groupByRegion", () => {
 describe("toRouteText", () => {
   it("should mark overland gaps as the traveller's to arrange", () => {
     expect(toRouteText({ ...EMPTY, stops: [BANGKOK, HANOI] })).toContain("Bangkok to Hanoi overland, not included");
+  });
+});
+
+describe("describeChange", () => {
+  const PARIS = { code: "CDG", nights: 2, arriveBy: "flight", variant: 0 } as const;
+  const before: RoutePlan = { ...EMPTY, stops: [ROME, PARIS] };
+
+  it("should say nothing when no later flight changes", () => {
+    expect(describeChange(before, { ...before, stops: [ROME, { ...PARIS, nights: 5 }] })).toBeNull();
+  });
+
+  it("should say later flights moved, with the old and new totals", () => {
+    const after = { ...before, stops: [{ ...ROME, nights: 6 }, PARIS] };
+    expect(describeChange(before, after)).toBe(
+      `Later flights moved to new dates. Total £${buildRoute(after).price}, was £${buildRoute(before).price}.`
+    );
+  });
+
+  it("should name the next city when its flight leaves from somewhere else", () => {
+    expect(describeChange(before, removeStop(before, 0))).toContain("Your flight to Paris now leaves from London.");
+  });
+
+  it("should name a city whose overland journey became a flight", () => {
+    const overland = { ...EMPTY, stops: [BANGKOK, HANOI] };
+    expect(describeChange(overland, removeStop(overland, 0))).toContain("You now fly to Hanoi from London.");
+  });
+});
+
+describe("flightsOf", () => {
+  const trip = priceTrip("LGW", [{ code: "FCO", nights: 3 }, { code: "BUD", nights: 2 }], DATE);
+
+  it("should cost the same as the trip", () => {
+    expect(flightsOf(trip).reduce((sum, f) => sum + f.price, 0)).toBe(trip.price);
+  });
+
+  it("should take as long as the trip", () => {
+    expect(flightsOf(trip).reduce((sum, f) => sum + f.minutes, 0)).toBe(trip.minutes);
+  });
+
+  it("should put each airline and airport in the copied text", () => {
+    const [first] = flightsOf(trip);
+    expect(toTripText(trip)).toContain(`${first.airline} ${first.flightNumber}`);
   });
 });

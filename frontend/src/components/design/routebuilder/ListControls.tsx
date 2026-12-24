@@ -1,7 +1,7 @@
 /** Short or long haul, sort order and region grouping for a flight list. */
 
 import { cn } from "@/lib/utils";
-import type { ListSettings } from "./RouteBuilder";
+import type { ListSettings } from "./useRouteSession";
 
 interface ListControlsProps {
   settings: ListSettings;

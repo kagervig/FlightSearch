@@ -6,15 +6,16 @@ import { Fragment } from "react";
 import { motion } from "framer-motion";
 import { Plane, X } from "lucide-react";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
+import { Poster } from "@/components/design/shared/Poster";
 import { usePrefersReducedMotion } from "@/components/design/shared/usePrefersReducedMotion";
 import type { TripPlan } from "@/components/design/shared/useTripPlan";
-import { cityOf, formatDay, formatFare, type Trip, type TripLeg } from "@/lib/sampleRouting";
+import { cityOf, formatDay, formatFare, type Trip } from "@/lib/sampleRouting";
+import { flightsOf, type Flight } from "@/lib/sampleFlights";
 import { formatDuration } from "@/lib/utils";
-import { CityScene } from "./CityScene";
 
 const REORDER_SECONDS = 0.5;
 
-function FlightSeam({ leg }: { leg: TripLeg }) {
+function FlightSeam({ leg }: { leg: Flight }) {
   return (
     <li className="flex w-[66px] shrink-0 flex-col items-center justify-center gap-1 bg-(--d-panel) text-center">
       <span className="sr-only">Flight from {cityOf(leg.from)} to {cityOf(leg.to)}</span>
@@ -32,7 +33,7 @@ function FlightSeam({ leg }: { leg: TripLeg }) {
 function HomePanel({ code, label }: { code: string; label: string }) {
   return (
     <li className="relative w-[100px] shrink-0">
-      <CityScene code={code} className="absolute inset-0" />
+      <Poster code={code} className="absolute inset-0" />
       <div className="relative p-3">
         <p className="design-display text-xl font-bold">{cityOf(code)}</p>
         <p className="text-sm font-medium">{label}</p>
@@ -49,7 +50,8 @@ interface TripStripProps {
 
 export function TripStrip({ trip, plan }: TripStripProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
-  const lastLeg = trip.legs[trip.legs.length - 1];
+  const flights = flightsOf(trip);
+  const lastFlight = flights[flights.length - 1];
 
   return (
     <ol
@@ -63,14 +65,14 @@ export function TripStrip({ trip, plan }: TripStripProps) {
         const city = cityOf(stop.code);
         return (
           <Fragment key={stop.code}>
-            <FlightSeam leg={trip.legs[i]} />
+            <FlightSeam leg={flights[i]} />
             <motion.li
               layout={prefersReducedMotion ? false : "position"}
               transition={{ duration: REORDER_SECONDS }}
               className="relative min-w-[152px] basis-0"
               style={{ flexGrow: stop.nights }}
             >
-              <CityScene code={stop.code} className="absolute inset-0" />
+              <Poster code={stop.code} className="absolute inset-0" />
               <div className="relative flex h-full flex-col px-3 py-4">
                 <div className="flex h-6 items-center justify-between">
                   <p className="font-medium">{formatDay(arrival)}</p>
@@ -102,8 +104,8 @@ export function TripStrip({ trip, plan }: TripStripProps) {
           </Fragment>
         );
       })}
-      <FlightSeam leg={lastLeg} />
-      <HomePanel code={trip.codes[0]} label={`Home ${formatDay(lastLeg.date)}`} />
+      <FlightSeam leg={lastFlight} />
+      <HomePanel code={trip.codes[0]} label={`Home ${formatDay(lastFlight.date)}`} />
     </ol>
   );
 }

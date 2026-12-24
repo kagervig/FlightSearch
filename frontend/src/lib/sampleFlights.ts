@@ -3,7 +3,7 @@
  * airports and local times. Several per route and day, like a real search.
  */
 
-import { cityOf, distanceKm, getAirport, hashUnit, legBetween, shiftIsoDate } from "./sampleRouting";
+import { cityOf, distanceKm, getAirport, hashUnit, legBetween, shiftIsoDate, type Trip } from "./sampleRouting";
 import { AIRPORT_DETAILS, COUNTRY_CARRIERS, type Region } from "./sampleAirportDetails";
 import { AIRLINE_NAMES } from "../data/airline-names";
 
@@ -86,6 +86,11 @@ export function flightsBetween(from: string, to: string, date: string): Flight[]
       price: Math.round(cheapest.price * step),
     };
   });
+}
+
+/** The flights of a multi-city trip, which always takes the cheapest on each leg. */
+export function flightsOf(trip: Trip): Flight[] {
+  return trip.legs.map((leg) => flightsBetween(leg.from, leg.to, leg.date)[0]);
 }
 
 export function describeStops(flight: Flight): string {

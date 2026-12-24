@@ -3,8 +3,8 @@
 /** Five poster slots: the chosen cities, then empty places that lead back to the search field. */
 
 import { Plus, X } from "lucide-react";
-import { CityScene } from "@/components/design/a/CityScene";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
+import { Poster } from "@/components/design/shared/Poster";
 import type { TripPlan } from "@/components/design/shared/useTripPlan";
 import { MAX_STOPS, cityOf } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
@@ -13,26 +13,33 @@ const SLOT = "h-56 rounded-2xl lg:h-[clamp(200px,34vh,300px)]";
 
 export function CitySlots({ plan, onAdd }: { plan: TripPlan; onAdd: () => void }) {
   const emptyCount = MAX_STOPS - plan.stops.length;
+
+  function handleRemove(e: React.MouseEvent<HTMLButtonElement>, code: string) {
+    const list = e.currentTarget.closest("ul");
+    const index = plan.stops.findIndex((s) => s.code === code);
+    plan.removeStop(code);
+    // The slot goes away, so the keyboard moves to whatever took its place
+    requestAnimationFrame(() => list?.children[index]?.querySelector("button")?.focus());
+  }
+
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-5">
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
       {plan.stops.map((stop) => {
         const city = cityOf(stop.code);
         return (
           <li key={stop.code} className={cn(SLOT, "relative overflow-hidden")}>
-            <CityScene code={stop.code} className="absolute inset-0" />
+            <Poster code={stop.code} className="absolute inset-0" />
             <div className="relative flex h-full flex-col p-3">
               <div className="flex items-start justify-between">
                 <h2 className="design-display pt-1 text-2xl leading-tight font-bold">{city}</h2>
-                {plan.stops.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label={`Remove ${city}`}
-                    onClick={() => plan.removeStop(stop.code)}
-                    className="-mt-1 -mr-2 flex h-11 w-9 shrink-0 items-center justify-center"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  aria-label={`Remove ${city}`}
+                  onClick={(e) => handleRemove(e, stop.code)}
+                  className="-mt-1 -mr-2 flex h-11 w-9 shrink-0 items-center justify-center"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
               <NightsStepper
                 stop={stop}
@@ -45,7 +52,7 @@ export function CitySlots({ plan, onAdd }: { plan: TripPlan; onAdd: () => void }
       })}
       {Array.from({ length: emptyCount }, (_, i) => (
         // One empty slot is enough of a prompt on a phone
-        <li key={`empty-${i}`} className={cn(i > 0 && "hidden md:block")}>
+        <li key={`empty-${i}`} className={cn(i > 0 && "hidden lg:block")}>
           <button
             type="button"
             onClick={onAdd}

@@ -1,6 +1,6 @@
 "use client";
 
-/** After a stay: fly to another city, fly home, or carry on overland. */
+/** After a stay: fly to another city, fly home, carry on overland, or finish there. */
 
 import { useState } from "react";
 import { CitySearch } from "@/components/design/d/CitySearch";
@@ -9,16 +9,15 @@ import { flightsBetween } from "@/lib/sampleFlights";
 import { cityOf, formatDay, formatFare } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 import { CityFlights } from "./CityFlights";
-import type { ListStepProps } from "./FirstStep";
 import { FlightChoice } from "./FlightChoice";
 import { ListControls } from "./ListControls";
 import { SECONDARY } from "./styles";
-import type { RoutePlanner } from "./useRoutePlan";
+import type { Direction, RouteSession } from "./useRouteSession";
 
-type Direction = "onward" | "home" | "overland";
+const CHOICE = "min-h-16 rounded-2xl border-2 border-(--d-ink) px-5 text-left sm:min-w-44";
 
-function HomeFlights({ planner, fareLeft }: { planner: RoutePlanner; fareLeft: number | null }) {
-  const { plan, route, setEnding } = planner;
+function HomeFlights({ session, hasFinish }: { session: RouteSession; hasFinish: boolean }) {
+  const { plan, route, fareLeft, setEnding } = session;
   const [destination, setDestination] = useState(plan.home);
   const flights = flightsBetween(route.origin, destination, route.leaveDate);
   return (
@@ -28,6 +27,9 @@ function HomeFlights({ planner, fareLeft }: { planner: RoutePlanner; fareLeft: n
         placeholder="Type a city"
         airports={PLAN_AIRPORTS}
         exclude={[route.origin, destination]}
+        explainExcluded={({ code, city }) =>
+          code === destination ? `You’re already looking at flights to ${city}.` : `You’re leaving from ${city}.`
+        }
         onPick={setDestination}
         selectedCity={cityOf(destination)}
         className="mb-6 max-w-md"
@@ -43,18 +45,20 @@ function HomeFlights({ planner, fareLeft }: { planner: RoutePlanner; fareLeft: n
           />
         ))}
       </ul>
-      <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p>Don’t need a flight back?</p>
-        <button type="button" onClick={() => setEnding({ kind: "oneWay" })} className={SECONDARY}>
-          Finish in {cityOf(route.origin)}
-        </button>
-      </div>
+      {hasFinish && (
+        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p>Don’t need a flight back?</p>
+          <button type="button" onClick={() => setEnding({ kind: "oneWay" })} className={SECONDARY}>
+            Finish in {cityOf(route.origin)}
+          </button>
+        </div>
+      )}
     </>
   );
 }
 
-function Overland({ planner }: { planner: RoutePlanner }) {
-  const { plan, route, setPending } = planner;
+function Overland({ session }: { session: RouteSession }) {
+  const { plan, route, setPending } = session;
   return (
     <div className="max-w-xl">
       <p className="mb-5 text-lg">
@@ -65,23 +69,25 @@ function Overland({ planner }: { planner: RoutePlanner }) {
         placeholder="Type a city or country"
         airports={PLAN_AIRPORTS}
         exclude={[plan.home, ...plan.stops.map((s) => s.code)]}
+        explainExcluded={({ code, city }) =>
+          code === plan.home ? `${city} is your home city. Choose “Fly home” instead.` : `${city} is already in your trip.`
+        }
         onPick={(code) => setPending({ code, arriveBy: "overland", variant: 0 })}
       />
     </div>
   );
 }
 
-export function NextStep({
-  planner, settings, onSettingsChange, fareLeft, hasOverland, isFull,
-}: ListStepProps & { hasOverland: boolean; isFull: boolean }) {
-  const { plan, route } = planner;
-  const [direction, setDirection] = useState<Direction>(isFull ? "home" : "onward");
+export function NextStep({ session }: { session: RouteSession }) {
+  const { plan, route, mode, isFull, settings, setDirection, setEnding } = session;
+  const direction = isFull ? "home" : session.direction;
+  const isOpenEnded = mode?.id === "backpack" || mode?.id === "date";
   const city = cityOf(route.origin);
   const [cheapestHome] = flightsBetween(route.origin, plan.home, route.leaveDate);
   const directions: { value: Direction; label: string; note: string }[] = [
-    ...(isFull ? [] : [{ value: "onward" as const, label: "Another city", note: "20 cheapest onward" }]),
+    ...(isFull ? [] : [{ value: "onward" as const, label: "Another city", note: "See flights onward" }]),
     { value: "home", label: "Fly home", note: `${cityOf(plan.home)} from ${formatFare(cheapestHome.price)}` },
-    ...(hasOverland && !isFull
+    ...(mode?.hasOverland && !isFull
       ? [{ value: "overland" as const, label: "Go overland", note: "Fly on from elsewhere" }]
       : []),
   ];
@@ -92,29 +98,33 @@ export function NextStep({
       <p className="mt-2 text-lg">
         Flights on {formatDay(route.leaveDate, { weekday: "long" })}. Change your nights in {city} to move the date.
       </p>
-      <div role="group" aria-label="What next" className="mt-5 mb-6 grid gap-2 sm:flex">
+      {isFull && <p className="mt-2 text-lg font-semibold">That’s the most stops one trip can have. Choose how to finish.</p>}
+      <div role="group" aria-label="What next" className="mt-5 mb-6 grid gap-2 sm:flex sm:flex-wrap">
         {directions.map(({ value, label, note }) => (
           <button
             key={value}
             type="button"
             aria-pressed={direction === value}
             onClick={() => setDirection(value)}
-            className={cn(
-              "min-h-16 rounded-2xl border-2 border-(--d-ink) px-5 text-left sm:min-w-48",
-              direction === value ? "bg-(--d-ink) text-(--d-panel)" : "hover:bg-(--d-mark)"
-            )}
+            className={cn(CHOICE, direction === value ? "bg-(--d-ink) text-(--d-panel)" : "hover:bg-(--d-mark)")}
           >
             <span className="block text-lg leading-tight font-bold">{label}</span>
             <span className="block">{note}</span>
           </button>
         ))}
+        {isOpenEnded && (
+          <button type="button" onClick={() => setEnding({ kind: "oneWay" })} className={cn(CHOICE, "hover:bg-(--d-mark)")}>
+            <span className="block text-lg leading-tight font-bold">Finish in {city}</span>
+            <span className="block">No flight home</span>
+          </button>
+        )}
       </div>
-      {direction === "home" && <HomeFlights planner={planner} fareLeft={fareLeft} />}
-      {direction === "overland" && <Overland planner={planner} />}
+      {direction === "home" && <HomeFlights session={session} hasFinish={!isOpenEnded} />}
+      {direction === "overland" && <Overland session={session} />}
       {direction === "onward" && (
         <>
-          <div className="mb-6"><ListControls settings={settings} onChange={onSettingsChange} /></div>
-          <CityFlights planner={planner} settings={settings} fareLeft={fareLeft} />
+          <div className="mb-6"><ListControls settings={settings} onChange={session.setSettings} /></div>
+          <CityFlights session={session} />
         </>
       )}
     </div>

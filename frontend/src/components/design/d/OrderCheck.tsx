@@ -5,13 +5,14 @@
  * rearrange only when a better one turns up; the map and bars show each check.
  */
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { FlightList } from "@/components/design/a/FlightList";
 import { TripStrip } from "@/components/design/a/TripStrip";
 import { OrderBars } from "@/components/design/c/OrderBars";
 import { useSearchReplay } from "@/components/design/c/useSearchReplay";
-import { CopyItinerary } from "@/components/design/shared/CopyItinerary";
+import { CopyText } from "@/components/design/shared/CopyItinerary";
 import { RouteSketch } from "@/components/design/shared/RouteSketch";
+import { toTripText } from "@/lib/routePlan";
 import { addCityCosts, cityOf, formatFare, searchTrips, MAX_STOPS, type SortBy, type Stop, type Trip } from "@/lib/sampleRouting";
 import { cn, formatDuration } from "@/lib/utils";
 
@@ -32,6 +33,7 @@ interface OrderCheckProps {
   /** True when the form no longer matches the trip that was checked. */
   isOutdated: boolean;
   onAddCity: (code: string) => void;
+  onUpdate: () => void;
 }
 
 function listCities(trip: Trip): string {
@@ -51,7 +53,7 @@ function describeSaving(best: Trip, orders: Trip[], sortBy: SortBy): string {
     : `${formatDuration(saving)} less travel than the order you added them in`;
 }
 
-export function OrderCheck({ search, isOutdated, onAddCity }: OrderCheckProps) {
+export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderCheckProps) {
   const { home, stops, date, sortBy } = search;
   const isByPrice = sortBy === "price";
   const measure = (t: Trip) => (isByPrice ? t.price : t.minutes);
@@ -81,27 +83,43 @@ export function OrderCheck({ search, isOutdated, onAddCity }: OrderCheckProps) {
     status = `Route option ${step + 1} of ${orders.length}`;
     detail = overBest === 0 ? "This is the best route" : `${formatValue(overBest)} more than the best route`;
   } else if (isDone) {
-    status = `${orders.length} route ${orders.length === 1 ? "option" : "options"} checked. ${isByPrice ? "Cheapest" : "Quickest"}`;
+    status = `${isByPrice ? "Cheapest" : "Quickest"} of ${orders.length} route ${orders.length === 1 ? "option" : "options"}`;
     detail = describeSaving(best, orders, sortBy);
+  }
+
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  /** These controls replace themselves, so the keyboard goes back to the result. */
+  function withFocus(action: () => void) {
+    return () => {
+      action();
+      headingRef.current?.focus({ preventScroll: true });
+    };
   }
 
   return (
     <div>
+      {isOutdated && (
+        <div role="status" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 bg-(--d-mark) px-5 py-3">
+          <p className="font-semibold">You’ve changed the trip above. This result is for your last search.</p>
+          <button type="button" onClick={onUpdate} className={PRIMARY}>Update result</button>
+        </div>
+      )}
       <div className={cn(WRAP, "grid gap-x-10 gap-y-6 py-6 lg:grid-cols-[minmax(0,1fr)_400px]")}>
         <div className="flex flex-col">
-          <h2 className="text-lg font-semibold">{status}</h2>
-          <p className="design-display text-6xl leading-tight font-bold tabular-nums">{formatValue(measure(shown))}</p>
+          <h2 ref={headingRef} tabIndex={-1} data-result-heading className="self-start text-lg font-semibold">{status}</h2>
+          <p className={cn("design-display text-6xl leading-tight font-bold tabular-nums", isOutdated && "text-(--d-soft) line-through decoration-2")}>{formatValue(measure(shown))}</p>
           <p className={cn("min-h-14 text-lg sm:min-h-7", isDone && "font-semibold")}>{detail}</p>
           <p role="status" className="sr-only">
             {isDone && `${status}: ${formatValue(measure(best))}. ${listCities(best)}. ${detail}`}
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
-            {isPlaying && <button type="button" onClick={finish} className={SECONDARY}>Skip to the best</button>}
-            {isScrubbing && <button type="button" onClick={finish} className={PRIMARY}>Back to the best route</button>}
+            {isPlaying && <button type="button" onClick={withFocus(finish)} className={SECONDARY}>Skip to the best</button>}
+            {isScrubbing && <button type="button" onClick={withFocus(finish)} className={PRIMARY}>Back to the best route</button>}
             {isDone && (
               <>
-                <CopyItinerary trip={best} className={PRIMARY} />
-                <button type="button" onClick={replay} className={SECONDARY}>Watch the check again</button>
+                <CopyText text={toTripText(best)} disabled={isOutdated} className={cn(PRIMARY, "disabled:opacity-50")} />
+                <button type="button" onClick={withFocus(replay)} className={SECONDARY}>Watch the check again</button>
               </>
             )}
           </div>
@@ -113,9 +131,11 @@ export function OrderCheck({ search, isOutdated, onAddCity }: OrderCheckProps) {
               onScrub={scrubTo}
               measure={measure}
               formatValue={formatValue}
+              noun="Route option"
+              hasBestLabel={!isPlaying}
             />
             <p className="mt-2 text-(--d-soft)">
-              One bar per route option; shorter is {isByPrice ? "cheaper" : "quicker"}. The highlighted bar is the best. Drag across to inspect any of them.
+              One bar per route option; shorter is {isByPrice ? "cheaper" : "quicker"}. Drag across to inspect any of them.
             </p>
           </div>
         </div>
@@ -126,11 +146,6 @@ export function OrderCheck({ search, isOutdated, onAddCity }: OrderCheckProps) {
         />
       </div>
 
-      {isOutdated && (
-        <p className="bg-(--d-mark) py-3 text-center font-semibold">
-          You’ve changed the trip above. Search again to update this result.
-        </p>
-      )}
       <TripStrip trip={shown} />
 
       {isDone && (
@@ -147,6 +162,9 @@ export function OrderCheck({ search, isOutdated, onAddCity }: OrderCheckProps) {
           )}
           <h3 className="design-display mb-2 text-3xl font-bold">Your flights</h3>
           <FlightList trip={best} />
+          <p className="mt-4 max-w-[60ch]">
+            CityHopper doesn’t sell tickets. Copy your itinerary, then book each flight with its airline.
+          </p>
         </div>
       )}
     </div>

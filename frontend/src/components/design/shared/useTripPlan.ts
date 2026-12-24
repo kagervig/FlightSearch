@@ -17,11 +17,26 @@ import {
   type Stop,
 } from "@/lib/sampleRouting";
 
+export interface TripDraft {
+  home: string;
+  stops: Stop[];
+  date: string;
+  sortBy: SortBy;
+}
+
+type Update = (change: (prev: TripDraft) => TripDraft) => void;
+
+const SAMPLE_DRAFT: TripDraft = { home: SAMPLE_HOME, stops: SAMPLE_STOPS, date: SAMPLE_DATE, sortBy: "price" };
+
 export function useTripPlan() {
-  const [home, setHome] = useState(SAMPLE_HOME);
-  const [stops, setStops] = useState<Stop[]>(SAMPLE_STOPS);
-  const [date, setDate] = useState(SAMPLE_DATE);
-  const [sortBy, setSortBy] = useState<SortBy>("price");
+  const [draft, setDraft] = useState(SAMPLE_DRAFT);
+  // At least one stop, because a trip with none has nothing to order
+  return usePlanOf(draft, setDraft, 1);
+}
+
+/** The same plan for a screen that keeps the draft somewhere other than component state. */
+export function usePlanOf({ home, stops, date, sortBy }: TripDraft, update: Update, minStops = 0) {
+  const setStops = (change: (prev: Stop[]) => Stop[]) => update((prev) => ({ ...prev, stops: change(prev.stops) }));
 
   const trips = useMemo(() => rankTrips(home, stops, date, sortBy), [home, stops, date, sortBy]);
   const listedTrip = useMemo(() => priceTrip(home, stops, date), [home, stops, date]);
@@ -30,8 +45,11 @@ export function useTripPlan() {
 
   function changeHome(code: string) {
     // The old home takes the freed place if the new home was one of the stops
-    setStops((prev) => prev.map((s) => (s.code === code ? { ...s, code: home } : s)));
-    setHome(code);
+    update((prev) => ({
+      ...prev,
+      home: code,
+      stops: prev.stops.map((s) => (s.code === code ? { ...s, code: prev.home } : s)),
+    }));
   }
 
   function addStop(code: string) {
@@ -42,9 +60,8 @@ export function useTripPlan() {
     );
   }
 
-  /** Keeps at least one stop, because a trip with none has nothing to order. */
   function removeStop(code: string) {
-    setStops((prev) => (prev.length > 1 ? prev.filter((s) => s.code !== code) : prev));
+    setStops((prev) => (prev.length > minStops ? prev.filter((s) => s.code !== code) : prev));
   }
 
   function setNights(code: string, nights: number) {
@@ -52,9 +69,16 @@ export function useTripPlan() {
     setStops((prev) => prev.map((s) => (s.code === code ? { ...s, nights: clamped } : s)));
   }
 
+  function setDate(next: string) {
+    update((prev) => ({ ...prev, date: next }));
+  }
+
+  function setSortBy(next: SortBy) {
+    update((prev) => ({ ...prev, sortBy: next }));
+  }
+
   function loadTrip(newHome: string, newStops: Stop[]) {
-    setHome(newHome);
-    setStops(newStops);
+    update((prev) => ({ ...prev, home: newHome, stops: newStops }));
   }
 
   return {

@@ -6,13 +6,14 @@
  * its date depends on how long the traveller stays in the last city.
  */
 
-import { SAMPLE_AIRPORTS, cityOf, formatDay, formatFare, shiftIsoDate } from "./sampleRouting";
+import { SAMPLE_AIRPORTS, cityOf, formatDay, formatFare, shiftIsoDate, type Trip } from "./sampleRouting";
 import { EXTRA_AIRPORTS } from "./sampleHopAirports";
 import {
   SHORT_HAUL_MINUTES,
   describeDayShift,
   describeStops,
   flightsBetween,
+  flightsOf,
   regionOf,
   type Flight,
 } from "./sampleFlights";
@@ -28,6 +29,8 @@ export interface PlannedStop {
   /** Overland means the traveller gets there on their own, as in an open-jaw trip. */
   arriveBy: "flight" | "overland";
   variant: number;
+  /** Days an overland journey takes before the first night. */
+  travelDays?: number;
 }
 
 export type Ending =
@@ -68,6 +71,7 @@ export interface RegionGroup {
 
 export const LIST_SIZE = 20;
 export const MAX_ROUTE_STOPS = 10;
+export const MAX_ROUTE_NIGHTS = 90;
 export const PLAN_AIRPORTS = [...SAMPLE_AIRPORTS, ...EXTRA_AIRPORTS];
 
 export function addStop(plan: RoutePlan, stop: PlannedStop): RoutePlan {
@@ -97,6 +101,7 @@ export function buildRoute({ home, date, stops, ending }: RoutePlan): Route {
     let arrivalDate = leaveDate;
     if (stop.arriveBy === "overland") {
       segments.push({ kind: "overland", from: origin, to: stop.code, date: leaveDate });
+      arrivalDate = shiftIsoDate(leaveDate, stop.travelDays ?? 0);
     } else {
       const flight = flightsBetween(origin, stop.code, leaveDate)[stop.variant];
       segments.push({ kind: "flight", flight });
@@ -166,8 +171,38 @@ export function describeSegment(segment: Segment): string {
   );
 }
 
+/** Says which later flights an edit changed, so a new total never appears unexplained. */
+export function describeChange(before: RoutePlan, after: RoutePlan): string | null {
+  const [was, is] = [buildRoute(before), buildRoute(after)];
+  const previous = new Map<string, Segment>(
+    was.segments.map((s) => [s.kind === "flight" ? s.flight.to : s.to, s])
+  );
+  const changes: string[] = [];
+  let hasMoved = false;
+
+  for (const segment of is.segments) {
+    if (segment.kind === "overland") continue;
+    const { from, to, date } = segment.flight;
+    const old = previous.get(to);
+    if (old?.kind === "overland") changes.push(`You now fly to ${cityOf(to)} from ${cityOf(from)}.`);
+    else if (old && old.flight.from !== from) changes.push(`Your flight to ${cityOf(to)} now leaves from ${cityOf(from)}.`);
+    else if (old && old.flight.date !== date) hasMoved = true;
+  }
+  if (hasMoved) changes.push("Later flights moved to new dates.");
+  if (changes.length === 0) return null;
+  return `${changes.join(" ")} Total ${formatFare(is.price)}, was ${formatFare(was.price)}.`;
+}
+
 export function toRouteText(plan: RoutePlan): string {
   const { segments, price } = buildRoute(plan);
+  return toText(segments, price);
+}
+
+export function toTripText(trip: Trip): string {
+  return toText(flightsOf(trip).map((flight) => ({ kind: "flight", flight })), trip.price);
+}
+
+function toText(segments: Segment[], price: number): string {
   return [...segments.map(describeSegment), `Total ${formatFare(price)}`].join("\n");
 }
 
@@ -175,8 +210,7 @@ function cheapestPerCity(plan: RoutePlan, haul: Haul): Flight[] {
   const { origin, leaveDate } = buildRoute({ ...plan, ending: { kind: "open" } });
   const visited = new Set([plan.home, ...plan.stops.map((s) => s.code)]);
   return PLAN_AIRPORTS.filter((a) => !visited.has(a.code))
-    .map((a) => flightsBetween(origin, a.code, leaveDate)[0])
-    .filter((f) => isWithinHaul(f, haul))
+    .flatMap((a) => flightsBetween(origin, a.code, leaveDate).find((f) => isWithinHaul(f, haul)) ?? [])
     .sort(comparing("price"));
 }
 

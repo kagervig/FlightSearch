@@ -4,11 +4,12 @@
 
 import { useRef } from "react";
 import { CityPicker } from "@/components/design/shared/CityPicker";
-import { CopyItinerary } from "@/components/design/shared/CopyItinerary";
+import { CopyText } from "@/components/design/shared/CopyItinerary";
 import { DateField } from "@/components/design/shared/DateField";
 import { ProposalTag } from "@/components/design/shared/ProposalTag";
 import { RouteSketch } from "@/components/design/shared/RouteSketch";
 import { useTripPlan, type TripPlan } from "@/components/design/shared/useTripPlan";
+import { toTripText } from "@/lib/routePlan";
 import { cityOf, formatDay, formatFare, type Trip } from "@/lib/sampleRouting";
 import { cn, formatDuration } from "@/lib/utils";
 import { CityScene } from "./CityScene";
@@ -207,7 +208,7 @@ export function PosterTrip() {
           </div>
           <div className="mt-14 flex flex-wrap items-center justify-between gap-4">
             <h2 className="design-display text-3xl font-bold">Your flights</h2>
-            <CopyItinerary trip={trip} className={PRIMARY_BUTTON} />
+            <CopyText text={toTripText(trip)} className={PRIMARY_BUTTON} />
           </div>
           <div className="mt-4"><FlightList trip={trip} /></div>
         </section>

@@ -18,7 +18,13 @@ export function CopyItinerary({ trip, className }: { trip: Trip; className?: str
   return <CopyText text={toItineraryText(trip)} className={className} />;
 }
 
-export function CopyText({ text, className }: { text: string; className?: string }) {
+interface CopyTextProps {
+  text: string;
+  className?: string;
+  disabled?: boolean;
+}
+
+export function CopyText({ text, className, disabled }: CopyTextProps) {
   const [status, setStatus] = useState<CopyStatus>("idle");
 
   async function handleCopy() {
@@ -32,7 +38,7 @@ export function CopyText({ text, className }: { text: string; className?: string
   }
 
   return (
-    <button type="button" onClick={handleCopy} className={className}>
+    <button type="button" disabled={disabled} onClick={handleCopy} className={className}>
       <span aria-live="polite">{LABELS[status]}</span>
     </button>
   );
