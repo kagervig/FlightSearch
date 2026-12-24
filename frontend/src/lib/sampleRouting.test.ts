@@ -71,6 +71,18 @@ describe("priceTrip", () => {
   });
 });
 
+describe("priceTrip with an overnight flight", () => {
+  const trip = priceTrip("LGW", [{ code: "BKK", nights: 3 }], DATE);
+
+  it("should say when the flight lands", () => {
+    expect(trip.legs[0].arrivalDate).toBe("2027-02-13");
+  });
+
+  it("should count nights from the day the flight lands", () => {
+    expect(trip.legs[1].date).toBe("2027-02-16");
+  });
+});
+
 describe("rankTrips", () => {
   it("should put the lowest fare first when sorting by price", () => {
     const trips = rankTrips("LGW", STOPS, DATE, "price");

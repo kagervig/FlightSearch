@@ -157,6 +157,11 @@ describe("weekendOptions", () => {
   it("should fly back on the chosen day", () => {
     expect(new Set(options.map((o) => o.back.date))).toEqual(new Set([shiftIsoDate(DATE, 2)]));
   });
+
+  it("should keep both flights within the length asked for", () => {
+    const longest = Math.max(...options.flatMap((o) => [o.out.minutes, o.back.minutes]));
+    expect(longest).toBeLessThan(SHORT_HAUL_MINUTES);
+  });
 });
 
 describe("groupByRegion", () => {

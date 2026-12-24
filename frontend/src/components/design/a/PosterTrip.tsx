@@ -181,7 +181,7 @@ export function PosterTrip() {
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
             <OrderToggle plan={plan} />
             <p className="font-medium">
-              Home {formatDay(trip.legs[trip.legs.length - 1].date, { weekday: "short" })}, after {formatDuration(trip.minutes)} of travel
+              Home {formatDay(trip.legs[trip.legs.length - 1].arrivalDate, { weekday: "short" })}, after {formatDuration(trip.minutes)} of travel
             </p>
           </div>
         </div>

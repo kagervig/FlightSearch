@@ -45,15 +45,15 @@ function Weekend({ session }: { session: RouteSession }) {
       </div>
       {options.length === 0 && <p className="text-lg">No return flights of that length. Try “Any length”.</p>}
       <ul className="grid gap-3 xl:grid-cols-2">
-        {options.map(({ out, back, price }) => (
+        {options.map((option) => (
           <FlightChoice
-            key={out.to}
-            flights={[out, back]}
-            price={price}
+            key={option.out.to}
+            flights={[option.out, option.back]}
+            price={option.price}
             hasCity
             note="You can change either flight after you pick"
             fareLeft={fareLeft}
-            onPick={() => session.pickReturnTrip(out.to)}
+            onPick={() => session.pickReturnTrip(option)}
           />
         ))}
       </ul>

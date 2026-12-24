@@ -80,7 +80,7 @@ export function RouteBuilder() {
         </main>
       </div>
       <p role="status" className="sr-only">
-        {notice ?? (count > 0 && `${count} ${count === 1 ? "stop" : "stops"}, ${formatFare(route.price)} so far`)}
+        {notice?.text ?? (count > 0 && `${count} ${count === 1 ? "stop" : "stops"}, ${formatFare(route.price)} so far`)}
       </p>
     </div>
   );

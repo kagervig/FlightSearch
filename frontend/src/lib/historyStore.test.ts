@@ -29,6 +29,12 @@ function createFakeWindow(firstState: Record<string, unknown> | null = null) {
         index -= 1;
         target.dispatchEvent(new Event("popstate"));
       },
+      /** Following an in-page link adds an entry with no state, then reports a popstate. */
+      followHash() {
+        entries.splice(index + 1, Infinity, null);
+        index += 1;
+        target.dispatchEvent(new Event("popstate"));
+      },
     },
   });
 }
@@ -96,6 +102,30 @@ describe("createHistoryStore", () => {
     store.set("draft");
     browser.dispatchEvent(new Event("pagehide"));
     expect(browser.history.state).toEqual({ [KEY]: "draft" });
+  });
+
+  it("should keep the work when an in-page link is followed", () => {
+    const store = createHistoryStore(KEY, "none");
+    store.subscribe(() => {});
+    store.set("Paris");
+    browser.history.followHash();
+    expect(store.get()).toBe("Paris");
+  });
+
+  it("should save the work in the entry an in-page link adds", () => {
+    const store = createHistoryStore(KEY, "none");
+    store.subscribe(() => {});
+    store.set("Paris");
+    browser.history.followHash();
+    expect(browser.history.state).toEqual({ [KEY]: "Paris" });
+  });
+
+  it("should return to an untouched first step on Back", () => {
+    const store = createHistoryStore(KEY, "none");
+    store.subscribe(() => {});
+    store.set("Paris", true);
+    browser.history.back();
+    expect(store.get()).toBe("none");
   });
 
   it("should keep what the router stored in the entry", () => {

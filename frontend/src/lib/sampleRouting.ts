@@ -6,7 +6,7 @@
  * city, a date or a stay length changes.
  */
 
-import { computeLegTimes } from "./journeyReducer";
+import { AIRPORT_DETAILS } from "./sampleAirportDetails";
 import { EXTRA_AIRPORTS } from "./sampleHopAirports";
 import { formatDuration } from "./utils";
 
@@ -31,8 +31,11 @@ export interface TripLeg {
   /** Total travel time, including any layover. */
   minutes: number;
   departureTime: string;
+  /** Local time at the destination. */
   arriveTime: string;
+  /** Calendar days between departure and arrival; negative across the date line. */
   dayShift: number;
+  arrivalDate: string;
   km: number;
   via?: string;
 }
@@ -101,8 +104,9 @@ const WEEKDAY_FACTORS = [1.25, 1.02, 0.84, 0.86, 1, 1.22, 1.1];
 const ONE_STOP_SHARE = 0.16;
 const ONE_STOP_DISCOUNT = 0.78;
 const HUB_BY_REGION = { europe: "AMS", americas: "YYZ", asia: "HKG" };
-const FIRST_DEPARTURE_MINUTES = 330;
-const DEPARTURE_WINDOW_MINUTES = 960;
+const MINUTES_PER_DAY = 1440;
+const FIRST_DEPARTURE_MINUTES = 360;
+const DEPARTURE_WINDOW_MINUTES = 930;
 const DEPARTURE_STEP_MINUTES = 5;
 
 /** Looks up an airport, failing loudly because every code here comes from the sample lists. */
@@ -144,6 +148,22 @@ export function listOrders<T>(items: T[]): T[][] {
   );
 }
 
+/** Local departure and arrival for one of the day's flights on a route. */
+export function scheduleFlight(from: string, to: string, date: string, variant: number, minutes: number) {
+  const departs =
+    FIRST_DEPARTURE_MINUTES +
+    Math.floor((hashUnit(`${from}${to}#${variant}time`) * DEPARTURE_WINDOW_MINUTES) / DEPARTURE_STEP_MINUTES) *
+      DEPARTURE_STEP_MINUTES;
+  const lands = departs + minutes + (AIRPORT_DETAILS[to].utc - AIRPORT_DETAILS[from].utc) * 60;
+  const dayShift = Math.floor(lands / MINUTES_PER_DAY);
+  return {
+    departureTime: toClock(departs),
+    arriveTime: toClock(lands - dayShift * MINUTES_PER_DAY),
+    dayShift,
+    arrivalDate: shiftIsoDate(date, dayShift),
+  };
+}
+
 export function legBetween(from: string, to: string, date: string): TripLeg {
   const km = distanceKm(getAirport(from), getAirport(to));
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -163,13 +183,7 @@ export function legBetween(from: string, to: string, date: string): TripLeg {
     : km;
   const flights = via ? 2 : 1;
   const minutes = Math.round((flownKm / CRUISE_KMH) * 60) + TAXI_MINUTES * flights + layover;
-  const departureTime = toClock(
-    FIRST_DEPARTURE_MINUTES +
-      Math.floor((hashUnit(`${from}${to}dep`) * DEPARTURE_WINDOW_MINUTES) / DEPARTURE_STEP_MINUTES) *
-        DEPARTURE_STEP_MINUTES
-  );
-  const { arriveTime, dayShift } = computeLegTimes(departureTime, minutes);
-  return { from, to, date, price, minutes, departureTime, arriveTime, dayShift, km: Math.round(flownKm), via };
+  return { from, to, date, price, minutes, ...scheduleFlight(from, to, date, 0, minutes), km: Math.round(flownKm), via };
 }
 
 export function priceTrip(home: string, stops: Stop[], departureDate: string): Trip {
@@ -177,7 +191,7 @@ export function priceTrip(home: string, stops: Stop[], departureDate: string): T
   let date = departureDate;
   const legs = codes.slice(1).map((to, i) => {
     const leg = legBetween(codes[i], to, date);
-    date = shiftIsoDate(date, stops[i]?.nights ?? 0);
+    date = shiftIsoDate(leg.arrivalDate, stops[i]?.nights ?? 0);
     return leg;
   });
   return {
@@ -246,7 +260,7 @@ export function toItineraryText(trip: Trip): string {
   const lines = trip.legs.map(
     (leg) =>
       `${formatDay(leg.date, { weekday: "short" })}  ${cityOf(leg.from)} to ${cityOf(leg.to)}  ` +
-      `${leg.departureTime} to ${leg.arriveTime}${leg.dayShift ? " (+1 day)" : ""}` +
+      `${leg.departureTime} to ${leg.arriveTime}${leg.dayShift ? ` (${leg.dayShift > 0 ? "+" : ""}${leg.dayShift} day)` : ""}` +
       `${leg.via ? ` via ${cityOf(leg.via)}` : ""}  ${formatFare(leg.price)}`
   );
   return [...lines, `Total ${formatFare(trip.price)}, ${formatDuration(trip.minutes)} travelling`].join("\n");

@@ -20,8 +20,8 @@ export function createHistoryStore<T>(key: string, initial: T, readFirst: () => 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
 
-  function load() {
-    value = (window.history.state?.[key] as T | undefined) ?? readFirst();
+  function readEntry(): T | undefined {
+    return window.history.state?.[key];
   }
 
   function write(method: "pushState" | "replaceState") {
@@ -40,7 +40,10 @@ export function createHistoryStore<T>(key: string, initial: T, readFirst: () => 
     if (window.location.pathname !== path) return;
     clearTimeout(timer);
     timer = undefined;
-    load();
+    const saved = readEntry();
+    // An in-page link adds an entry with nothing saved in it, and shouldn't lose the work
+    if (saved === undefined) write("replaceState");
+    else value = saved;
     listeners.forEach((listener) => listener());
   }
 
@@ -50,7 +53,7 @@ export function createHistoryStore<T>(key: string, initial: T, readFirst: () => 
     subscribe(listener) {
       if (listeners.size === 0) {
         path = window.location.pathname;
-        load();
+        value = readEntry() ?? readFirst();
         window.addEventListener("popstate", handlePopState);
         window.addEventListener("pagehide", flush);
       }
@@ -66,7 +69,8 @@ export function createHistoryStore<T>(key: string, initial: T, readFirst: () => 
     },
     set(next, isStep = false) {
       if (isStep) {
-        flush();
+        // Back needs a saved state to return to, even if nothing on this step was changed
+        write("replaceState");
         value = next;
         write("pushState");
       } else {

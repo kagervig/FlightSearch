@@ -42,7 +42,7 @@ export function BudgetMeter({ session }: { session: RouteSession }) {
 
   return (
     <div ref={boxRef} className="mt-3 rounded-2xl bg-(--d-mark) p-4">
-      <p aria-live="polite" className="design-display text-3xl leading-tight font-bold">{formatLeft(fareLeft)}</p>
+      <p aria-live="polite" className="design-display text-3xl leading-tight font-bold lg:hidden">{formatLeft(fareLeft)}</p>
       {isAway && (
         <p>{formatLeft(fareLeft - fareHome)} after the cheapest flight home ({formatFare(fareHome)})</p>
       )}

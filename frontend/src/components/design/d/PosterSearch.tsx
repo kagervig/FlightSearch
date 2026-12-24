@@ -29,6 +29,7 @@ export function PosterSearch() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const resultRef = useRef<HTMLElement>(null);
+  const ideasRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
   const behavior = prefersReducedMotion ? "auto" : "smooth";
 
@@ -52,6 +53,13 @@ export function PosterSearch() {
     runSearch({ ...draft, stops: [...stops, { code, nights: DEFAULT_NIGHTS }] });
   }
 
+  /** Scrolls without a history entry, so Back still returns to the previous search. */
+  function handleIdeasClick(e: React.MouseEvent) {
+    e.preventDefault();
+    ideasRef.current?.scrollIntoView({ behavior, block: "start" });
+    ideasRef.current?.focus({ preventScroll: true });
+  }
+
   return (
     <div>
       <main>
@@ -62,7 +70,9 @@ export function PosterSearch() {
               <Link href="/design/routebuilder" className="flex min-h-11 items-center px-3 font-medium hover:underline">
                 Build a trip flight by flight
               </Link>
-              <a href="#ideas" className="flex min-h-11 items-center px-3 font-medium hover:underline">Trip ideas</a>
+              <a href="#ideas" onClick={handleIdeasClick} className="flex min-h-11 items-center px-3 font-medium hover:underline">
+                Trip ideas
+              </a>
             </nav>
           </header>
 
@@ -153,7 +163,7 @@ export function PosterSearch() {
             />
           </section>
         )}
-        <section id="ideas" className="bg-(--d-mark)">
+        <section ref={ideasRef} id="ideas" tabIndex={-1} aria-label="Trip ideas" className="outline-none bg-(--d-mark)">
           <div className={cn(WRAP, "py-14 lg:py-20")}>
             <h2 className="design-display mb-8 text-4xl font-bold">Start from a trip idea</h2>
             <TripIdeas plan={plan} onLoad={() => formRef.current?.scrollIntoView({ behavior, block: "start" })} />

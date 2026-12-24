@@ -148,9 +148,9 @@ export function weekendOptions(home: string, date: string, nights: number, haul:
   return cheapestPerCity(plan, haul)
     // Landing a day late would eat into the stay
     .filter((out) => out.dayShift === 0)
-    .map((out) => {
-      const [back] = flightsBetween(out.to, home, shiftIsoDate(date, nights));
-      return { out, back, price: out.price + back.price };
+    .flatMap((out) => {
+      const back = flightsBetween(out.to, home, shiftIsoDate(date, nights)).find((f) => isWithinHaul(f, haul));
+      return back ? [{ out, back, price: out.price + back.price }] : [];
     })
     .sort((a, b) => a.price - b.price)
     .slice(0, LIST_SIZE)

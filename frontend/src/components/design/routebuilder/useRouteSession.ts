@@ -16,9 +16,10 @@ import {
   type PlannedStop,
   type RoutePlan,
   type SortBy,
+  type WeekendOption,
 } from "@/lib/routePlan";
 import { createHistoryStore } from "@/lib/historyStore";
-import { SAMPLE_DATE, SAMPLE_HOME } from "@/lib/sampleRouting";
+import { SAMPLE_DATE, SAMPLE_HOME, formatFare } from "@/lib/sampleRouting";
 import { MODES, type Mode, type ModeId } from "./modes";
 
 const MAX_UNDO = 30;
@@ -31,6 +32,12 @@ export interface ListSettings {
   haul: Haul;
   sortBy: SortBy;
   isGrouped: boolean;
+}
+
+interface Notice {
+  text: string;
+  /** How many stops the message sits below, which keeps it out from above the controls in use. */
+  afterStops: number;
 }
 
 interface Session {
@@ -49,7 +56,7 @@ interface Session {
   openRegions: string[];
   direction: Direction;
   /** What an edit did to later flights. */
-  notice: string | null;
+  notice: Notice | null;
 }
 
 const INITIAL: Session = {
@@ -91,9 +98,15 @@ function commit(next: RoutePlan, patch: Partial<Session> = {}) {
   update({ plans: [...plans, next].slice(-MAX_UNDO), pending: null, notice: null, ...patch });
 }
 
-/** Commits a change to the middle of a trip, reporting what it did to the flights after it. */
-function edit(next: RoutePlan) {
-  commit(next, { notice: describeChange(planOf(store.get()), next) });
+/**
+ * Commits a change to the middle of a trip, reporting what it did to the flights after it.
+ * A message already showing further up stays there, because moving it would shift the button being pressed.
+ */
+function edit(next: RoutePlan, afterStops: number) {
+  const { notice } = store.get();
+  let text = describeChange(planOf(store.get()), next);
+  if (!text && notice) text = `Trip updated. Total ${formatFare(buildRoute(next).price)}.`;
+  commit(next, { notice: text ? { text, afterStops: Math.min(afterStops, notice?.afterStops ?? afterStops) } : null });
 }
 
 export function useRouteSession() {
@@ -111,13 +124,14 @@ export function useRouteSession() {
     canUndo: session.plans.length > 1 || session.pending !== null,
 
     chooseMode(mode: Mode) {
-      const { modeId, isBudgetOwn, settings, budget } = session;
+      const { modeId, isBudgetOwn, settings, budget, direction } = session;
       if (mode.id === modeId) return update({ isChoosing: false });
       update({
         modeId: mode.id,
         isChoosing: false,
         settings: { ...settings, haul: mode.haul, isGrouped: mode.isGrouped },
         budget: isBudgetOwn ? budget : mode.budget,
+        direction: direction === "overland" && !mode.hasOverland ? "onward" : direction,
       });
     },
     reopenStart: () => update({ isChoosing: true }),
@@ -129,21 +143,21 @@ export function useRouteSession() {
       if (session.plans.length > 1) update({ plans: session.plans.slice(0, -1), notice: null });
     },
     setHome: (home: string) => commit({ ...plan, home, stops: [], ending: { kind: "open" } }, { direction: "onward" }),
-    setDate: (date: string) => edit({ ...plan, date }),
+    setDate: (date: string) => edit({ ...plan, date }, 0),
     confirmStay(nights: number, travelDays?: number) {
       if (session.pending) commit(addStop(plan, { ...session.pending, nights, travelDays }), { direction: "onward" });
     },
     setNights: (index: number, nights: number) =>
-      edit(updateStop(plan, index, { nights: Math.min(MAX_ROUTE_NIGHTS, Math.max(1, nights)) })),
-    setVariant: (index: number, variant: number) => edit(updateStop(plan, index, { variant })),
-    remove: (index: number) => edit(removeStop(plan, index)),
+      edit(updateStop(plan, index, { nights: Math.min(MAX_ROUTE_NIGHTS, Math.max(1, nights)) }), index + 1),
+    setVariant: (index: number, variant: number) => edit(updateStop(plan, index, { variant }), index + 1),
+    remove: (index: number) => edit(removeStop(plan, index), index),
     setEnding: (ending: Ending) => commit({ ...plan, ending }),
     keepAdding: () => commit({ ...plan, ending: { kind: "open" } }, { direction: "onward" }),
-    pickReturnTrip: (code: string) =>
+    pickReturnTrip: ({ out, back }: WeekendOption) =>
       commit({
         ...plan,
-        stops: [{ code, nights: session.weekendNights, arriveBy: "flight", variant: 0 }],
-        ending: { kind: "flight", to: plan.home, variant: 0 },
+        stops: [{ code: out.to, nights: session.weekendNights, arriveBy: "flight", variant: out.variant }],
+        ending: { kind: "flight", to: plan.home, variant: back.variant },
       }),
     reset: () => commit({ ...plan, stops: [], ending: { kind: "open" } }, { direction: "onward" }),
     setSettings: (settings: ListSettings) => update({ settings }),

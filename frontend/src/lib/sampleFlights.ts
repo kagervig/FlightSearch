@@ -3,7 +3,7 @@
  * airports and local times. Several per route and day, like a real search.
  */
 
-import { cityOf, distanceKm, getAirport, hashUnit, legBetween, shiftIsoDate, type Trip } from "./sampleRouting";
+import { cityOf, distanceKm, getAirport, hashUnit, legBetween, scheduleFlight, type Trip } from "./sampleRouting";
 import { AIRPORT_DETAILS, COUNTRY_CARRIERS, type Region } from "./sampleAirportDetails";
 import { AIRLINE_NAMES } from "../data/airline-names";
 
@@ -35,10 +35,6 @@ export const SHORT_HAUL_MINUTES = 240;
 const PRICE_STEPS = [1, 1.14, 1.35, 1.7];
 const CRUISE_KMH = 820;
 const TAXI_MINUTES = 40;
-const MINUTES_PER_DAY = 1440;
-const FIRST_DEPARTURE = 360;
-const DEPARTURE_WINDOW = 930;
-const MINUTE_STEP = 5;
 const SHORT_HAUL_CARRIERS = new Set(["FR", "U2", "VY", "PC"]);
 const MAX_LOW_COST_KM = 4000;
 const CONNECTING_CARRIERS = ["TK", "EK", "QR"];
@@ -62,10 +58,6 @@ export function flightsBetween(from: string, to: string, date: string): Flight[]
     const isConnecting = Boolean(cheapest.via) && variant < 2;
     const minutes = isConnecting ? cheapest.minutes : directMinutes;
     const seed = `${from}${to}#${variant}`;
-    const departs =
-      FIRST_DEPARTURE + Math.floor((hashUnit(`${seed}time`) * DEPARTURE_WINDOW) / MINUTE_STEP) * MINUTE_STEP;
-    const lands = departs + minutes + (AIRPORT_DETAILS[to].utc - AIRPORT_DETAILS[from].utc) * 60;
-    const dayShift = Math.floor(lands / MINUTES_PER_DAY);
     const carrier = carriers[(variant + Math.floor(hashUnit(seed) * carriers.length)) % carriers.length];
     return {
       from,
@@ -76,10 +68,7 @@ export function flightsBetween(from: string, to: string, date: string): Flight[]
       variant,
       airline: AIRLINE_NAMES[carrier],
       flightNumber: `${carrier} ${100 + Math.floor(hashUnit(`${seed}number`) * 8900)}`,
-      departureTime: toClock(departs),
-      arriveTime: toClock(lands - dayShift * MINUTES_PER_DAY),
-      dayShift,
-      arrivalDate: shiftIsoDate(date, dayShift),
+      ...scheduleFlight(from, to, date, variant, minutes),
       minutes,
       directMinutes,
       via: isConnecting ? cheapest.via : undefined,
@@ -106,8 +95,4 @@ function carriersFor(from: string, to: string, km: number): string[] {
   const national = [from, to].flatMap((code) => COUNTRY_CARRIERS[getAirport(code).country] ?? []);
   const able = [...new Set(national)].filter((c) => km <= MAX_LOW_COST_KM || !SHORT_HAUL_CARRIERS.has(c));
   return able.length > 0 ? able : CONNECTING_CARRIERS;
-}
-
-function toClock(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }

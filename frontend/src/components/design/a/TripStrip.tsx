@@ -61,7 +61,7 @@ export function TripStrip({ trip, plan }: TripStripProps) {
     >
       <HomePanel code={trip.codes[0]} label={`Leave ${formatDay(trip.legs[0].date)}`} />
       {trip.stops.map((stop, i) => {
-        const arrival = trip.legs[i].date;
+        const arrival = flights[i].arrivalDate;
         const city = cityOf(stop.code);
         return (
           <Fragment key={stop.code}>
@@ -105,7 +105,7 @@ export function TripStrip({ trip, plan }: TripStripProps) {
         );
       })}
       <FlightSeam leg={lastFlight} />
-      <HomePanel code={trip.codes[0]} label={`Home ${formatDay(lastFlight.date)}`} />
+      <HomePanel code={trip.codes[0]} label={`Home ${formatDay(lastFlight.arrivalDate)}`} />
     </ol>
   );
 }

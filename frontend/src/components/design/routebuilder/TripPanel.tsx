@@ -2,7 +2,7 @@
 
 /** The trip so far: optional budget, then every flight and stay in order. Folds away on small screens. */
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DateInput } from "@/components/design/shared/DateInput";
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
@@ -67,10 +67,10 @@ function PendingCard({ session }: { session: RouteSession }) {
 }
 
 function Notice({ session }: { session: RouteSession }) {
-  if (!session.notice) return null;
   return (
-    <div className="mt-3 rounded-2xl border-2 border-(--d-ink) p-4">
-      <p>{session.notice}</p>
+    <li className="rounded-2xl border-2 border-(--d-ink) p-4">
+      {/* Two lines tall whatever it says, so a shorter message doesn't move the stops below */}
+      <p className="min-h-12">{session.notice?.text}</p>
       <div className="-mb-2 -ml-2">
         <button type="button" onClick={session.undo} className={TEXT_BUTTON}>
           Undo<span className="sr-only"> that change</span>
@@ -79,7 +79,7 @@ function Notice({ session }: { session: RouteSession }) {
           OK<span className="sr-only">, hide this message</span>
         </button>
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -104,24 +104,28 @@ function Summary({ session }: { session: RouteSession }) {
 }
 
 export function TripPanel({ session }: { session: RouteSession }) {
-  const { plan, route, pending, step } = session;
+  const { plan, route, pending, step, notice, fareLeft } = session;
   const [isOpen, setIsOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const count = plan.stops.length;
   const homeSegment = plan.ending.kind === "flight" ? route.segments[count] : undefined;
 
   // Long trips outgrow the panel, and the newest stop is the one the next choice follows from
   useEffect(() => {
-    const panel = panelRef.current;
-    if (panel && step !== "next-0") panel.scrollTop = panel.scrollHeight;
+    const list = listRef.current;
+    if (list && step !== "next-0") list.scrollTop = list.scrollHeight;
   }, [step]);
 
   return (
     <aside aria-label="Your trip" className="border-(--d-line) max-lg:border-b-2 lg:border-r-2">
-      <div ref={panelRef} className="px-5 py-3 sm:px-8 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:py-6">
-        <div className="flex items-baseline justify-between gap-3 max-lg:sr-only">
+      {/* The height leaves room for the page header, so the newest stop is never below the screen */}
+      <div className="px-5 py-3 sm:px-8 lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100vh-7rem)] lg:flex-col lg:px-0 lg:pt-6 lg:pb-0">
+        <div className="flex items-baseline justify-between gap-3 max-lg:sr-only lg:px-8 lg:pb-3">
           <h2 className="design-display text-2xl font-bold">Your trip</h2>
-          <p className="design-display text-2xl font-bold tabular-nums">{formatFare(route.price)}</p>
+          <p className="design-display text-right text-2xl font-bold tabular-nums">
+            {formatFare(route.price)}
+            {fareLeft !== null && <span aria-live="polite" className="block text-base max-lg:hidden">{formatLeft(fareLeft)}</span>}
+          </p>
         </div>
         <button
           type="button"
@@ -138,8 +142,7 @@ export function TripPanel({ session }: { session: RouteSession }) {
             </span>
           </span>
         </button>
-        <Notice session={session} />
-        <div className={cn(!isOpen && "max-lg:hidden")}>
+        <div ref={listRef} className={cn("lg:min-h-0 lg:overflow-y-auto lg:px-8 lg:pb-6", !isOpen && "max-lg:hidden")}>
           <BudgetMeter session={session} />
           <ol className="mt-4 space-y-3">
             <li className="flex items-center justify-between gap-3 font-semibold">
@@ -156,14 +159,17 @@ export function TripPanel({ session }: { session: RouteSession }) {
                 <span>{formatDay(plan.date, { weekday: "short" })}</span>
               )}
             </li>
+            {notice?.afterStops === 0 && <Notice session={session} />}
             {plan.stops.map((stop, i) => (
-              <StopCard
-                key={stop.code}
-                session={session}
-                index={i}
-                segment={route.segments[i]}
-                isLatest={i === count - 1}
-              />
+              <Fragment key={stop.code}>
+                <StopCard
+                  session={session}
+                  index={i}
+                  segment={route.segments[i]}
+                  isLatest={i === count - 1}
+                />
+                {notice?.afterStops === i + 1 && <Notice session={session} />}
+              </Fragment>
             ))}
             {homeSegment?.kind === "flight" && <HomeFlight session={session} flight={homeSegment.flight} />}
             <PendingCard session={session} />
