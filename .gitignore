@@ -1,6 +1,9 @@
 # Claude Code
 .claude/
 
+# Archived design prototypes, kept locally for reference
+(UI experiments)/
+
 # OS
 .DS_Store
 

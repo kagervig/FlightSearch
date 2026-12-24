@@ -1,0 +1,13 @@
+/* Motion for the route builder. Colours come from design D's tokens in design.css. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-step {
+    animation: route-step-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes route-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}

@@ -1,0 +1,109 @@
+"use client";
+
+/** The trip as one panorama: a poster per city, as wide as the stay, with the flights between them. */
+
+import { Fragment } from "react";
+import { motion } from "framer-motion";
+import { Plane, X } from "lucide-react";
+import { NightsStepper } from "@/components/design/shared/NightsStepper";
+import { usePrefersReducedMotion } from "@/components/design/shared/usePrefersReducedMotion";
+import type { TripPlan } from "@/components/design/shared/useTripPlan";
+import { cityOf, formatDay, formatFare, type Trip, type TripLeg } from "@/lib/sampleRouting";
+import { formatDuration } from "@/lib/utils";
+import { CityScene } from "./CityScene";
+
+const REORDER_SECONDS = 0.5;
+
+function FlightSeam({ leg }: { leg: TripLeg }) {
+  return (
+    <li className="flex w-[66px] shrink-0 flex-col items-center justify-center gap-1 bg-(--d-panel) text-center">
+      <span className="sr-only">Flight from {cityOf(leg.from)} to {cityOf(leg.to)}</span>
+      <span aria-hidden="true" className="w-0 flex-1 border-l-2 border-dashed border-(--d-line)" />
+      <Plane aria-hidden="true" className="my-1 h-5 w-5 rotate-45 text-(--d-action)" />
+      <span className="design-display text-lg font-bold">{formatFare(leg.price)}</span>
+      <span className="text-sm tabular-nums">{leg.departureTime}</span>
+      <span className="text-sm text-(--d-soft)">{formatDuration(leg.minutes)}</span>
+      {leg.via && <span className="text-sm text-(--d-soft)">via {leg.via}</span>}
+      <span aria-hidden="true" className="w-0 flex-1 border-l-2 border-dashed border-(--d-line)" />
+    </li>
+  );
+}
+
+function HomePanel({ code, label }: { code: string; label: string }) {
+  return (
+    <li className="relative w-[100px] shrink-0">
+      <CityScene code={code} className="absolute inset-0" />
+      <div className="relative p-3">
+        <p className="design-display text-xl font-bold">{cityOf(code)}</p>
+        <p className="text-sm font-medium">{label}</p>
+      </div>
+    </li>
+  );
+}
+
+interface TripStripProps {
+  trip: Trip;
+  /** Adds the remove and nights controls; leave out for a read-only strip. */
+  plan?: TripPlan;
+}
+
+export function TripStrip({ trip, plan }: TripStripProps) {
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const lastLeg = trip.legs[trip.legs.length - 1];
+
+  return (
+    <ol
+      aria-label="Your trip, in order"
+      tabIndex={0}
+      className="relative flex h-[clamp(360px,54vh,540px)] overflow-x-auto"
+    >
+      <HomePanel code={trip.codes[0]} label={`Leave ${formatDay(trip.legs[0].date)}`} />
+      {trip.stops.map((stop, i) => {
+        const arrival = trip.legs[i].date;
+        const city = cityOf(stop.code);
+        return (
+          <Fragment key={stop.code}>
+            <FlightSeam leg={trip.legs[i]} />
+            <motion.li
+              layout={prefersReducedMotion ? false : "position"}
+              transition={{ duration: REORDER_SECONDS }}
+              className="relative min-w-[152px] basis-0"
+              style={{ flexGrow: stop.nights }}
+            >
+              <CityScene code={stop.code} className="absolute inset-0" />
+              <div className="relative flex h-full flex-col px-3 py-4">
+                <div className="flex h-6 items-center justify-between">
+                  <p className="font-medium">{formatDay(arrival)}</p>
+                  {plan && trip.stops.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${city}`}
+                      onClick={() => plan.removeStop(stop.code)}
+                      className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  )}
+                </div>
+                <h2 className="design-display text-2xl leading-tight font-bold xl:text-3xl">{city}</h2>
+                {plan ? (
+                  <NightsStepper
+                    stop={stop}
+                    onChange={(nights) => plan.setNights(stop.code, nights)}
+                    className="mt-auto self-start rounded-full bg-(--d-panel) font-semibold"
+                  />
+                ) : (
+                  <p className="mt-auto self-start rounded-full bg-(--d-panel) px-4 py-2 font-semibold">
+                    {stop.nights} {stop.nights === 1 ? "night" : "nights"}
+                  </p>
+                )}
+              </div>
+            </motion.li>
+          </Fragment>
+        );
+      })}
+      <FlightSeam leg={lastLeg} />
+      <HomePanel code={trip.codes[0]} label={`Home ${formatDay(lastLeg.date)}`} />
+    </ol>
+  );
+}

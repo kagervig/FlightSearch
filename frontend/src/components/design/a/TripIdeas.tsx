@@ -1,0 +1,40 @@
+/** Curated trips that load into the plan, each shown as a strip of its cities. */
+
+import type { TripPlan } from "@/components/design/shared/useTripPlan";
+import { POPULAR_ROUTES } from "@/data/popular-routes";
+import { cityOf, formatFare, rankTrips } from "@/lib/sampleRouting";
+import { CityScene } from "./CityScene";
+
+export function TripIdeas({ plan, onLoad }: { plan: TripPlan; onLoad: () => void }) {
+  return (
+    <div className="grid gap-6 md:grid-cols-3">
+      {POPULAR_ROUTES.map(({ title, values }) => {
+        const stops = values.destinations.map(({ code, days }) => ({ code, nights: days }));
+        const home = values.homeAirport.code;
+        const [best] = rankTrips(home, stops, plan.date, "price");
+        return (
+          <button
+            key={title}
+            type="button"
+            onClick={() => {
+              plan.loadTrip(home, stops);
+              onLoad();
+            }}
+            className="group text-left"
+          >
+            <span className="flex h-64 overflow-hidden rounded-2xl">
+              {best.stops.map(({ code }) => (
+                <span key={code} className="relative flex-1 transition-[flex-grow] duration-300 hover:grow-[2]">
+                  <CityScene code={code} className="absolute inset-0" />
+                </span>
+              ))}
+            </span>
+            <span className="design-display mt-4 block text-2xl font-bold group-hover:underline">{title}</span>
+            <span className="block">{best.stops.map(({ code }) => cityOf(code)).join(", ")}</span>
+            <span className="mt-1 block font-bold">From {cityOf(home)}, {formatFare(best.price)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

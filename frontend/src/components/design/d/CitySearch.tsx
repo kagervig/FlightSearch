@@ -1,0 +1,130 @@
+"use client";
+
+/** Labelled type-ahead for choosing a city, with the matches listed under the field. */
+
+import { useId, useState, type Ref } from "react";
+import { Search } from "lucide-react";
+import { SAMPLE_AIRPORTS, type SampleAirport } from "@/lib/sampleRouting";
+import { cn } from "@/lib/utils";
+
+interface CitySearchProps {
+  label: string;
+  placeholder: string;
+  exclude: string[];
+  onPick: (code: string) => void;
+  /** Shown while the field isn't being edited, for fields that hold one city. */
+  selectedCity?: string;
+  /** Airports to choose from; the multi-city sample list by default. */
+  airports?: SampleAirport[];
+  disabled?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
+  className?: string;
+}
+
+export function CitySearch({
+  label, placeholder, exclude, onPick, selectedCity = "", airports = SAMPLE_AIRPORTS, disabled, inputRef, className,
+}: CitySearchProps) {
+  const id = useId();
+  const [query, setQuery] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const needle = query.trim().toLowerCase();
+  const matches = airports.filter(
+    (a) =>
+      !exclude.includes(a.code) &&
+      [a.city, a.code, a.country].some((text) => text.toLowerCase().includes(needle))
+  );
+  const active = matches[activeIndex];
+
+  function close() {
+    setIsOpen(false);
+    setQuery("");
+    setActiveIndex(0);
+  }
+
+  function handlePick(code: string) {
+    onPick(code);
+    close();
+  }
+
+  function moveTo(index: number) {
+    if (matches.length === 0) return;
+    const next = (index + matches.length) % matches.length;
+    setActiveIndex(next);
+    document.getElementById(`${id}-${matches[next].code}`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Escape") return close();
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
+    e.preventDefault();
+    if (!isOpen) return setIsOpen(true);
+    if (e.key === "Enter") {
+      if (active) handlePick(active.code);
+      return;
+    }
+    moveTo(activeIndex + (e.key === "ArrowDown" ? 1 : -1));
+  }
+
+  return (
+    <div className={cn("relative", className)}>
+      <label htmlFor={id} className="mb-1 block font-semibold">{label}</label>
+      <div className="relative">
+        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2" />
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          role="combobox"
+          autoComplete="off"
+          aria-expanded={isOpen}
+          aria-controls={`${id}-list`}
+          aria-autocomplete="list"
+          aria-activedescendant={isOpen && active ? `${id}-${active.code}` : undefined}
+          disabled={disabled}
+          placeholder={placeholder}
+          value={isOpen ? query : selectedCity}
+          onFocus={() => setIsOpen(true)}
+          onClick={() => setIsOpen(true)}
+          onBlur={close}
+          onChange={(e) => {
+            setIsOpen(true);
+            setQuery(e.target.value);
+            setActiveIndex(0);
+          }}
+          onKeyDown={handleKeyDown}
+          className="h-14 w-full rounded-xl border-2 border-(--d-ink) bg-(--d-panel) pr-3 pl-12 text-lg font-semibold placeholder:font-normal placeholder:text-(--d-soft) disabled:border-(--d-line)"
+        />
+      </div>
+      {isOpen && (
+        <ul
+          id={`${id}-list`}
+          role="listbox"
+          aria-label={label}
+          className="absolute z-30 mt-2 max-h-80 w-full min-w-[17rem] overflow-y-auto rounded-xl bg-(--d-panel) py-2 shadow-2xl"
+        >
+          {matches.map((a, i) => (
+            <li
+              key={a.code}
+              id={`${id}-${a.code}`}
+              role="option"
+              aria-selected={i === activeIndex}
+              // Mousedown would blur the field and close the list before the click lands
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handlePick(a.code)}
+              onMouseEnter={() => setActiveIndex(i)}
+              className={cn("flex min-h-12 cursor-pointer items-center gap-2 px-4", i === activeIndex && "bg-(--d-mark)")}
+            >
+              <span className="flex-1"><strong>{a.city}</strong>, {a.country}</span>
+              <span className="text-(--d-soft)">{a.code}</span>
+            </li>
+          ))}
+          {matches.length === 0 && (
+            <li className="px-4 py-3">No sample city matches “{query}”. Try a country, such as Spain.</li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}

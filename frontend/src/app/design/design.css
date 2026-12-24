@@ -1,0 +1,99 @@
+/* Design tokens for the /design prototypes. Every direction defines the same names, so shared components adapt. */
+
+.design-a,
+.design-d {
+  --d-ground: #8fdfd3;
+  --d-ink: #0b2e36;
+  --d-soft: #2b545b;
+  --d-panel: #ffffff;
+  --d-line: #b9d3d0;
+  --d-action: #c8321f;
+  --d-on-action: #ffffff;
+  --d-mark: #ffd9cf;
+  --d-best: var(--d-action);
+}
+[data-night="true"] .design-a,
+[data-night="true"] .design-d {
+  --d-ground: #0b2e36;
+  --d-ink: #e6f8f4;
+  --d-soft: #a5c9c6;
+  --d-panel: #123f49;
+  --d-line: #2f606a;
+  --d-action: #ff927d;
+  --d-on-action: #2a0a04;
+  --d-mark: #5b2f2c;
+}
+
+.design-b {
+  --d-ground: #ffd400;
+  --d-on-ground: #111111;
+  --d-ink: #111111;
+  --d-soft: #575757;
+  --d-panel: #ffffff;
+  --d-line: #d6d6d6;
+  --d-action: #111111;
+  --d-on-action: #ffd400;
+  --d-mark: #ffd400;
+}
+[data-night="true"] .design-b {
+  --d-ink: #f4f4f4;
+  --d-soft: #b0b0b0;
+  --d-panel: #161616;
+  --d-line: #3a3a3a;
+  --d-action: #ffd400;
+  --d-on-action: #111111;
+  --d-mark: #8a7300;
+}
+
+.design-c {
+  --d-ground: #ff5a1f;
+  --d-ink: #240a02;
+  --d-soft: #4a1706;
+  --d-panel: #240a02;
+  --d-on-panel: #ffe9df;
+  --d-line: #c43c0b;
+  --d-action: #240a02;
+  --d-on-action: #ffffff;
+  --d-mark: #ffffff;
+  --d-best: var(--d-mark);
+  --d-sphere: #7a1e00;
+  --d-land: #a93408;
+}
+[data-night="true"] .design-c {
+  --d-ground: #1c0803;
+  --d-ink: #ffe9df;
+  --d-soft: #d9a996;
+  --d-panel: #ff5a1f;
+  --d-on-panel: #240a02;
+  --d-line: #5c2413;
+  --d-action: #ff5a1f;
+  --d-on-action: #240a02;
+  --d-mark: #ff5a1f;
+  --d-sphere: #3b1207;
+  --d-land: #74260c;
+}
+
+.design-a,
+.design-b,
+.design-c,
+.design-d {
+  background: var(--d-panel);
+  color: var(--d-ink);
+  font-family: var(--d-body), system-ui, sans-serif;
+}
+.design-c {
+  background: var(--d-ground);
+}
+.design-display {
+  font-family: var(--d-display), system-ui, sans-serif;
+}
+.design-a :focus-visible,
+.design-b :focus-visible,
+.design-c :focus-visible,
+.design-d :focus-visible {
+  outline: 3px solid var(--d-ink);
+  outline-offset: 2px;
+}
+.design-b .on-ground :focus-visible {
+  outline-color: var(--d-on-ground);
+}
