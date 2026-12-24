@@ -7,6 +7,7 @@ import Link from "next/link";
 import { CitySearch } from "@/components/design/d/CitySearch";
 import { DateInput } from "@/components/design/shared/DateInput";
 import { Poster } from "@/components/design/shared/Poster";
+import { placeOf } from "@/lib/citySearch";
 import { PLAN_AIRPORTS } from "@/lib/routePlan";
 import { cityOf, formatFare } from "@/lib/sampleRouting";
 import { MODES, type Mode } from "./modes";
@@ -53,7 +54,7 @@ function ConfirmHome({ code, session, onClose }: { code: string; session: RouteS
   return (
     <div role="alert" className="mt-4 max-w-2xl rounded-2xl bg-(--d-panel) p-4">
       <p className="text-lg font-semibold">
-        Leaving from {cityOf(code)} removes the {stops.length === 1 ? "stop" : `${stops.length} stops`} in your trip.
+        Leaving from {placeOf(code)} removes the {stops.length === 1 ? "stop" : `${stops.length} stops`} in your trip.
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         <button
@@ -64,9 +65,9 @@ function ConfirmHome({ code, session, onClose }: { code: string; session: RouteS
           }}
           className={PRIMARY}
         >
-          Start from {cityOf(code)}
+          Start from {placeOf(code)}
         </button>
-        <button type="button" onClick={onClose} className={SECONDARY}>Keep {cityOf(home)}</button>
+        <button type="button" onClick={onClose} className={SECONDARY}>Keep {placeOf(home)}</button>
       </div>
     </div>
   );
@@ -89,12 +90,12 @@ export function StartScreen({ session, mainRef }: { session: RouteSession; mainR
           <div className="mt-6 grid max-w-2xl gap-4 sm:grid-cols-[1fr_auto]">
             <CitySearch
               label="Flying from"
-              placeholder="Type your home city"
+              placeholder="Type your home city or airport"
               airports={PLAN_AIRPORTS}
               exclude={[plan.home]}
-              explainExcluded={({ city }) => `${city} is already your home city.`}
+              explainExcluded={({ code }) => `${placeOf(code)} is already your home airport.`}
               onPick={hasTrip ? setNextHome : setHome}
-              selectedCity={cityOf(plan.home)}
+              selectedCity={placeOf(plan.home)}
             />
             <DateInput label="Leaving" value={plan.date} onChange={setDate} />
           </div>

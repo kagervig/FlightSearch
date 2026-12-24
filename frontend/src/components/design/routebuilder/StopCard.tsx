@@ -10,6 +10,7 @@ import { Poster } from "@/components/design/shared/Poster";
 import { MAX_ROUTE_NIGHTS, type Segment } from "@/lib/routePlan";
 import { cityOf, formatDay, formatFare } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
+import { TRAVEL_DAYS } from "./journeyTimes";
 import { OtherFlights } from "./OtherFlights";
 import { TEXT_BUTTON } from "./styles";
 import type { RouteSession } from "./useRouteSession";
@@ -22,13 +23,8 @@ interface StopCardProps {
   isLatest: boolean;
 }
 
-function describeJourney(from: string, days: number): string {
-  const length = days === 0 ? "" : `, ${days} ${days === 1 ? "day" : "days"} travelling`;
-  return `Overland from ${cityOf(from)}${length}, not in the total`;
-}
-
 export function StopCard({ session, index, segment, isLatest }: StopCardProps) {
-  const { plan, setNights, setVariant, remove } = session;
+  const { plan, setNights, setVariant, setTravelDays, remove } = session;
   // Null follows the default, so a stay folds up once a later one is added
   const [isOpenChoice, setIsOpenChoice] = useState<boolean | null>(null);
   const [isChanging, setIsChanging] = useState(false);
@@ -95,7 +91,19 @@ export function StopCard({ session, index, segment, isLatest }: StopCardProps) {
             {flight ? (
               <FlightFacts flight={flight} showDate className="mt-1" />
             ) : (
-              <p className="mt-1">{segment.kind === "overland" && describeJourney(segment.from, stop.travelDays ?? 0)}</p>
+              <>
+                <p className="mt-1">{segment.kind === "overland" && `Overland from ${cityOf(segment.from)}, not in the total`}</p>
+                <label className="mt-2 flex items-center justify-between gap-3 font-semibold">
+                  Journey time<span className="sr-only"> to {city}</span>
+                  <select
+                    value={stop.travelDays ?? 0}
+                    onChange={(e) => setTravelDays(index, Number(e.target.value))}
+                    className="h-11 rounded-xl border-2 border-(--d-line) bg-(--d-panel) px-3"
+                  >
+                    {TRAVEL_DAYS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+              </>
             )}
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2">
               <NightsStepper

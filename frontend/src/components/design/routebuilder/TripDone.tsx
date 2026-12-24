@@ -5,6 +5,7 @@
 import { CopyText } from "@/components/design/shared/CopyItinerary";
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { RouteSketch } from "@/components/design/shared/RouteSketch";
+import { placeOf } from "@/lib/citySearch";
 import { toRouteText, type Segment } from "@/lib/routePlan";
 import { cityOf, formatFare } from "@/lib/sampleRouting";
 import { formatLeft } from "./BudgetMeter";
@@ -50,7 +51,7 @@ export function TripDone({ session }: { session: RouteSession }) {
         )}
         <p className="mt-3 max-w-[60ch] text-xl">
           {cities.join(", ")}. {route.nights} {route.nights === 1 ? "night" : "nights"},{" "}
-          {isLoop ? `back in ${cityOf(finish)}` : `finishing in ${cityOf(finish)}`}.
+          {isLoop ? `back in ${placeOf(finish)}` : `finishing in ${placeOf(finish)}`}.
           {plan.stops.some((s) => s.arriveBy === "overland") && " Overland travel isn’t in the price."}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -59,9 +60,6 @@ export function TripDone({ session }: { session: RouteSession }) {
             {isFull ? "Change how you finish" : "Keep adding cities"}
           </button>
         </div>
-        <p className="mt-4 max-w-[60ch]">
-          CityHopper doesn’t sell tickets. Copy your itinerary, then book each flight with its airline.
-        </p>
         <section className="mt-6 rounded-2xl bg-(--d-panel) px-4 py-2 lg:hidden">
           <h2 className="sr-only">Your flights</h2>
           <ol className="divide-y divide-(--d-line)">

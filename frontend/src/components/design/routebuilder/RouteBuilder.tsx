@@ -3,7 +3,8 @@
 /** Asks what the traveller wants, then shows the trip so far beside the one decision to make next. */
 
 import { useEffect, useRef } from "react";
-import { cityOf, formatFare } from "@/lib/sampleRouting";
+import { placeOf } from "@/lib/citySearch";
+import { formatFare } from "@/lib/sampleRouting";
 import { FirstStep } from "./FirstStep";
 import { NextStep } from "./NextStep";
 import { StartScreen } from "./StartScreen";
@@ -60,7 +61,7 @@ export function RouteBuilder() {
           CityHopper
         </button>
         <p className="max-sm:order-last max-sm:flex max-sm:w-full max-sm:items-center max-sm:justify-between">
-          <span>{mode.title} from <strong>{cityOf(plan.home)}</strong></span>
+          <span>{mode.title} from <strong>{placeOf(plan.home)}</strong></span>
           <button type="button" onClick={session.reopenStart} className={`${TEXT_BUTTON} max-sm:-mr-2 sm:ml-1`}>
             Change<span className="sr-only"> home or type of trip</span>
           </button>

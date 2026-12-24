@@ -8,6 +8,17 @@
 import type { SampleAirport } from "./sampleRouting";
 
 export const EXTRA_AIRPORTS: SampleAirport[] = [
+  { code: "LHR", city: "London", country: "United Kingdom", lat: 51.47, lng: -0.45 },
+  { code: "STN", city: "London", country: "United Kingdom", lat: 51.89, lng: 0.24 },
+  { code: "LTN", city: "London", country: "United Kingdom", lat: 51.87, lng: -0.37 },
+  { code: "ORY", city: "Paris", country: "France", lat: 48.72, lng: 2.38 },
+  { code: "CIA", city: "Rome", country: "Italy", lat: 41.8, lng: 12.59 },
+  { code: "MXP", city: "Milan", country: "Italy", lat: 45.63, lng: 8.72 },
+  { code: "LIN", city: "Milan", country: "Italy", lat: 45.45, lng: 9.28 },
+  { code: "BGY", city: "Milan", country: "Italy", lat: 45.67, lng: 9.7 },
+  { code: "SAW", city: "Istanbul", country: "Türkiye", lat: 40.9, lng: 29.31 },
+  { code: "EWR", city: "New York", country: "United States", lat: 40.69, lng: -74.17 },
+  { code: "HND", city: "Tokyo", country: "Japan", lat: 35.55, lng: 139.78 },
   { code: "DUB", city: "Dublin", country: "Ireland", lat: 53.42, lng: -6.27 },
   { code: "BCN", city: "Barcelona", country: "Spain", lat: 41.3, lng: 2.08 },
   { code: "MAD", city: "Madrid", country: "Spain", lat: 40.47, lng: -3.56 },

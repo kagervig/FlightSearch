@@ -15,7 +15,7 @@ import {
   weekendOptions,
   type RoutePlan,
 } from "./routePlan";
-import { SAMPLE_AIRPORTS, priceTrip, shiftIsoDate } from "./sampleRouting";
+import { SAMPLE_AIRPORTS, cityOf, priceTrip, shiftIsoDate } from "./sampleRouting";
 import { EXTRA_AIRPORTS } from "./sampleHopAirports";
 
 const DATE = "2027-02-12";
@@ -161,6 +161,30 @@ describe("weekendOptions", () => {
   it("should keep both flights within the length asked for", () => {
     const longest = Math.max(...options.flatMap((o) => [o.out.minutes, o.back.minutes]));
     expect(longest).toBeLessThan(SHORT_HAUL_MINUTES);
+  });
+});
+
+describe("cities with several airports", () => {
+  const cityCount = (flights: { to: string }[]) => new Set(flights.map((f) => cityOf(f.to))).size;
+
+  it("should list each city once", () => {
+    const flights = groupByRegion(EMPTY, "any", "price").flatMap((g) => g.flights);
+    expect(cityCount(flights)).toBe(flights.length);
+  });
+
+  it("should offer the cheapest airport in a city", () => {
+    const listed = groupByRegion(EMPTY, "any", "price").flatMap((g) => g.flights).find((f) => cityOf(f.to) === "Milan")!;
+    const fares = ["MXP", "LIN", "BGY"].map((code) => flightsBetween("LGW", code, DATE)[0].price);
+    expect(listed.price).toBe(Math.min(...fares));
+  });
+
+  it("should not offer another airport in a city already visited", () => {
+    const plan = addStop(EMPTY, ROME);
+    expect(groupByRegion(plan, "any", "price").flatMap((g) => g.flights).map((f) => f.to)).not.toContain("CIA");
+  });
+
+  it("should not add a stop in the home city", () => {
+    expect(addStop(EMPTY, { ...ROME, code: "LHR" }).stops).toEqual([]);
   });
 });
 

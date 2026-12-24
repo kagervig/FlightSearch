@@ -150,6 +150,7 @@ export function useRouteSession() {
     setNights: (index: number, nights: number) =>
       edit(updateStop(plan, index, { nights: Math.min(MAX_ROUTE_NIGHTS, Math.max(1, nights)) }), index + 1),
     setVariant: (index: number, variant: number) => edit(updateStop(plan, index, { variant }), index + 1),
+    setTravelDays: (index: number, travelDays: number) => edit(updateStop(plan, index, { travelDays }), index + 1),
     remove: (index: number) => edit(removeStop(plan, index), index),
     setEnding: (ending: Ending) => commit({ ...plan, ending }),
     keepAdding: () => commit({ ...plan, ending: { kind: "open" } }, { direction: "onward" }),

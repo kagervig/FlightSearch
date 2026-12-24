@@ -4,7 +4,7 @@
 
 import { CityScene, SCENE_CODES } from "@/components/design/a/CityScene";
 import { useIsNight } from "@/components/design/shared/DesignShell";
-import { hashUnit } from "@/lib/sampleRouting";
+import { cityOf, hashUnit } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 
 const LANDSCAPES = [
@@ -16,7 +16,8 @@ const LANDSCAPES = [
 
 export function Poster({ code, className }: { code: string; className?: string }) {
   const isNight = useIsNight();
-  if (SCENE_CODES.has(code)) return <CityScene code={code} className={className} />;
+  const sceneCode = [...SCENE_CODES].find((c) => cityOf(c) === cityOf(code));
+  if (sceneCode) return <CityScene code={sceneCode} className={className} />;
   const { sky, sun, far, near } = LANDSCAPES[Math.floor(hashUnit(code) * LANDSCAPES.length)];
   const lean = Math.round(hashUnit(`${code}hill`) * 120);
   return (

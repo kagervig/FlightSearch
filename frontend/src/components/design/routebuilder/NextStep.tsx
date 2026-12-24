@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { CitySearch } from "@/components/design/d/CitySearch";
+import { placeOf, sharingCity } from "@/lib/citySearch";
 import { PLAN_AIRPORTS } from "@/lib/routePlan";
 import { flightsBetween } from "@/lib/sampleFlights";
 import { cityOf, formatDay, formatFare } from "@/lib/sampleRouting";
@@ -24,14 +25,14 @@ function HomeFlights({ session, hasFinish }: { session: RouteSession; hasFinish:
     <>
       <CitySearch
         label="Fly back to"
-        placeholder="Type a city"
+        placeholder="Type a city or airport"
         airports={PLAN_AIRPORTS}
-        exclude={[route.origin, destination]}
+        exclude={[...sharingCity([route.origin]), destination]}
         explainExcluded={({ code, city }) =>
-          code === destination ? `You’re already looking at flights to ${city}.` : `You’re leaving from ${city}.`
+          code === destination ? `You’re already looking at flights to ${placeOf(code)}.` : `You’re leaving from ${city}.`
         }
         onPick={setDestination}
-        selectedCity={cityOf(destination)}
+        selectedCity={placeOf(destination)}
         className="mb-6 max-w-md"
       />
       <ul className="grid gap-3 xl:grid-cols-2">
@@ -66,11 +67,11 @@ function Overland({ session }: { session: RouteSession }) {
       </p>
       <CitySearch
         label={`From ${cityOf(route.origin)}, travel overland to`}
-        placeholder="Type a city or country"
+        placeholder="Type a city or airport"
         airports={PLAN_AIRPORTS}
-        exclude={[plan.home, ...plan.stops.map((s) => s.code)]}
+        exclude={sharingCity([plan.home, ...plan.stops.map((s) => s.code)])}
         explainExcluded={({ code, city }) =>
-          code === plan.home ? `${city} is your home city. Choose “Fly home” instead.` : `${city} is already in your trip.`
+          sharingCity([plan.home]).includes(code) ? `${city} is your home city. Choose “Fly home” instead.` : `${city} is already in your trip.`
         }
         onPick={(code) => setPending({ code, arriveBy: "overland", variant: 0 })}
       />

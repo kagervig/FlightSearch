@@ -127,6 +127,12 @@ export function shiftIsoDate(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Today in the viewer's own time zone, as YYYY-MM-DD. */
+export function todayIso(): string {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+}
+
 export function formatDay(isoDate: string, options: Intl.DateTimeFormatOptions = {}): string {
   return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -233,10 +239,10 @@ export interface AddCityCost {
 }
 
 export function addCityCosts(home: string, stops: Stop[], departureDate: string): AddCityCost[] {
-  const inTrip = new Set([home, ...stops.map((s) => s.code)]);
+  const citiesInTrip = new Set([home, ...stops.map((s) => s.code)].map(cityOf));
   const bestPrice = (candidate: Stop[]) => rankTrips(home, candidate, departureDate, "price")[0].price;
   const current = stops.length > 0 ? bestPrice(stops) : 0;
-  return SAMPLE_AIRPORTS.filter((a) => !inTrip.has(a.code))
+  return SAMPLE_AIRPORTS.filter((a) => !citiesInTrip.has(a.city))
     .map(({ code }) => ({
       code,
       extra: bestPrice([...stops, { code, nights: DEFAULT_NIGHTS }]) - current,

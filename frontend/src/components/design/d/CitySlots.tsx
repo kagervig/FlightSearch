@@ -6,7 +6,8 @@ import { Plus, X } from "lucide-react";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
 import { Poster } from "@/components/design/shared/Poster";
 import type { TripPlan } from "@/components/design/shared/useTripPlan";
-import { MAX_STOPS, cityOf } from "@/lib/sampleRouting";
+import { placeOf } from "@/lib/citySearch";
+import { MAX_STOPS } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 
 const SLOT = "h-56 rounded-2xl lg:h-[clamp(200px,34vh,300px)]";
@@ -25,7 +26,7 @@ export function CitySlots({ plan, onAdd }: { plan: TripPlan; onAdd: () => void }
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
       {plan.stops.map((stop) => {
-        const city = cityOf(stop.code);
+        const city = placeOf(stop.code);
         return (
           <li key={stop.code} className={cn(SLOT, "relative overflow-hidden")}>
             <Poster code={stop.code} className="absolute inset-0" />

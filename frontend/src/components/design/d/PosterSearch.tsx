@@ -7,8 +7,9 @@ import Link from "next/link";
 import { TripIdeas } from "@/components/design/a/TripIdeas";
 import { DateInput } from "@/components/design/shared/DateInput";
 import { usePrefersReducedMotion } from "@/components/design/shared/usePrefersReducedMotion";
+import { placeOf, sharingCity } from "@/lib/citySearch";
 import { PLAN_AIRPORTS } from "@/lib/routePlan";
-import { DEFAULT_NIGHTS, cityOf, listOrders, type SortBy } from "@/lib/sampleRouting";
+import { DEFAULT_NIGHTS, listOrders, type SortBy } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 import { CitySearch } from "./CitySearch";
 import { CitySlots } from "./CitySlots";
@@ -22,7 +23,7 @@ const GOALS: { value: SortBy; label: string }[] = [
 ];
 
 export function PosterSearch() {
-  const { plan, search, setSearch } = usePosterSearch();
+  const { plan, search, setSearch, ownTrip, restoreOwnTrip } = usePosterSearch();
   const { home, stops, date, sortBy } = plan;
   // Counts presses, so repeating the same search still replays the check
   const [searchCount, setSearchCount] = useState(0);
@@ -53,6 +54,12 @@ export function PosterSearch() {
     runSearch({ ...draft, stops: [...stops, { code, nights: DEFAULT_NIGHTS }] });
   }
 
+  /** The button goes away once used, so the keyboard returns to the top of the form. */
+  function handleRestore() {
+    restoreOwnTrip();
+    formRef.current?.focus({ preventScroll: true });
+  }
+
   /** Scrolls without a history entry, so Back still returns to the previous search. */
   function handleIdeasClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -78,12 +85,13 @@ export function PosterSearch() {
 
           <form
             ref={formRef}
+            tabIndex={-1}
             aria-label="Plan a trip"
             onSubmit={(e) => {
               e.preventDefault();
               if (hasCities) runSearch(draft);
             }}
-            className={cn(WRAP, "pt-4 pb-10")}
+            className={cn(WRAP, "pt-4 pb-10 outline-none")}
           >
             <h1 className="design-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.1] font-bold text-balance">
               Pick your cities. We’ll find the best order.
@@ -92,11 +100,11 @@ export function PosterSearch() {
             <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto] lg:grid-cols-[1.6fr_1fr_auto_auto]">
               <CitySearch
                 label="Where do you want to go?"
-                placeholder={plan.isFull ? "Five cities, trip is full" : "Type a city or country"}
+                placeholder={plan.isFull ? "Five cities, trip is full" : "Type a city or airport"}
                 airports={PLAN_AIRPORTS}
-                exclude={[home, ...stops.map((s) => s.code)]}
+                exclude={sharingCity([home, ...stops.map((s) => s.code)])}
                 explainExcluded={({ code, city }) =>
-                  code === home ? `${city} is your home city.` : `${city} is already in your trip.`
+                  sharingCity([home]).includes(code) ? `${city} is your home city.` : `${city} is already in your trip.`
                 }
                 onPick={plan.addStop}
                 disabled={plan.isFull}
@@ -105,12 +113,12 @@ export function PosterSearch() {
               />
               <CitySearch
                 label="Flying from"
-                placeholder="Type your home city"
+                placeholder="Type your home city or airport"
                 airports={PLAN_AIRPORTS}
                 exclude={[home]}
-                explainExcluded={({ city }) => `${city} is already your home city.`}
+                explainExcluded={({ code }) => `${placeOf(code)} is already your home airport.`}
                 onPick={plan.changeHome}
-                selectedCity={cityOf(home)}
+                selectedCity={placeOf(home)}
               />
               <DateInput label="Leaving" value={date} onChange={plan.setDate} />
               <fieldset className="md:col-span-2 lg:col-span-1">
@@ -130,6 +138,18 @@ export function PosterSearch() {
                 </div>
               </fieldset>
             </div>
+
+            {ownTrip && (
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-(--d-panel) p-4">
+                <p className="min-w-0 flex-1 basis-60">
+                  <span className="block font-bold">Your own cities are saved</span>
+                  {ownTrip.stops.map((s) => placeOf(s.code)).join(", ")}, from {placeOf(ownTrip.home)}
+                </p>
+                <button type="button" onClick={handleRestore} className="min-h-12 rounded-full border-2 border-(--d-ink) px-5 font-semibold hover:bg-(--d-mark)">
+                  Bring them back
+                </button>
+              </div>
+            )}
 
             <div className="mt-5"><CitySlots plan={plan} onAdd={() => searchInputRef.current?.focus()} /></div>
 

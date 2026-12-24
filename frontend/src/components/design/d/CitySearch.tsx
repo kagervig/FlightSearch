@@ -1,10 +1,10 @@
 "use client";
 
-/** Labelled type-ahead for choosing a city, with the matches listed under the field. */
+/** Labelled type-ahead for choosing a city or airport, with the matches listed under the field. */
 
 import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { Search } from "lucide-react";
-import { findCities } from "@/lib/citySearch";
+import { findCities, placeOf } from "@/lib/citySearch";
 import { SAMPLE_AIRPORTS, type SampleAirport } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 
@@ -34,8 +34,8 @@ export function CitySearch({
 
   const { matches, excluded } = findCities(query, airports, exclude);
   let message = "";
-  if (isOpen && excluded) message = explainExcluded?.(excluded) ?? `${excluded.city} is already in your trip.`;
-  else if (isOpen && matches.length === 0) message = `We don’t have flights to “${query}” yet. Try a city, country or airport code.`;
+  if (isOpen && excluded) message = explainExcluded?.(excluded) ?? `${placeOf(excluded.code)} is already in your trip.`;
+  else if (isOpen && matches.length === 0) message = `We don’t have flights to “${query}” yet. Try a city, airport or country.`;
   const active = matches[activeIndex];
 
   const boxRef = useRef<HTMLDivElement>(null);
@@ -125,7 +125,7 @@ export function CitySearch({
               onMouseEnter={() => setActiveIndex(i)}
               className={cn("flex min-h-12 cursor-pointer items-center gap-2 px-4", i === activeIndex && "bg-(--d-mark)")}
             >
-              <span className="flex-1"><strong>{a.city}</strong>, {a.country}</span>
+              <span className="flex-1"><strong>{placeOf(a.code)}</strong>, {a.country}</span>
               <span className="text-(--d-soft)">{a.code}</span>
             </li>
           ))}

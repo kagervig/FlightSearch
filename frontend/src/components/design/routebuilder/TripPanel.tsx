@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DateInput } from "@/components/design/shared/DateInput";
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
+import { placeOf } from "@/lib/citySearch";
 import { flightsBetween, type Flight } from "@/lib/sampleFlights";
 import { cityOf, formatDay, formatFare } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ function HomeFlight({ session, flight }: { session: RouteSession; flight: Flight
   return (
     <li className="rounded-2xl border-2 border-(--d-ink) bg-(--d-mark) p-4">
       <h3 className="mb-2 flex justify-between text-lg font-bold">
-        {flight.to === session.plan.home ? "Flight home" : `Flight to ${cityOf(flight.to)}`}
+        {flight.to === session.plan.home ? "Flight home" : `Flight to ${placeOf(flight.to)}`}
         <span className="tabular-nums">{formatFare(flight.price)}</span>
       </h3>
       <FlightFacts flight={flight} showDate />
@@ -146,7 +147,7 @@ export function TripPanel({ session }: { session: RouteSession }) {
           <BudgetMeter session={session} />
           <ol className="mt-4 space-y-3">
             <li className="flex items-center justify-between gap-3 font-semibold">
-              <span>{cityOf(plan.home)}</span>
+              <span>{placeOf(plan.home)}</span>
               {count > 0 ? (
                 <DateInput
                   label="Leaving home"

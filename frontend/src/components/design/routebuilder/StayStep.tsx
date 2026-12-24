@@ -9,19 +9,13 @@ import { Poster } from "@/components/design/shared/Poster";
 import { MAX_ROUTE_NIGHTS } from "@/lib/routePlan";
 import { flightsBetween, type Flight } from "@/lib/sampleFlights";
 import { DEFAULT_NIGHTS, cityOf, formatDay, formatFare, shiftIsoDate } from "@/lib/sampleRouting";
+import { TRAVEL_DAYS } from "./journeyTimes";
 import { OtherFlights } from "./OtherFlights";
 import { PRIMARY, SECONDARY, TEXT_BUTTON } from "./styles";
 import type { PendingStop, RouteSession } from "./useRouteSession";
 
 const QUICK_NIGHTS = [1, 2, 3, 5, 7, 14];
 const LONG_STAYS = [21, 30];
-const TRAVEL_DAYS = [
-  { value: 0, label: "Same day" },
-  { value: 1, label: "1 day" },
-  { value: 2, label: "2 days" },
-  { value: 3, label: "3 days" },
-  { value: 7, label: "A week" },
-];
 
 interface PillsProps {
   value: number;

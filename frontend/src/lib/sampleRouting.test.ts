@@ -116,6 +116,10 @@ describe("addCityCosts", () => {
     expect(codes).not.toContain("CDG");
   });
 
+  it("should skip other airports in the home city", () => {
+    expect(addCityCosts("LHR", STOPS, DATE).map((c) => c.code)).not.toContain("LGW");
+  });
+
   it("should report the difference between the best trips with and without the city", () => {
     const [first] = addCityCosts("LGW", STOPS, DATE);
     const before = rankTrips("LGW", STOPS, DATE, "price")[0].price;

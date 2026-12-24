@@ -3,7 +3,7 @@
 /** Labelled date field. Shows a friendly date, and the browser's own editor while it has focus. */
 
 import { useId, useState, useSyncExternalStore } from "react";
-import { formatDay } from "@/lib/sampleRouting";
+import { formatDay, todayIso } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 
 interface DateInputProps {
@@ -14,15 +14,10 @@ interface DateInputProps {
   className?: string;
 }
 
-function readToday(): string {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-}
-
 export function DateInput({ label, value, onChange, isLabelHidden, className }: DateInputProps) {
   const id = useId();
   // Pages are built ahead of time, so today is only known in the browser
-  const today = useSyncExternalStore(() => () => {}, readToday, () => "");
+  const today = useSyncExternalStore(() => () => {}, todayIso, () => "");
   // Holds half-typed dates, which would otherwise be searched as the year 0002
   const [draft, setDraft] = useState<string | null>(null);
   const [hasError, setHasError] = useState(false);

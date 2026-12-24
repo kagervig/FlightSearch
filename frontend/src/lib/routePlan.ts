@@ -75,7 +75,7 @@ export const MAX_ROUTE_NIGHTS = 90;
 export const PLAN_AIRPORTS = [...SAMPLE_AIRPORTS, ...EXTRA_AIRPORTS];
 
 export function addStop(plan: RoutePlan, stop: PlannedStop): RoutePlan {
-  const isVisited = stop.code === plan.home || plan.stops.some((s) => s.code === stop.code);
+  const isVisited = [plan.home, ...plan.stops.map((s) => s.code)].some((code) => cityOf(code) === cityOf(stop.code));
   if (isVisited || plan.stops.length >= MAX_ROUTE_STOPS) return plan;
   return { ...plan, stops: [...plan.stops, stop] };
 }
@@ -208,10 +208,16 @@ function toText(segments: Segment[], price: number): string {
 
 function cheapestPerCity(plan: RoutePlan, haul: Haul): Flight[] {
   const { origin, leaveDate } = buildRoute({ ...plan, ending: { kind: "open" } });
-  const visited = new Set([plan.home, ...plan.stops.map((s) => s.code)]);
-  return PLAN_AIRPORTS.filter((a) => !visited.has(a.code))
+  const seen = new Set([plan.home, ...plan.stops.map((s) => s.code)].map(cityOf));
+  return PLAN_AIRPORTS.filter((a) => !seen.has(a.city))
     .flatMap((a) => flightsBetween(origin, a.code, leaveDate).find((f) => isWithinHaul(f, haul)) ?? [])
-    .sort(comparing("price"));
+    .sort(comparing("price"))
+    // A city's other airports come after its cheapest one, so only the first is kept
+    .filter(({ to }) => {
+      const isFirst = !seen.has(cityOf(to));
+      seen.add(cityOf(to));
+      return isFirst;
+    });
 }
 
 function isWithinHaul(flight: Flight, haul: Haul): boolean {

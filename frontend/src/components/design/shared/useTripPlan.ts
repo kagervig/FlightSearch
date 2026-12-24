@@ -11,6 +11,7 @@ import {
   SAMPLE_HOME,
   SAMPLE_STOPS,
   addCityCosts,
+  cityOf,
   priceTrip,
   rankTrips,
   type SortBy,
@@ -48,13 +49,13 @@ export function usePlanOf({ home, stops, date, sortBy }: TripDraft, update: Upda
     update((prev) => ({
       ...prev,
       home: code,
-      stops: prev.stops.map((s) => (s.code === code ? { ...s, code: prev.home } : s)),
+      stops: prev.stops.map((s) => (cityOf(s.code) === cityOf(code) ? { ...s, code: prev.home } : s)),
     }));
   }
 
   function addStop(code: string) {
     setStops((prev) =>
-      prev.length >= MAX_STOPS || code === home || prev.some((s) => s.code === code)
+      prev.length >= MAX_STOPS || [home, ...prev.map((s) => s.code)].some((c) => cityOf(c) === cityOf(code))
         ? prev
         : [...prev, { code, nights: DEFAULT_NIGHTS }]
     );

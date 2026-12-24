@@ -162,9 +162,6 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
           )}
           <h3 className="design-display mb-2 text-3xl font-bold">Your flights</h3>
           <FlightList trip={best} />
-          <p className="mt-4 max-w-[60ch]">
-            CityHopper doesn’t sell tickets. Copy your itinerary, then book each flight with its airline.
-          </p>
         </div>
       )}
     </div>

@@ -4,8 +4,9 @@
 
 import { useMemo } from "react";
 import { DateInput } from "@/components/design/shared/DateInput";
+import { placeOf } from "@/lib/citySearch";
 import { weekendOptions } from "@/lib/routePlan";
-import { cityOf, formatDay, shiftIsoDate } from "@/lib/sampleRouting";
+import { formatDay, shiftIsoDate } from "@/lib/sampleRouting";
 import { BudgetField } from "./BudgetField";
 import { CityFlights } from "./CityFlights";
 import { FlightChoice } from "./FlightChoice";
@@ -63,7 +64,7 @@ function Weekend({ session }: { session: RouteSession }) {
 
 export function FirstStep({ session }: { session: RouteSession }) {
   const { plan, mode, budget } = session;
-  const home = cityOf(plan.home);
+  const home = placeOf(plan.home);
   const isWeekend = mode?.id === "weekend";
   return (
     <div className="px-5 py-8 sm:px-8">
