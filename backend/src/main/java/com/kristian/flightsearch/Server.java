@@ -3,6 +3,7 @@ package com.kristian.flightsearch;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,6 +15,7 @@ import java.util.Set;
 
 import com.kristian.flightsearch.datagenerator.FlightGenerator;
 import com.kristian.flightsearch.db.AirportStore;
+import com.kristian.flightsearch.db.ApiUsageStore;
 import com.kristian.flightsearch.db.DatabaseManager;
 import com.kristian.flightsearch.db.FlightStore;
 import com.kristian.flightsearch.db.RouteStore;
@@ -46,14 +48,20 @@ public class Server {
             System.getenv("ROUTESTACK_API_KEY"),
             System.getenv("ROUTESTACK_API_SECRET"));
 
+    // Matches the RouteStack plan. Raise the variable if the plan changes.
+    private static final int ROUTESTACK_MONTHLY_TOKENS =
+            Integer.parseInt(System.getenv().getOrDefault("ROUTESTACK_MONTHLY_TOKENS", "1000"));
+    private static ApiUsageStore routeStackUsage;
+
     // RateLimiter(maxRequests, windowMillis): multicity search is expensive (full graph traversal),
-    // so 1 req/2 s per IP in DB mode. In RouteStack mode it issues up to 90 external API calls and
-    // can take 25-30s, so the limit tightens to 1 req/60s to prevent token exhaustion.
+    // so 1 req/2 s per IP in DB mode. A live search issues up to 180 external API calls and can
+    // take 25-30s, so the limit tightens to 1 req/60s to prevent token exhaustion.
     // Airport search is lightweight but called on every keystroke, so 1 req/1 s;
     // route-builder endpoints are cheap DB queries fired interactively on each hop, so 10 req/10 s;
     // everything else shares a conservative 3 req/60 s.
-    private static final RateLimiter MULTICITY_LIMITER =
-            FeatureFlagConfig.get().routeStackEnabled ? new RateLimiter(1, 60_000) : new RateLimiter(1, 2_000);
+    private static final RateLimiter MULTICITY_LIMITER = new RateLimiter(1, 2_000);
+    private static final RateLimiter LIVE_MULTICITY_LIMITER = new RateLimiter(1, 60_000);
+    private static final RateLimiter LIVE_USAGE_LIMITER = new RateLimiter(10, 60_000);
     private static final RateLimiter AIRPORT_SEARCH_LIMITER = new RateLimiter(1, 1_000);
     private static final RateLimiter ROUTE_LIMITER = new RateLimiter(10, 10_000);
     private static final RateLimiter DEFAULT_LIMITER = new RateLimiter(3, 60_000);
@@ -92,7 +100,9 @@ public class Server {
 
             RateLimiter limiter;
             if (ctx.path().equals("/api/flights/multicity")) {
-                limiter = MULTICITY_LIMITER;
+                limiter = isLiveRequest(ctx) ? LIVE_MULTICITY_LIMITER : MULTICITY_LIMITER;
+            } else if (ctx.path().equals("/api/live/usage")) {
+                limiter = LIVE_USAGE_LIMITER;
             } else if (ctx.path().equals("/api/airports/search")) {
                 limiter = AIRPORT_SEARCH_LIMITER;
             } else if (ctx.path().startsWith("/api/routes/")) {
@@ -145,8 +155,8 @@ public class Server {
         // Returns cheapest route home — direct if possible, Dijkstra multi-leg otherwise.
         app.get("/api/routes/home", Server::getFlightHome);
 
-        // Returns active feature flags so the frontend can adapt without its own env vars.
-        app.get("/api/config", Server::getFeatureConfig);
+        // How many live multi-city searches are left this month. Needs the passphrase header.
+        app.get("/api/live/usage", Server::getLiveUsage);
 
         // Step 5: Start the server
         app.start(port);
@@ -171,6 +181,7 @@ public class Server {
         DatabaseManager.initialize();
 
         airportStore = new AirportStore(DatabaseManager.getDataSource());
+        routeStackUsage = new ApiUsageStore(DatabaseManager.getDataSource(), "routestack", ROUTESTACK_MONTHLY_TOKENS);
 
         if (!DatabaseManager.areNewTablesPopulated()) {
             System.out
@@ -192,12 +203,33 @@ public class Server {
         // System.out.println("Loaded " + airports.length + " airports and " + flightList.size() + " flights");
     }
 
-    private static void getFeatureConfig(Context ctx) {
-        FeatureFlagConfig flags = FeatureFlagConfig.get();
-        ctx.json(Map.of(
-            "serpApiEnabled", flags.serpApiEnabled,
-            "routeStackEnabled", flags.routeStackEnabled
-        ));
+    private static boolean isLiveRequest(Context ctx) {
+        return ctx.header(LiveAccess.HEADER) != null;
+    }
+
+    /** Answers the request with an error and returns false unless it may spend RouteStack tokens. */
+    private static boolean checkLiveAccess(Context ctx) {
+        if (!LiveAccess.isAllowed(ctx.header(LiveAccess.HEADER))) {
+            ctx.status(401).json(Map.of("error", "Wrong passphrase for live fares"));
+            return false;
+        }
+        if (System.getenv("ROUTESTACK_API_KEY") == null || System.getenv("ROUTESTACK_API_SECRET") == null) {
+            ctx.status(503).json(Map.of("error", "Live fares aren't set up on the server"));
+            return false;
+        }
+        return true;
+    }
+
+    private static void getLiveUsage(Context ctx) {
+        if (!checkLiveAccess(ctx)) return;
+        try {
+            ctx.json(Map.of(
+                "left", routeStackUsage.remaining(LocalDate.now(ZoneOffset.UTC)),
+                "limit", routeStackUsage.getMonthlyLimit()
+            ));
+        } catch (SQLException e) {
+            ctx.status(500).json(Map.of("error", "Could not read the live search count"));
+        }
     }
 
     private static void searchRoutes(Context ctx) {
@@ -298,25 +330,30 @@ public class Server {
         // We do this manually to control exactly what fields are included
         List<Map<String, Object>> result = new ArrayList<>();
         for (Airport airport : airports) {
-            Map<String, Object> airportData = new HashMap<>();
-            airportData.put("code", airport.getCode());
-            airportData.put("name", airport.getName());
-            airportData.put("latitude", airport.getLat());
-            airportData.put("longitude", airport.getLon());
-            airportData.put("elevation", airport.getElevation());
-            airportData.put("runwayLengthFt", airport.getRunwayLengthFt());
-            airportData.put("city", airport.getCity());
-            airportData.put("country", airport.getCountry());
-            result.add(airportData);
+            result.add(toAirportData(airport));
         }
 
         // ctx.json() converts the List to JSON and sends it as the response
         ctx.json(result);
     }
 
+    private static Map<String, Object> toAirportData(Airport airport) {
+        Map<String, Object> airportData = new HashMap<>();
+        airportData.put("code", airport.getCode());
+        airportData.put("name", airport.getName());
+        airportData.put("latitude", airport.getLat());
+        airportData.put("longitude", airport.getLon());
+        airportData.put("elevation", airport.getElevation());
+        airportData.put("runwayLengthFt", airport.getRunwayLengthFt());
+        airportData.put("city", airport.getCity());
+        airportData.put("country", airport.getCountry());
+        airportData.put("placeName", airportStore.getPlaceName(airport));
+        return airportData;
+    }
+
     /**
      * GET /api/airports/search?city=XXX
-     * Returns airports whose city matches the query (case-insensitive, partial
+     * Returns airports whose city, code or name matches the query (case-insensitive, partial
      * match).
      * Returns an empty array if no airports match.
      */
@@ -332,16 +369,7 @@ public class Server {
 
         List<Map<String, Object>> result = new ArrayList<>();
         for (Airport airport : airports) {
-            Map<String, Object> airportData = new HashMap<>();
-            airportData.put("code", airport.getCode());
-            airportData.put("name", airport.getName());
-            airportData.put("latitude", airport.getLat());
-            airportData.put("longitude", airport.getLon());
-            airportData.put("elevation", airport.getElevation());
-            airportData.put("runwayLengthFt", airport.getRunwayLengthFt());
-            airportData.put("city", airport.getCity());
-            airportData.put("country", airport.getCountry());
-            result.add(airportData);
+            result.add(toAirportData(airport));
         }
 
         ctx.json(result);
@@ -606,11 +634,18 @@ public class Server {
             optimizeBy = "price";
         }
 
+        boolean isLive = isLiveRequest(ctx);
         HashMap<String, ArrayList<Flight>> activeIndex;
-        if (FeatureFlagConfig.get().routeStackEnabled) {
+        if (isLive) {
+            if (!checkLiveAccess(ctx)) return;
+            var legs = RouteStackFlightIndexBuilder.legsToPrice(from, destinations, departureDate, daysAtAirport);
             try {
-                activeIndex = RouteStackFlightIndexBuilder.build(
-                        from, destinations, departureDate, daysAtAirport, airportStore, routeStackClient);
+                if (!routeStackUsage.reserve(legs.size(), LocalDate.now(ZoneOffset.UTC))) {
+                    ctx.status(402).json(Map.of("error", "This search needs " + legs.size()
+                            + " live searches, more than are left this month. Try fewer cities, or turn live fares off."));
+                    return;
+                }
+                activeIndex = RouteStackFlightIndexBuilder.build(legs, airportStore, routeStackClient);
             } catch (Exception e) {
                 ctx.status(502).json(Map.of("error", "Flight data unavailable — " + e.getMessage()));
                 return;
@@ -620,12 +655,14 @@ public class Server {
         }
 
         MultiCitySearch multiCitySearch = new MultiCitySearch(airportStore, activeIndex);
-        ArrayList<Route> validRoutes = multiCitySearch.search(from, destinations, optimizeBy);
+        ArrayList<Route> validRoutes = isLive
+                ? multiCitySearch.searchOnDates(from, destinations, optimizeBy, departureDate, daysAtAirport)
+                : multiCitySearch.search(from, destinations, optimizeBy);
 
         // Connection search via Dijkstra is only available in DB mode — it validates
         // time gaps between flights, which requires real schedule data not present in
         // RouteStack responses.
-        if (validRoutes.isEmpty() && !FeatureFlagConfig.get().routeStackEnabled) {
+        if (validRoutes.isEmpty() && !isLive) {
             validRoutes = multiCitySearch.searchByDateWithConnections(
                     from, destinations, optimizeBy, flightNetwork);
         }

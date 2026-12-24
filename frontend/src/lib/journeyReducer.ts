@@ -129,21 +129,25 @@ export function deriveJourney(
   const visitedSet = new Set(state.journey.map((h) => h.code));
   const runningTotal = state.journey.reduce((sum, h) => sum + h.price, 0);
   const cumulativeDistanceKm = state.journey.reduce((sum, h) => sum + (h.distanceKm ?? 0), 0);
-  const totalNights = state.journey.reduce((sum, h) => sum + h.nights, 0);
-  // each flight leg takes one day of travel
-  const daysAway = totalNights + hopCount;
+  const daysAway = state.journey.reduce((sum, h) => sum + h.nights + (h.leg?.dayShift ?? 0), 0);
   const backHomeDate = new Date(departureDate);
-  backHomeDate.setDate(backHomeDate.getDate() + daysAway);
+  backHomeDate.setUTCDate(backHomeDate.getUTCDate() + daysAway);
   const atCap = hopCount >= MAX_HOPS;
 
   return { hopCount, visitedSet, runningTotal, cumulativeDistanceKm, daysAway, backHomeDate, atCap };
 }
 
-/** Computes the arrival time and day shift for a flight leg. */
+/** The calendar day as YYYY-MM-DD. */
+export function toIsoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** Computes the arrival time and day shift for a flight leg. Both are blank when the departure is unknown. */
 export function computeLegTimes(
   departureTime: string,
   durationMinutes: number
 ): { arriveTime: string; dayShift: number } {
+  if (!departureTime) return { arriveTime: "", dayShift: 0 };
   const [h, m] = departureTime.split(":").map(Number);
   const totalMins = h * 60 + m + durationMinutes;
   const arrH = Math.floor(totalMins / 60) % 24;

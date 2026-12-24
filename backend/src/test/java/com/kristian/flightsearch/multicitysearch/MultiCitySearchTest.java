@@ -62,6 +62,41 @@ class MultiCitySearchTest {
         assertFalse(routes.isEmpty());
     }
 
+    private static Flight pricedFlight(Airport from, Airport to, int price) {
+        Flight flight = new Flight(from, to, 500.0, LocalTime.of(9, 0), "XX" + price);
+        flight.setPrice(price);
+        return flight;
+    }
+
+    @Test
+    @DisplayName("searchOnDates prices each order from its own dates")
+    void searchOnDatesUsesFaresForThatDate() {
+        LocalDate start = LocalDate.of(2027, 6, 1);
+        HashMap<String, ArrayList<Flight>> dated = new HashMap<>();
+        dated.put(MultiCitySearch.datedKey("JFK", "LHR", start), new ArrayList<>(List.of(pricedFlight(jfk, lhr, 100))));
+        dated.put(MultiCitySearch.datedKey("LHR", "JFK", start.plusDays(4)), new ArrayList<>(List.of(pricedFlight(lhr, jfk, 100))));
+        dated.put(MultiCitySearch.datedKey("LHR", "JFK", start.plusDays(9)), new ArrayList<>(List.of(pricedFlight(lhr, jfk, 1))));
+
+        ArrayList<Route> routes = new MultiCitySearch(null, dated)
+                .searchOnDates("JFK", new String[]{"LHR"}, "price", start, Map.of("LHR", 3));
+
+        assertEquals(200, routes.get(0).getCheapestTotalPrice());
+    }
+
+    @Test
+    @DisplayName("searchOnDates leaves out orders with no fare on the day")
+    void searchOnDatesNeedsFareOnTheDay() {
+        LocalDate start = LocalDate.of(2027, 6, 1);
+        HashMap<String, ArrayList<Flight>> dated = new HashMap<>();
+        dated.put(MultiCitySearch.datedKey("JFK", "LHR", start), new ArrayList<>(List.of(pricedFlight(jfk, lhr, 100))));
+        dated.put(MultiCitySearch.datedKey("LHR", "JFK", start.plusDays(9)), new ArrayList<>(List.of(pricedFlight(lhr, jfk, 1))));
+
+        ArrayList<Route> routes = new MultiCitySearch(null, dated)
+                .searchOnDates("JFK", new String[]{"LHR"}, "price", start, Map.of("LHR", 3));
+
+        assertTrue(routes.isEmpty());
+    }
+
     @Test
     @DisplayName("search returns empty list when no flights exist for a leg")
     void searchReturnsEmptyWhenLegMissing() {

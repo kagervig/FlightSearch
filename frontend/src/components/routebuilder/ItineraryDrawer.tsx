@@ -103,7 +103,7 @@ export function ItineraryDrawer({ journey, onUndo, disableUndo }: ItineraryDrawe
                           <p className="text-[10px] text-muted mt-0.5 leading-snug">
                             {airlineName(hop.leg.airline)} {hop.leg.flightNumber}
                             {" · "}
-                            {hop.leg.departureTime.slice(0, 5)} → {hop.leg.arriveTime}
+                            {hop.leg.departureTime ? `${hop.leg.departureTime.slice(0, 5)} → ${hop.leg.arriveTime}` : "Times not given"}
                             {hop.leg.dayShift > 0 && (
                               <span style={{ color: "var(--primary)" }}> +1d</span>
                             )}

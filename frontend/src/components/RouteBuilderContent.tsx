@@ -15,9 +15,10 @@
 import { useReducer, useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plane, AlertCircle, RotateCcw } from "lucide-react";
-import { useFeatureFlags } from "@/hooks/useFeatureFlags";
+import { useLivePassphrase } from "@/hooks/useLivePassphrase";
 import { useSearchCache, buildRouteCacheKey } from "@/hooks/useSearchCache";
-import { journeyReducer, initialState, deriveJourney, computeLegTimes } from "@/lib/journeyReducer";
+import { journeyReducer, initialState, deriveJourney, computeLegTimes, toIsoDate } from "@/lib/journeyReducer";
+import { liveHeaders } from "@/lib/liveData";
 import type { FlightLeg } from "@/lib/journeyReducer";
 import type { ApiAirport, RouteSearchResult, FlyHomeOption, FlyHomeResult } from "@/lib/apiTypes";
 import { AirportAutocomplete } from "@/components/AirportAutocomplete";
@@ -42,7 +43,7 @@ function fmtPrice(p: number): string {
 }
 
 function fmtDate(d: Date): string {
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 // --- Main component ---
@@ -93,7 +94,11 @@ export function RouteBuilderContent() {
   const { hopCount, visitedSet, runningTotal, cumulativeDistanceKm, daysAway, backHomeDate, atCap } = derived;
   const currentCode = journey.at(-1)!.code;
 
-  const { serpApiEnabled } = useFeatureFlags();
+  const passphrase = useLivePassphrase();
+  const isLive = passphrase !== null;
+  // The next flight leaves once the nights in every city so far are over
+  const flightDate = departureDate && toIsoDate(backHomeDate);
+  const canSearch = !isLive || flightDate !== "";
   const { getCached: getCachedOnward, setCached: setCachedOnward } = useSearchCache<RouteSearchResult[]>("serpapi");
   const { getCached: getCachedHome, setCached: setCachedHome } = useSearchCache<FlyHomeResult>("serpapi");
 
@@ -112,18 +117,19 @@ export function RouteBuilderContent() {
   const excludeParam = [...visitedSet].join(",");
 
   const onwardQuery = useQuery<RouteSearchResult[]>({
-    queryKey: ["onward-flights", currentCode, excludeParam, serpApiEnabled],
+    queryKey: ["onward-flights", currentCode, excludeParam, isLive && flightDate],
     queryFn: async () => {
-      if (serpApiEnabled) {
-        const key = buildRouteCacheKey(currentCode, departureDate, [...visitedSet]);
-        const cached = getCachedOnward(key, departureDate);
+      if (isLive) {
+        const key = buildRouteCacheKey(currentCode, flightDate, [...visitedSet]);
+        const cached = getCachedOnward(key, flightDate);
         if (cached) return cached;
         const res = await fetch(
-          `/api/live-routes/search?origin=${currentCode}&date=${departureDate}&exclude=${excludeParam}`
+          `/api/live-routes/search?origin=${currentCode}&date=${flightDate}&exclude=${excludeParam}`,
+          { headers: liveHeaders(passphrase) }
         );
         if (!res.ok) throw new Error("Failed to load flights");
         const data: RouteSearchResult[] = await res.json();
-        setCachedOnward(key, departureDate, data);
+        setCachedOnward(key, flightDate, data);
         return data;
       }
       const res = await fetch(
@@ -132,23 +138,26 @@ export function RouteBuilderContent() {
       if (!res.ok) throw new Error("Failed to load flights");
       return res.json();
     },
-    enabled: !!homeCode && !closed && !atCap && !isPendingStay,
+    enabled: canSearch && !!homeCode && !closed && !atCap && !isPendingStay,
     staleTime: 60_000,
+    // A failed live search may still have been charged for
+    retry: isLive ? false : 1,
   });
 
   const flyHomeQuery = useQuery<FlyHomeResult>({
-    queryKey: ["fly-home", currentCode, homeCode, serpApiEnabled],
+    queryKey: ["fly-home", currentCode, homeCode, isLive && flightDate],
     queryFn: async () => {
-      if (serpApiEnabled) {
-        const key = `${currentCode}|${homeCode}|${departureDate}`;
-        const cached = getCachedHome(key, departureDate);
+      if (isLive) {
+        const key = `${currentCode}|${homeCode}|${flightDate}`;
+        const cached = getCachedHome(key, flightDate);
         if (cached) return cached;
         const res = await fetch(
-          `/api/live-routes/home?from=${currentCode}&home=${homeCode}&date=${departureDate}`
+          `/api/live-routes/home?from=${currentCode}&home=${homeCode}&date=${flightDate}`,
+          { headers: liveHeaders(passphrase) }
         );
         if (!res.ok) throw new Error("Failed to find route home");
         const data: FlyHomeResult = await res.json();
-        setCachedHome(key, departureDate, data);
+        setCachedHome(key, flightDate, data);
         return data;
       }
       const res = await fetch(
@@ -157,8 +166,10 @@ export function RouteBuilderContent() {
       if (!res.ok) throw new Error("Failed to find route home");
       return res.json();
     },
-    enabled: !!homeCode && hopCount > 0 && !closed && currentCode !== homeCode,
+    enabled: canSearch && !!homeCode && hopCount > 0 && !closed && !isPendingStay && currentCode !== homeCode,
     staleTime: 60_000,
+    // A failed live search may still have been charged for
+    retry: isLive ? false : 1,
   });
 
   // Map coordinate lookup: backend uses "latitude"/"longitude", RouteMap expects "lat"/"lng"
@@ -174,7 +185,7 @@ export function RouteBuilderContent() {
 
   const cityByCode = useMemo(() => {
     if (!airportsQuery.data) return new Map<string, string>();
-    return new Map(airportsQuery.data.map((a) => [a.code, a.city]));
+    return new Map(airportsQuery.data.map((a) => [a.code, a.placeName]));
   }, [airportsQuery.data]);
 
   const nameByCode = useMemo(() => {
@@ -215,7 +226,7 @@ export function RouteBuilderContent() {
   }
 
   function handlePickFlight(flight: RouteSearchResult) {
-    const { arriveTime, dayShift } = computeLegTimes(flight.departureTime, flight.durationMinutes);
+    const { arriveTime, dayShift } = flight.arrival ?? computeLegTimes(flight.departureTime, flight.durationMinutes);
     const leg: FlightLeg = {
       flightNumber: flight.flightNumber,
       airline: flight.airline,
@@ -249,7 +260,7 @@ export function RouteBuilderContent() {
   function handleSelectReturnOption(option: FlyHomeOption) {
     // Add any connection airports as 0-night hops so the full route draws on the map
     for (const r of option.legs.slice(0, -1)) {
-      const { arriveTime, dayShift } = computeLegTimes(r.departureTime, r.durationMinutes);
+      const { arriveTime, dayShift } = r.arrival ?? computeLegTimes(r.departureTime, r.durationMinutes);
       dispatch({
         type: "APPEND_HOP",
         code: r.destination,
@@ -261,7 +272,7 @@ export function RouteBuilderContent() {
     }
     const lastR = option.legs.at(-1);
     if (lastR) {
-      const { arriveTime, dayShift } = computeLegTimes(lastR.departureTime, lastR.durationMinutes);
+      const { arriveTime, dayShift } = lastR.arrival ?? computeLegTimes(lastR.departureTime, lastR.durationMinutes);
       dispatch({
         type: "FLY_HOME",
         price: option.totalPrice,
@@ -473,7 +484,7 @@ export function RouteBuilderContent() {
                     ["Days away", daysAway > 0 ? `${daysAway} days` : "—"],
                     [
                       "Back home",
-                      daysAway > 0 ? `${fmtDate(backHomeDate)}${closed ? " (booked)" : ""}` : "—",
+                      daysAway > 0 ? fmtDate(backHomeDate) : "—",
                     ],
                   ].map(([label, value]) => (
                     <div key={label}>
@@ -562,7 +573,7 @@ export function RouteBuilderContent() {
                     ) : (
                       (onwardQuery.data ?? []).map((flight, idx) => (
                         <OnwardFlightCard
-                          key={flight.flightNumber}
+                          key={flight.destination}
                           flight={flight}
                           rank={idx + 1}
                           airportName={nameByCode.get(flight.destination)}

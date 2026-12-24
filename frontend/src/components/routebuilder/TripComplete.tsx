@@ -88,7 +88,7 @@ export function TripComplete({
                   <p className="text-[11px] ml-5" style={{ color: "var(--muted-foreground, var(--muted))" }}>
                     {airlineName(hop.leg.airline)} {hop.leg.flightNumber}
                     {" · "}
-                    {hop.leg.departureTime.slice(0, 5)} → {hop.leg.arriveTime}
+                    {hop.leg.departureTime ? `${hop.leg.departureTime.slice(0, 5)} → ${hop.leg.arriveTime}` : "Times not given"}
                     {hop.leg.dayShift > 0 && (
                       <span style={{ color: "var(--primary)" }}> +1d</span>
                     )}

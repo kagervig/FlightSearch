@@ -3,7 +3,7 @@
 /**
  * Airport search input with debounced autocomplete.
  * Queries the backend airport search endpoint and presents a dropdown of suggestions.
- * Allows direct IATA code entry as well as city-name search.
+ * Allows direct IATA code entry as well as searching by city or airport name.
  */
 
 import { useState, useEffect, useRef, ReactNode } from "react";
@@ -19,12 +19,15 @@ interface AirportSuggestion {
   code: string;
   name: string;
   city: string;
+  /** The city, or the airport's own name where the city has several. */
+  placeName: string;
   country: string;
 }
 
 interface AirportAutocompleteProps {
   value: string;
-  onChange: (code: string, city: string) => void;
+  /** The place is empty while the traveller is still typing. */
+  onChange: (code: string, place: string) => void;
   placeholder?: string;
   icon?: ReactNode;
 }
@@ -85,10 +88,10 @@ export function AirportAutocomplete({
   }
 
   function handleSelect(suggestion: AirportSuggestion) {
-    const display = `${suggestion.city} (${suggestion.code})`;
+    const display = `${suggestion.placeName} (${suggestion.code})`;
     setInputText(display);
     setIsOpen(false);
-    onChange(suggestion.code, suggestion.city);
+    onChange(suggestion.code, suggestion.placeName);
   }
 
   return (
@@ -125,7 +128,7 @@ export function AirportAutocomplete({
                 className="w-full px-4 py-2.5 text-left text-sm hover:bg-primary/10 transition-colors"
               >
                 <span className="font-medium text-primary">{s.code}</span>
-                <span className="text-foreground ml-2">{s.city}</span>
+                <span className="text-foreground ml-2">{s.placeName}</span>
                 <span className="text-muted ml-1">· {s.country}</span>
               </button>
             </li>

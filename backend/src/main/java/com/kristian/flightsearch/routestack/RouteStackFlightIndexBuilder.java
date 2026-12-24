@@ -15,9 +15,8 @@ import java.util.Map;
 /**
  * Builds a flight index from live RouteStack data for a specific multi-city search.
  *
- * The returned map has the same structure as the DB-backed flightIndex used throughout
- * the rest of the backend ("ORIGINDEST" → list of flights), so MultiCitySearch can
- * consume it without modification.
+ * The returned map is keyed by MultiCitySearch.datedKey, because a live fare only holds
+ * for the day it was quoted for.
  *
  * To minimise API token usage, all permutations of the given destinations are enumerated
  * up front and their per-leg departure dates computed. Only unique (origin, destination,
@@ -28,24 +27,16 @@ public class RouteStackFlightIndexBuilder {
     private RouteStackFlightIndexBuilder() {}
 
     /**
-     * Queries RouteStack for every unique leg required to price all permutations of the
-     * given destinations and returns a flight index ready for MultiCitySearch.
+     * Lists every leg that has to be priced to compare all orders of the destinations.
+     * Each one is a single RouteStack search, so the size of the list is what a search costs.
      *
      * @param home           Home airport code
      * @param destinations   Destination airport codes to visit
      * @param startDate      Departure date of the first leg
      * @param daysAtAirport  Map from airport code to number of full days spent there
-     * @param airportStore   Used to resolve Airport objects by code
-     * @param client         Authenticated RouteStack client
-     * @return Flight index keyed by concatenated airport codes (e.g. "JFKLAX")
      */
-    public static HashMap<String, ArrayList<Flight>> build(
-            String home,
-            String[] destinations,
-            LocalDate startDate,
-            Map<String, Integer> daysAtAirport,
-            AirportStore airportStore,
-            RouteStackClient client) throws Exception {
+    public static List<LegTriplet> legsToPrice(
+            String home, String[] destinations, LocalDate startDate, Map<String, Integer> daysAtAirport) {
 
         // Generate all permutations: [home, ...perm, home]
         ArrayList<String[]> permutations = MultiCitySearch.flightCombinations(destinations, home);
@@ -63,26 +54,26 @@ public class RouteStackFlightIndexBuilder {
             }
         }
 
-        // Query RouteStack once per unique triplet
+        return new ArrayList<>(uniqueTriplets.values());
+    }
+
+    /**
+     * Prices each leg with RouteStack.
+     *
+     * @param legs          Legs from legsToPrice
+     * @param airportStore  Used to resolve Airport objects by code
+     * @param client        Authenticated RouteStack client
+     * @return Flight index for MultiCitySearch.searchOnDates
+     */
+    public static HashMap<String, ArrayList<Flight>> build(
+            List<LegTriplet> legs, AirportStore airportStore, RouteStackClient client) throws Exception {
+
         client.createSession();
 
-        Map<String, List<RouteStackFare>> faresByTriplet = new HashMap<>();
-        for (Map.Entry<String, LegTriplet> entry : uniqueTriplets.entrySet()) {
-            LegTriplet leg = entry.getValue();
-            List<RouteStackFare> fares = client.searchFlight(leg.origin, leg.destination, leg.date);
-            faresByTriplet.put(entry.getKey(), fares);
-        }
-
-        // Build the flight index. For each unique (origin, dest, date) triplet we got
-        // fares for, add a Flight per fare under the "ORIGINDEST" key.
-        // Multiple triplets for the same (origin, dest) pair at different dates all
-        // contribute to the same index key — the multi-city search filters by date at
-        // response time, not here.
         HashMap<String, ArrayList<Flight>> flightIndex = new HashMap<>();
 
-        for (Map.Entry<String, LegTriplet> entry : uniqueTriplets.entrySet()) {
-            LegTriplet leg = entry.getValue();
-            List<RouteStackFare> fares = faresByTriplet.getOrDefault(entry.getKey(), List.of());
+        for (LegTriplet leg : legs) {
+            List<RouteStackFare> fares = client.searchFlight(leg.origin, leg.destination, leg.date);
             if (fares.isEmpty()) continue;
 
             Airport originAirport = airportStore.getAirportByCode(leg.origin);
@@ -92,8 +83,8 @@ public class RouteStackFlightIndexBuilder {
             // that uses this leg will simply be filtered out as having no valid flights.
             if (originAirport == null || destAirport == null) continue;
 
-            String indexKey = leg.origin + leg.destination;
-            ArrayList<Flight> flights = flightIndex.computeIfAbsent(indexKey, k -> new ArrayList<>());
+            ArrayList<Flight> flights = new ArrayList<>();
+            flightIndex.put(MultiCitySearch.datedKey(leg.origin, leg.destination, leg.date), flights);
 
             for (RouteStackFare fare : fares) {
                 Flight flight = new Flight(
@@ -112,5 +103,5 @@ public class RouteStackFlightIndexBuilder {
         return flightIndex;
     }
 
-    private record LegTriplet(String origin, String destination, LocalDate date) {}
+    public record LegTriplet(String origin, String destination, LocalDate date) {}
 }

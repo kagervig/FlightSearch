@@ -4,6 +4,8 @@ export interface ApiAirport {
   code: string;
   name: string;
   city: string;
+  /** The city, or the airport's own name where the city has several. */
+  placeName: string;
   country: string;
   latitude: number;
   longitude: number;
@@ -16,9 +18,12 @@ export interface RouteSearchResult {
   destinationCity: string;
   price: number;
   airline: string;
+  /** Empty when the source gives no times. */
   departureTime: string;
   distanceKm: number;
   durationMinutes: number;
+  /** Local arrival, when the source gives it. Otherwise it is worked out from the duration. */
+  arrival?: { arriveTime: string; dayShift: number };
   bookingUrl?: string;
   stops?: number;
 }

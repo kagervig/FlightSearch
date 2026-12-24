@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 
 // Bump to invalidate all cached entries when the response schema changes.
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 
 export type CacheProvider = "routestack" | "serpapi";
 

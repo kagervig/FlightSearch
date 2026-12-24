@@ -75,6 +75,30 @@ class AirportStoreTest {
     }
 
     @Test
+    @DisplayName("searchByCity() finds an airport by its own name")
+    void testSearchByCityAirportName() {
+        assertEquals("MXP", airportStore.searchByCity("malpensa")[0].getCode());
+    }
+
+    @Test
+    @DisplayName("getPlaceName() names the airport where a city has several")
+    void testPlaceNameSharedCity() {
+        assertEquals("Milan Malpensa", airportStore.getPlaceName(airportStore.getAirportByCode("MXP")));
+    }
+
+    @Test
+    @DisplayName("getPlaceName() names just the city where it has one airport")
+    void testPlaceNameSingleAirport() {
+        assertEquals("Budapest", airportStore.getPlaceName(airportStore.getAirportByCode("BUD")));
+    }
+
+    @Test
+    @DisplayName("withCity() leaves a name that already mentions the city")
+    void testWithCityAlreadyNamed() {
+        assertEquals("London Gatwick", AirportStore.withCity("London Gatwick Airport", "London"));
+    }
+
+    @Test
     @DisplayName("searchByCity() does not return cities that only contain the query string")
     void testSearchByCityStartsWithOnly() {
         // 'MUC' should not return Temuco (city starts with 'Tem', not 'MUC')

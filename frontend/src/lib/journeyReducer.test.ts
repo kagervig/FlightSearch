@@ -4,6 +4,7 @@ import {
   deriveJourney,
   initialState,
   computeLegTimes,
+  toIsoDate,
   type JourneyState,
   type FlightLeg,
 } from "./journeyReducer";
@@ -252,23 +253,34 @@ describe("deriveJourney", () => {
     expect(visitedSet.has("CDG")).toBe(true);
   });
 
-  it("daysAway equals sum of nights plus number of legs", () => {
-    // home(0n) → CDG(2n) → IST(3n): 2 legs, 5 nights → 7 days
+  it("daysAway equals the nights when every flight lands the same day", () => {
     let s = makeState();
     s = journeyReducer(s, { type: "APPEND_HOP", code: "CDG", price: 120 });
     s = journeyReducer(s, { type: "SET_NIGHTS", index: 1, nights: 2 });
     s = journeyReducer(s, { type: "APPEND_HOP", code: "IST", price: 90 });
     s = journeyReducer(s, { type: "SET_NIGHTS", index: 2, nights: 3 });
-    expect(deriveJourney(s, departure).daysAway).toBe(7);
+    expect(deriveJourney(s, departure).daysAway).toBe(5);
   });
 
   it("backHomeDate is departure plus daysAway", () => {
     let s = makeState();
     s = journeyReducer(s, { type: "APPEND_HOP", code: "CDG", price: 120 });
     s = journeyReducer(s, { type: "SET_NIGHTS", index: 1, nights: 6 });
-    // 1 leg + 6 nights = 7 days → 2026-10-08
     const { backHomeDate } = deriveJourney(s, departure);
-    expect(backHomeDate.toISOString().slice(0, 10)).toBe("2026-10-08");
+    expect(backHomeDate.toISOString().slice(0, 10)).toBe("2026-10-07");
+  });
+
+  it("daysAway adds a day for a flight that lands the next day", () => {
+    const leg: FlightLeg = {
+      flightNumber: "BA 178", airline: "BA", departureTime: "21:30", durationMinutes: 420, cityName: "London", arriveTime: "09:30", dayShift: 1,
+    };
+    const s = journeyReducer(makeState(), { type: "APPEND_HOP", code: "CDG", price: 120, nights: 2, leg });
+    expect(deriveJourney(s, departure).daysAway).toBe(3);
+  });
+
+  it("backHomeDate keeps to the calendar when the clocks change", () => {
+    const s = journeyReducer(makeState(), { type: "APPEND_HOP", code: "CDG", price: 120, nights: 30 });
+    expect(toIsoDate(deriveJourney(s, new Date("2027-03-10")).backHomeDate)).toBe("2027-04-09");
   });
 
   it("atCap is true when 10 hops are added", () => {
@@ -357,5 +369,9 @@ describe("computeLegTimes", () => {
     const { arriveTime, dayShift } = computeLegTimes("08:00", 90); // 08:00 + 1h30m = 09:30
     expect(arriveTime).toBe("09:30");
     expect(dayShift).toBe(0);
+  });
+
+  it("gives no arrival when the departure time is unknown", () => {
+    expect(computeLegTimes("", 90)).toEqual({ arriveTime: "", dayShift: 0 });
   });
 });

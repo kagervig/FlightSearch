@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 
 import com.kristian.flightsearch.db.AirportStore;
 import com.kristian.flightsearch.db.DatabaseManager;
@@ -154,17 +155,33 @@ public class MultiCitySearch {
      * @param optimizeBy "price" or "duration"
      */
     public ArrayList<Route> search(String homeAirport, String[] destinations, String optimizeBy) {
-        ArrayList<String[]> validPerms = filterValidPermutations(destinations, homeAirport);
-        if (validPerms.isEmpty()) return new ArrayList<>();
+        return directRoutes(homeAirport, destinations, optimizeBy, (perm, leg) -> perm[leg] + perm[leg + 1]);
+    }
 
+    /**
+     * Same search for an index keyed by datedKey, where the fare for a leg depends on the day it is flown.
+     */
+    public ArrayList<Route> searchOnDates(String homeAirport, String[] destinations, String optimizeBy,
+            LocalDate departureDate, Map<String, Integer> daysAtAirport) {
+        return directRoutes(homeAirport, destinations, optimizeBy, (perm, leg) ->
+                datedKey(perm[leg], perm[leg + 1], computeLegDates(perm, departureDate, daysAtAirport)[leg]));
+    }
+
+    public static String datedKey(String origin, String destination, LocalDate date) {
+        return origin + destination + date;
+    }
+
+    private ArrayList<Route> directRoutes(String homeAirport, String[] destinations, String optimizeBy,
+            BiFunction<String[], Integer, String> indexKey) {
         ArrayList<Route> validRoutes = new ArrayList<>();
-        for (String[] perm : validPerms) {
+        for (String[] perm : flightCombinations(destinations, homeAirport)) {
             ArrayList<ArrayList<Flight>> routeFlights = new ArrayList<>();
-            for (int i = 0; i < perm.length - 1; i++) {
-                ArrayList<Flight> legFlights = flightIndex.get(perm[i] + perm[i + 1]);
-                routeFlights.add(legFlights != null ? legFlights : new ArrayList<>());
+            for (int leg = 0; leg < perm.length - 1; leg++) {
+                ArrayList<Flight> legFlights = flightIndex.get(indexKey.apply(perm, leg));
+                if (legFlights != null) routeFlights.add(legFlights);
             }
-            validRoutes.add(new Route(perm, routeFlights));
+            boolean hasEveryLeg = routeFlights.size() == perm.length - 1;
+            if (hasEveryLeg) validRoutes.add(new Route(perm, routeFlights));
         }
 
         if ("duration".equalsIgnoreCase(optimizeBy)) {
@@ -410,12 +427,6 @@ public class MultiCitySearch {
             }
         }
         return dates;
-    }
-
-    private ArrayList<String[]> filterValidPermutations(String[] destinations, String homeAirport) {
-        ArrayList<String[]> all = flightCombinations(destinations, homeAirport);
-        all.removeIf(perm -> !hasFlightsForAllLegs(perm, flightIndex));
-        return all;
     }
 
     public static Route findCheapestRoute(ArrayList<Route> validRoutes) {

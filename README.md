@@ -53,6 +53,17 @@ npm run dev
 
 The frontend runs on http://localhost:3000. When running locally it points to the local backend at http://localhost:8080 via `frontend/.env.development.local`. The production Railway URL is in `frontend/.env.local` and is used for production builds.
 
+### Live fares
+
+The app uses database fares by default. To switch a browser tab to live fares, click "CityHopper © 2026" in the home page footer and enter the passphrase. The panel shows how many paid searches are left. Every paid request is refused unless the passphrase is set on the server and matches.
+
+| Variable | Where | Use |
+|---|---|---|
+| `LIVE_DATA_PASSPHRASE` | Vercel and Railway, same value | Unlocks live fares. Use a long one, in plain letters, numbers and symbols |
+| `SERPAPI_KEY` | Vercel | Route builder fares |
+| `ROUTESTACK_API_KEY`, `ROUTESTACK_API_SECRET` | Railway | Multi-city fares |
+| `ROUTESTACK_MONTHLY_TOKENS` | Railway, optional | Monthly limit, 1000 if unset |
+
 ### Database
 
 query airports table locally

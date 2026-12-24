@@ -25,8 +25,10 @@ import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { ComparisonSection } from "@/components/ComparisonSection";
 import { FinalCTASection } from "@/components/FinalCTASection";
 import { PopularRoutes } from "@/components/PopularRoutes";
-import { useFeatureFlags } from "@/hooks/useFeatureFlags";
+import { useLivePassphrase } from "@/hooks/useLivePassphrase";
 import { useSearchCache, buildMultiCityKey } from "@/hooks/useSearchCache";
+import { getPassphrase, liveHeaders } from "@/lib/liveData";
+import { openLiveDataPanel } from "@/components/LiveDataPanel";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -70,16 +72,18 @@ function parseSearchUrl(params: { get: (key: string) => string | null }): Search
 interface SearchResult {
   from: string;
   routes: BackendRoute[];
+  isLive?: boolean;
 }
 
 /** Calls the backend multicity search endpoint and returns the raw route list. */
-async function fetchRoutes(values: SearchFormValues): Promise<SearchResult> {
+async function fetchRoutes(values: SearchFormValues, passphrase: string | null): Promise<SearchResult> {
   const from = values.homeAirport.code.toUpperCase();
   const destinations = values.destinations.map((d) => d.code.toUpperCase()).join(",");
   const days = values.destinations.map((d) => d.days).join(",");
 
   const res = await fetch(
-    `${API_URL}/api/flights/multicity?from=${from}&destinations=${destinations}&departureDate=${values.departureDate}&daysAtEachDestination=${days}&optimizeBy=${values.optimizeBy}`
+    `${API_URL}/api/flights/multicity?from=${from}&destinations=${destinations}&departureDate=${values.departureDate}&daysAtEachDestination=${days}&optimizeBy=${values.optimizeBy}`,
+    { headers: liveHeaders(passphrase) }
   );
 
   if (!res.ok) {
@@ -123,7 +127,7 @@ export function HomeContent() {
   const [formKey, setFormKey] = useState(0);
   const resultsRef = useRef<HTMLDivElement>(null);
 
-  const { routeStackEnabled } = useFeatureFlags();
+  const isLive = useLivePassphrase() !== null;
   const { getCached, setCached } = useSearchCache<SearchResult>("routestack");
 
   const { mutate, data, isPending, error, reset } = useMutation<
@@ -132,7 +136,9 @@ export function HomeContent() {
     SearchFormValues
   >({
     mutationFn: async (values) => {
-      if (routeStackEnabled) {
+      // Read when the search runs, since a search from the URL starts before the page has caught up
+      const passphrase = getPassphrase();
+      if (passphrase) {
         const key = buildMultiCityKey({
           from: values.homeAirport.code.toUpperCase(),
           destinations: values.destinations.map((d) => d.code.toUpperCase()),
@@ -142,11 +148,11 @@ export function HomeContent() {
         });
         const cached = getCached(key, values.departureDate);
         if (cached) return cached;
-        const result = await fetchRoutes(values);
+        const result = { ...(await fetchRoutes(values, passphrase)), isLive: true };
         setCached(key, values.departureDate, result);
         return result;
       }
-      return fetchRoutes(values);
+      return fetchRoutes(values, null);
     },
   });
 
@@ -391,6 +397,11 @@ export function HomeContent() {
                     </div>
                   ) : (
                     <>
+                      {isLive && !data.isLive && (
+                        <p className="text-sm text-foreground">
+                          These fares are from our database. Search again for live fares.
+                        </p>
+                      )}
                       <FlightFilterSort
                         resultCount={routes.length}
                         sortBy={sortBy}
@@ -420,7 +431,8 @@ export function HomeContent() {
         className="py-8 text-center text-sm"
         style={{ borderTop: "1px solid var(--border)", color: "var(--ch-muted)" }}
       >
-        CityHopper © 2026
+        {/* Unmarked on purpose: this is the owner's way into live fares */}
+        <button type="button" onClick={openLiveDataPanel}>CityHopper © 2026</button>
         <span className="mx-3">·</span>
         <a href="#problem" className="hover:text-foreground transition-colors">About</a>
         <span className="mx-3">·</span>

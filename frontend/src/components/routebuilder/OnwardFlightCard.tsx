@@ -31,7 +31,7 @@ export function OnwardFlightCard({
   onHoverLeave,
   onSelect,
 }: OnwardFlightCardProps) {
-  const { arriveTime, dayShift } = computeLegTimes(flight.departureTime, flight.durationMinutes);
+  const { arriveTime, dayShift } = flight.arrival ?? computeLegTimes(flight.departureTime, flight.durationMinutes);
   const depTime = flight.departureTime.slice(0, 5);
 
   return (
@@ -63,17 +63,18 @@ export function OnwardFlightCard({
 
         {/* Airline + flight number */}
         <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-          {airlineName(flight.airline)} · {flight.flightNumber}
+          {[airlineName(flight.airline), flight.flightNumber].filter(Boolean).join(" · ")}
         </p>
 
         {/* Departure → arrival */}
         <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-          {depTime} → {arriveTime}
+          {depTime ? `${depTime} → ${arriveTime}` : "Times not given"}
           {dayShift > 0 && (
             <span className="ml-0.5" style={{ color: "var(--primary)" }}>+1d</span>
           )}
           {" · "}
-          {formatDuration(flight.durationMinutes)} · {flight.distanceKm.toLocaleString()} km
+          {formatDuration(flight.durationMinutes)}
+          {flight.distanceKm > 0 && ` · ${flight.distanceKm.toLocaleString()} km`}
         </p>
       </div>
 
