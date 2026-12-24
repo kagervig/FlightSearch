@@ -3,7 +3,7 @@
 /** Asks what the traveller wants, then shows the trip so far beside the one decision to make next. */
 
 import { useEffect, useRef } from "react";
-import { placeOf } from "@/lib/citySearch";
+import { HomeAirport } from "@/components/design/shared/HomeAirport";
 import { formatFare } from "@/lib/sampleRouting";
 import { FirstStep } from "./FirstStep";
 import { NextStep } from "./NextStep";
@@ -56,14 +56,15 @@ export function RouteBuilder() {
   const count = plan.stops.length;
   return (
     <div className="flex min-h-[calc(100vh-3rem)] flex-col">
-      <header className="flex flex-wrap items-center gap-x-6 border-b-2 border-(--d-ink) px-5 py-2 sm:px-8">
+      <header className="relative flex flex-wrap items-center gap-x-6 border-b-2 border-(--d-ink) px-5 py-2 sm:px-8">
         <button type="button" onClick={session.reopenStart} className="design-display min-h-11 text-2xl font-bold">
           CityHopper
         </button>
+        <HomeAirport />
         <p className="max-sm:order-last max-sm:flex max-sm:w-full max-sm:items-center max-sm:justify-between">
-          <span>{mode.title} from <strong>{placeOf(plan.home)}</strong></span>
+          <span>{mode.title}</span>
           <button type="button" onClick={session.reopenStart} className={`${TEXT_BUTTON} max-sm:-mr-2 sm:ml-1`}>
-            Change<span className="sr-only"> home or type of trip</span>
+            Change<span className="sr-only"> type of trip</span>
           </button>
         </p>
         <div className="-mr-2 ml-auto">

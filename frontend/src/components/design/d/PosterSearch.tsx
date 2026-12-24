@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { TripIdeas } from "@/components/design/a/TripIdeas";
 import { DateInput } from "@/components/design/shared/DateInput";
+import { HomeAirport } from "@/components/design/shared/HomeAirport";
 import { usePrefersReducedMotion } from "@/components/design/shared/usePrefersReducedMotion";
 import { placeOf, sharingCity } from "@/lib/citySearch";
 import { PLAN_AIRPORTS } from "@/lib/routePlan";
@@ -23,7 +24,7 @@ const GOALS: { value: SortBy; label: string }[] = [
 ];
 
 export function PosterSearch() {
-  const { plan, search, setSearch, ownTrip, restoreOwnTrip } = usePosterSearch();
+  const { plan, search, setSearch, ownStops, restoreOwnStops } = usePosterSearch();
   const { home, stops, date, sortBy } = plan;
   // Counts presses, so repeating the same search still replays the check
   const [searchCount, setSearchCount] = useState(0);
@@ -56,7 +57,7 @@ export function PosterSearch() {
 
   /** The button goes away once used, so the keyboard returns to the top of the form. */
   function handleRestore() {
-    restoreOwnTrip();
+    restoreOwnStops();
     formRef.current?.focus({ preventScroll: true });
   }
 
@@ -71,9 +72,10 @@ export function PosterSearch() {
     <div>
       <main>
         <div className="bg-(--d-ground)">
-          <header className={cn(WRAP, "flex items-center justify-between pt-4")}>
+          <header className={cn(WRAP, "relative flex flex-wrap items-center gap-x-6 pt-4")}>
             <Link href="/design/routebuilder" className="design-display flex min-h-11 items-center text-2xl font-bold">CityHopper</Link>
-            <nav aria-label="CityHopper" className="-mr-3 flex flex-wrap justify-end">
+            <HomeAirport />
+            <nav aria-label="CityHopper" className="-mx-3 flex flex-wrap lg:ml-auto">
               <Link href="/design/routebuilder" className="flex min-h-11 items-center px-3 font-medium hover:underline">
                 Build a trip flight by flight
               </Link>
@@ -97,7 +99,7 @@ export function PosterSearch() {
               Pick your cities. We’ll find the best order.
             </h1>
 
-            <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto] lg:grid-cols-[1.6fr_1fr_auto_auto]">
+            <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_auto]">
               <CitySearch
                 label="Where do you want to go?"
                 placeholder={plan.isFull ? "Five cities, trip is full" : "Type a city or airport"}
@@ -110,15 +112,6 @@ export function PosterSearch() {
                 disabled={plan.isFull}
                 inputRef={searchInputRef}
                 className="md:col-span-2 lg:col-span-1"
-              />
-              <CitySearch
-                label="Flying from"
-                placeholder="Type your home city or airport"
-                airports={PLAN_AIRPORTS}
-                exclude={[home]}
-                explainExcluded={({ code }) => `${placeOf(code)} is already your home airport.`}
-                onPick={plan.changeHome}
-                selectedCity={placeOf(home)}
               />
               <DateInput label="Leaving" value={date} onChange={plan.setDate} />
               <fieldset className="md:col-span-2 lg:col-span-1">
@@ -139,11 +132,11 @@ export function PosterSearch() {
               </fieldset>
             </div>
 
-            {ownTrip && (
+            {ownStops && (
               <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-(--d-panel) p-4">
                 <p className="min-w-0 flex-1 basis-60">
                   <span className="block font-bold">Your own cities are saved</span>
-                  {ownTrip.stops.map((s) => placeOf(s.code)).join(", ")}, from {placeOf(ownTrip.home)}
+                  {ownStops.map((s) => placeOf(s.code)).join(", ")}
                 </p>
                 <button type="button" onClick={handleRestore} className="min-h-12 rounded-full border-2 border-(--d-ink) px-5 font-semibold hover:bg-(--d-mark)">
                   Bring them back
@@ -179,7 +172,7 @@ export function PosterSearch() {
               search={search}
               isOutdated={isOutdated}
               onAddCity={handleAddCity}
-              onUpdate={() => hasCities && runSearch(draft)}
+              onUpdate={hasCities ? () => runSearch(draft) : undefined}
             />
           </section>
         )}

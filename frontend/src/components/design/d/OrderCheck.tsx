@@ -33,7 +33,8 @@ interface OrderCheckProps {
   /** True when the form no longer matches the trip that was checked. */
   isOutdated: boolean;
   onAddCity: (code: string) => void;
-  onUpdate: () => void;
+  /** Left out while the form has no cities to search for. */
+  onUpdate?: () => void;
 }
 
 function listCities(trip: Trip): string {
@@ -102,7 +103,11 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
       {isOutdated && (
         <div role="status" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 bg-(--d-mark) px-5 py-3">
           <p className="font-semibold">You’ve changed the trip above. This result is for your last search.</p>
-          <button type="button" onClick={onUpdate} className={PRIMARY}>Update result</button>
+          {onUpdate ? (
+            <button type="button" onClick={onUpdate} className={PRIMARY}>Update result</button>
+          ) : (
+            <p className="flex min-h-12 items-center">Add at least one city to update.</p>
+          )}
         </div>
       )}
       <div className={cn(WRAP, "grid gap-x-10 gap-y-6 py-6 lg:grid-cols-[minmax(0,1fr)_400px]")}>

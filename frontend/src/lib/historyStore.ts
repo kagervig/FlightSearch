@@ -14,7 +14,13 @@ export interface HistoryStore<T> {
   set: (next: T, isStep?: boolean) => void;
 }
 
-export function createHistoryStore<T>(key: string, initial: T, readFirst: () => T = () => initial): HistoryStore<T> {
+/** `bringUpToDate` runs on every state read from history, for settings that may have changed since it was saved. */
+export function createHistoryStore<T>(
+  key: string,
+  initial: T,
+  readFirst: () => T = () => initial,
+  bringUpToDate: (saved: T) => T = (saved) => saved
+): HistoryStore<T> {
   let value = initial;
   let path = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,7 +49,7 @@ export function createHistoryStore<T>(key: string, initial: T, readFirst: () => 
     const saved = readEntry();
     // An in-page link adds an entry with nothing saved in it, and shouldn't lose the work
     if (saved === undefined) write("replaceState");
-    else value = saved;
+    else value = bringUpToDate(saved);
     listeners.forEach((listener) => listener());
   }
 
@@ -53,7 +59,7 @@ export function createHistoryStore<T>(key: string, initial: T, readFirst: () => 
     subscribe(listener) {
       if (listeners.size === 0) {
         path = window.location.pathname;
-        value = readEntry() ?? readFirst();
+        value = bringUpToDate(readEntry() ?? readFirst());
         window.addEventListener("popstate", handlePopState);
         window.addEventListener("pagehide", flush);
       }

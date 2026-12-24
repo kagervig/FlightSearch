@@ -5,6 +5,7 @@ import { flightsBetween, flightsOf, SHORT_HAUL_MINUTES } from "./sampleFlights";
 import {
   LIST_SIZE,
   addStop,
+  changeHome,
   buildRoute,
   describeChange,
   groupByRegion,
@@ -161,6 +162,35 @@ describe("weekendOptions", () => {
   it("should keep both flights within the length asked for", () => {
     const longest = Math.max(...options.flatMap((o) => [o.out.minutes, o.back.minutes]));
     expect(longest).toBeLessThan(SHORT_HAUL_MINUTES);
+  });
+});
+
+describe("changeHome", () => {
+  const roundTrip: RoutePlan = {
+    ...EMPTY,
+    stops: [{ ...ROME, variant: 2 }, BANGKOK],
+    ending: { kind: "flight", to: "LGW", variant: 1 },
+  };
+
+  it("should keep the stops", () => {
+    expect(changeHome(roundTrip, "DUB").stops.map((s) => s.code)).toEqual(["FCO", "BKK"]);
+  });
+
+  it("should start with the cheapest flight from the new home", () => {
+    expect(changeHome(roundTrip, "DUB").stops[0].variant).toBe(0);
+  });
+
+  it("should fly back to the new home", () => {
+    expect(changeHome(roundTrip, "DUB").ending).toEqual({ kind: "flight", to: "DUB", variant: 0 });
+  });
+
+  it("should leave an ending at another airport alone", () => {
+    const openJaw: RoutePlan = { ...roundTrip, ending: { kind: "flight", to: "BCN", variant: 1 } };
+    expect(changeHome(openJaw, "DUB").ending).toEqual(openJaw.ending);
+  });
+
+  it("should drop a stop in the new home city", () => {
+    expect(changeHome(roundTrip, "CIA").stops.map((s) => s.code)).toEqual(["BKK"]);
   });
 });
 

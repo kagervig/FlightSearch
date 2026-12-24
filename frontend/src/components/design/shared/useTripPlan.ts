@@ -3,6 +3,7 @@
 /** Trip state shared by the prototypes: home, stops, date, and every priced order. */
 
 import { useMemo, useState } from "react";
+import { setHomeAirport } from "@/lib/homeAirport";
 import {
   DEFAULT_NIGHTS,
   MAX_NIGHTS,
@@ -12,11 +13,13 @@ import {
   SAMPLE_STOPS,
   addCityCosts,
   cityOf,
+  moveHome,
   priceTrip,
   rankTrips,
   type SortBy,
   type Stop,
 } from "@/lib/sampleRouting";
+import { useHomeAirport } from "./useHomeAirport";
 
 export interface TripDraft {
   home: string;
@@ -30,9 +33,11 @@ type Update = (change: (prev: TripDraft) => TripDraft) => void;
 const SAMPLE_DRAFT: TripDraft = { home: SAMPLE_HOME, stops: SAMPLE_STOPS, date: SAMPLE_DATE, sortBy: "price" };
 
 export function useTripPlan() {
-  const [draft, setDraft] = useState(SAMPLE_DRAFT);
+  const [saved, setSaved] = useState(SAMPLE_DRAFT);
+  const home = useHomeAirport();
+  const draft = useMemo(() => moveHome(saved, home), [saved, home]);
   // At least one stop, because a trip with none has nothing to order
-  return usePlanOf(draft, setDraft, 1);
+  return usePlanOf(draft, (change) => setSaved((prev) => change(moveHome(prev, home))), 1);
 }
 
 /** The same plan for a screen that keeps the draft somewhere other than component state. */
@@ -43,15 +48,6 @@ export function usePlanOf({ home, stops, date, sortBy }: TripDraft, update: Upda
   const listedTrip = useMemo(() => priceTrip(home, stops, date), [home, stops, date]);
   const cityCosts = useMemo(() => addCityCosts(home, stops, date), [home, stops, date]);
   const isFull = stops.length >= MAX_STOPS;
-
-  function changeHome(code: string) {
-    // The old home takes the freed place if the new home was one of the stops
-    update((prev) => ({
-      ...prev,
-      home: code,
-      stops: prev.stops.map((s) => (cityOf(s.code) === cityOf(code) ? { ...s, code: prev.home } : s)),
-    }));
-  }
 
   function addStop(code: string) {
     setStops((prev) =>
@@ -78,13 +74,13 @@ export function usePlanOf({ home, stops, date, sortBy }: TripDraft, update: Upda
     update((prev) => ({ ...prev, sortBy: next }));
   }
 
-  function loadTrip(newHome: string, newStops: Stop[]) {
-    update((prev) => ({ ...prev, home: newHome, stops: newStops }));
+  function loadTrip(newStops: Stop[]) {
+    setStops(() => newStops);
   }
 
   return {
     home, stops, date, sortBy, trips, listedTrip, cityCosts, isFull,
-    changeHome, addStop, removeStop, setNights, setDate, setSortBy, loadTrip,
+    changeHome: setHomeAirport, addStop, removeStop, setNights, setDate, setSortBy, loadTrip,
   };
 }
 

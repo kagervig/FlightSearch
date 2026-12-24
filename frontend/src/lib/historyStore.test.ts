@@ -70,6 +70,24 @@ describe("createHistoryStore", () => {
     expect(store.get()).toBe("from the address");
   });
 
+  it("should bring a saved state up to date when it is read", () => {
+    openBrowser({ [KEY]: "Paris" });
+    const store = createHistoryStore(KEY, "none", undefined, (saved) => `${saved} from Dublin`);
+    store.subscribe(() => {});
+    expect(store.get()).toBe("Paris from Dublin");
+  });
+
+  it("should bring the previous step up to date on Back", () => {
+    let home = "London";
+    const store = createHistoryStore(KEY, "none", undefined, (saved) => `${saved.split(" ")[0]} ${home}`);
+    store.subscribe(() => {});
+    store.set("Paris London", true);
+    store.set("Rome London", true);
+    home = "Dublin";
+    browser.history.back();
+    expect(store.get()).toBe("Paris Dublin");
+  });
+
   it("should return to the previous step on Back", () => {
     const store = createHistoryStore(KEY, "none");
     store.subscribe(() => {});

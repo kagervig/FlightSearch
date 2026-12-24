@@ -127,6 +127,13 @@ export function shiftIsoDate(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** The same trip from another home, which takes the old home as a stop if it was one itself. */
+export function moveHome<T extends { home: string; stops: Stop[] }>(trip: T, home: string): T {
+  if (trip.home === home) return trip;
+  const stops = trip.stops.map((s) => (cityOf(s.code) === cityOf(home) ? { ...s, code: trip.home } : s));
+  return { ...trip, home, stops };
+}
+
 /** Today in the viewer's own time zone, as YYYY-MM-DD. */
 export function todayIso(): string {
   const now = new Date();

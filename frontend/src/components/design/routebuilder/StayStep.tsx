@@ -6,13 +6,13 @@ import { useState } from "react";
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
 import { Poster } from "@/components/design/shared/Poster";
-import { MAX_ROUTE_NIGHTS } from "@/lib/routePlan";
+import { MAX_ROUTE_NIGHTS, type PlannedStop } from "@/lib/routePlan";
 import { flightsBetween, type Flight } from "@/lib/sampleFlights";
-import { DEFAULT_NIGHTS, cityOf, formatDay, formatFare, shiftIsoDate } from "@/lib/sampleRouting";
+import { cityOf, formatDay, formatFare, shiftIsoDate } from "@/lib/sampleRouting";
 import { TRAVEL_DAYS } from "./journeyTimes";
 import { OtherFlights } from "./OtherFlights";
 import { PRIMARY, SECONDARY, TEXT_BUTTON } from "./styles";
-import type { PendingStop, RouteSession } from "./useRouteSession";
+import type { RouteSession } from "./useRouteSession";
 
 const QUICK_NIGHTS = [1, 2, 3, 5, 7, 14];
 const LONG_STAYS = [21, 30];
@@ -60,10 +60,10 @@ function FlightThere({ flight, onSwap }: { flight: Flight; onSwap: (variant: num
   );
 }
 
-export function StayStep({ session, pending }: { session: RouteSession; pending: PendingStop }) {
+export function StayStep({ session, pending }: { session: RouteSession; pending: PlannedStop }) {
   const { route, mode, confirmStay, setPending } = session;
-  const [nights, setNights] = useState(DEFAULT_NIGHTS);
-  const [travelDays, setTravelDays] = useState(0);
+  const { nights, travelDays = 0 } = pending;
+  const setNights = (next: number) => setPending({ ...pending, nights: next });
   const city = cityOf(pending.code);
   const flight =
     pending.arriveBy === "flight"
@@ -87,7 +87,7 @@ export function StayStep({ session, pending }: { session: RouteSession; pending:
               How long will it take to get there from {cityOf(route.origin)}?
             </legend>
             <div className="flex flex-wrap gap-2">
-              <Pills value={travelDays} options={TRAVEL_DAYS} onChange={setTravelDays} />
+              <Pills value={travelDays} options={TRAVEL_DAYS} onChange={(next) => setPending({ ...pending, travelDays: next })} />
             </div>
           </fieldset>
         )}
@@ -117,7 +117,7 @@ export function StayStep({ session, pending }: { session: RouteSession; pending:
         <div className="mt-6 flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => confirmStay(nights, flight ? undefined : travelDays)}
+            onClick={confirmStay}
             className={`${PRIMARY} min-h-14 text-lg`}
           >
             Stay {nights} {nights === 1 ? "night" : "nights"} and see what’s next

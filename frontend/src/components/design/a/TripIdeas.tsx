@@ -1,7 +1,8 @@
-/** Curated trips that load into the plan, each shown as a strip of its cities. */
+/** Curated trips from the traveller's own home, which load into the plan, each shown as a strip of its cities. */
 
 import type { TripPlan } from "@/components/design/shared/useTripPlan";
 import { POPULAR_ROUTES } from "@/data/popular-routes";
+import { placeOf } from "@/lib/citySearch";
 import { cityOf, formatFare, rankTrips } from "@/lib/sampleRouting";
 import { CityScene } from "./CityScene";
 
@@ -9,15 +10,16 @@ export function TripIdeas({ plan, onLoad }: { plan: TripPlan; onLoad: () => void
   return (
     <div className="grid gap-6 md:grid-cols-3">
       {POPULAR_ROUTES.map(({ title, values }) => {
-        const stops = values.destinations.map(({ code, days }) => ({ code, nights: days }));
-        const home = values.homeAirport.code;
-        const [best] = rankTrips(home, stops, plan.date, "price");
+        const stops = values.destinations
+          .filter(({ code }) => cityOf(code) !== cityOf(plan.home))
+          .map(({ code, days }) => ({ code, nights: days }));
+        const [best] = rankTrips(plan.home, stops, plan.date, "price");
         return (
           <button
             key={title}
             type="button"
             onClick={() => {
-              plan.loadTrip(home, stops);
+              plan.loadTrip(stops);
               onLoad();
             }}
             className="group text-left"
@@ -31,7 +33,7 @@ export function TripIdeas({ plan, onLoad }: { plan: TripPlan; onLoad: () => void
             </span>
             <span className="design-display mt-4 block text-2xl font-bold group-hover:underline">{title}</span>
             <span className="block">{best.stops.map(({ code }) => cityOf(code)).join(", ")}</span>
-            <span className="mt-1 block font-bold">From {cityOf(home)}, {formatFare(best.price)}</span>
+            <span className="mt-1 block font-bold">From {placeOf(plan.home)}, {formatFare(best.price)}</span>
           </button>
         );
       })}

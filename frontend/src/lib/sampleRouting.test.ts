@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  moveHome,
   SAMPLE_AIRPORTS,
   addCityCosts,
   cheapestByDepartureDate,
@@ -107,6 +108,18 @@ describe("paretoTrips", () => {
   it("should include the cheapest trip", () => {
     const trips = rankTrips("LGW", STOPS, DATE, "price");
     expect(paretoTrips(trips)[0].price).toBe(trips[0].price);
+  });
+});
+
+describe("moveHome", () => {
+  const trip = { home: "LGW", stops: [{ code: "CDG", nights: 2 }, { code: "FCO", nights: 3 }] };
+
+  it("should keep the stops", () => {
+    expect(moveHome(trip, "DUB")).toEqual({ ...trip, home: "DUB" });
+  });
+
+  it("should give the old home the place of a stop in the new home city", () => {
+    expect(moveHome(trip, "ORY").stops[0]).toEqual({ code: "LGW", nights: 2 });
   });
 });
 

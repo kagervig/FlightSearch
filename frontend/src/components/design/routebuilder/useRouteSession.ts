@@ -8,6 +8,7 @@ import {
   MAX_ROUTE_STOPS,
   addStop,
   buildRoute,
+  changeHome,
   describeChange,
   removeStop,
   updateStop,
@@ -19,13 +20,14 @@ import {
   type WeekendOption,
 } from "@/lib/routePlan";
 import { createHistoryStore } from "@/lib/historyStore";
-import { SAMPLE_DATE, SAMPLE_HOME, formatFare } from "@/lib/sampleRouting";
+import { getHomeAirport, setHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
+import { placeOf } from "@/lib/citySearch";
+import { DEFAULT_NIGHTS, SAMPLE_DATE, SAMPLE_HOME, cityOf, formatFare } from "@/lib/sampleRouting";
 import { MODES, type Mode, type ModeId } from "./modes";
 
 const MAX_UNDO = 30;
 const START: RoutePlan = { home: SAMPLE_HOME, date: SAMPLE_DATE, stops: [], ending: { kind: "open" } };
 
-export type PendingStop = Omit<PlannedStop, "nights">;
 export type Direction = "onward" | "home" | "overland";
 
 export interface ListSettings {
@@ -38,6 +40,8 @@ interface Notice {
   text: string;
   /** How many stops the message sits below, which keeps it out from above the controls in use. */
   afterStops: number;
+  /** The trip before a change of home, which rewrites every undo step and so needs its own way back. */
+  beforeHome?: Pick<Session, "plans" | "pending">;
 }
 
 interface Session {
@@ -46,8 +50,8 @@ interface Session {
   isChoosing: boolean;
   /** Oldest first; the last is current and the rest are for undo. */
   plans: RoutePlan[];
-  /** The city picked but still waiting for a length of stay. */
-  pending: PendingStop | null;
+  /** The city picked but still waiting for its length of stay to be confirmed. */
+  pending: PlannedStop | null;
   settings: ListSettings;
   budget: number | null;
   /** The traveller set the budget, so picking another starting point shouldn't replace it. */
@@ -73,11 +77,40 @@ const INITIAL: Session = {
   notice: null,
 };
 
-const store = createHistoryStore<Session>("routeBuilder", INITIAL);
-
 function planOf({ plans }: Session): RoutePlan {
   return plans[plans.length - 1];
 }
+
+/** Moves a saved trip, and the undo steps behind it, to the current home. */
+function withCurrentHome(session: Session): Session {
+  const home = getHomeAirport();
+  const before = planOf(session);
+  if (before.home === home) return session;
+  const plans = session.plans.map((plan) => changeHome(plan, home));
+  const after = plans[plans.length - 1];
+  const { pending } = session;
+  const isPendingHome = pending !== null && cityOf(pending.code) === cityOf(home);
+  const isFirstFlight = pending?.arriveBy === "flight" && after.stops.length === 0;
+  return {
+    ...session,
+    plans,
+    pending: isPendingHome ? null : pending && { ...pending, variant: isFirstFlight ? 0 : pending.variant },
+    notice:
+      before.stops.length > 0
+        ? { text: describeHomeChange(before, after), afterStops: 0, beforeHome: { plans: session.plans, pending } }
+        : null,
+  };
+}
+
+function describeHomeChange(before: RoutePlan, after: RoutePlan): string {
+  const isDropped = after.stops.length < before.stops.length;
+  const dropped = isDropped ? ` ${cityOf(after.home)} is no longer a stop.` : "";
+  const total = `Total ${formatFare(buildRoute(after).price)}, was ${formatFare(buildRoute(before).price)}.`;
+  return `Your trip now starts from ${placeOf(after.home)}.${dropped} ${total}`;
+}
+
+const store = createHistoryStore<Session>("routeBuilder", INITIAL, undefined, withCurrentHome);
+const subscribe = subscribeWithHome(store, withCurrentHome);
 
 /** Names the decision on screen. A change of step is what Back should return to. */
 function stepOf(session: Session): string {
@@ -110,7 +143,7 @@ function edit(next: RoutePlan, afterStops: number) {
 }
 
 export function useRouteSession() {
-  const session = useSyncExternalStore(store.subscribe, store.get, store.getInitial);
+  const session = useSyncExternalStore(subscribe, store.get, store.getInitial);
   const plan = planOf(session);
   const route = useMemo(() => buildRoute(plan), [plan]);
 
@@ -136,16 +169,22 @@ export function useRouteSession() {
     },
     reopenStart: () => update({ isChoosing: true }),
     closeStart: () => update({ isChoosing: false }),
-    setPending: (pending: PendingStop | null) => update({ pending, notice: null }),
+    /** The nights and journey time are kept with the city, so Back and a refresh return to the same answers. */
+    setPending: (stop: Omit<PlannedStop, "nights"> & { nights?: number } | null) =>
+      update({ pending: stop && { nights: DEFAULT_NIGHTS, ...stop }, notice: null }),
     /** Backs out of an unanswered stay first, because that is the last thing the traveller did. */
     undo() {
+      const beforeHome = session.notice?.beforeHome;
+      if (beforeHome) {
+        update({ ...beforeHome, notice: null });
+        return setHomeAirport(beforeHome.plans[beforeHome.plans.length - 1].home);
+      }
       if (session.pending) return update({ pending: null });
       if (session.plans.length > 1) update({ plans: session.plans.slice(0, -1), notice: null });
     },
-    setHome: (home: string) => commit({ ...plan, home, stops: [], ending: { kind: "open" } }, { direction: "onward" }),
     setDate: (date: string) => edit({ ...plan, date }, 0),
-    confirmStay(nights: number, travelDays?: number) {
-      if (session.pending) commit(addStop(plan, { ...session.pending, nights, travelDays }), { direction: "onward" });
+    confirmStay() {
+      if (session.pending) commit(addStop(plan, session.pending), { direction: "onward" });
     },
     setNights: (index: number, nights: number) =>
       edit(updateStop(plan, index, { nights: Math.min(MAX_ROUTE_NIGHTS, Math.max(1, nights)) }), index + 1),

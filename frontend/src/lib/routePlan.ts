@@ -92,6 +92,19 @@ export function removeStop(plan: RoutePlan, index: number): RoutePlan {
   return { ...plan, stops, ending: stops.length === 0 ? { kind: "open" } : plan.ending };
 }
 
+/** The same trip from another home, on the cheapest flights to and from it. */
+export function changeHome(plan: RoutePlan, home: string): RoutePlan {
+  const index = plan.stops.findIndex((s) => cityOf(s.code) === cityOf(home));
+  const { stops, ending } = index === -1 ? plan : removeStop(plan, index);
+  const endsAtHome = ending.kind === "flight" && ending.to === plan.home;
+  return {
+    ...plan,
+    home,
+    stops: stops.map((s, i) => (i === 0 ? { ...s, variant: 0 } : s)),
+    ending: endsAtHome ? { kind: "flight", to: home, variant: 0 } : ending,
+  };
+}
+
 export function buildRoute({ home, date, stops, ending }: RoutePlan): Route {
   const segments: Segment[] = [];
   let origin = home;
