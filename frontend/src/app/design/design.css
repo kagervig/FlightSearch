@@ -10,6 +10,11 @@
   --d-action: #c8321f;
   --d-on-action: #ffffff;
   --d-mark: #ffd9cf;
+  --d-good: #146c43;
+  --d-on-good: #ffffff;
+  --d-bad: #b3261e;
+  --d-on-bad: #ffffff;
+  --d-second: #c27800;
   --d-best: var(--d-action);
 }
 [data-night="true"] .design-a,
@@ -22,6 +27,11 @@
   --d-action: #ff927d;
   --d-on-action: #2a0a04;
   --d-mark: #5b2f2c;
+  --d-good: #7fe0ae;
+  --d-on-good: #06291a;
+  --d-bad: #ff9d90;
+  --d-on-bad: #2a0a04;
+  --d-second: #ffc766;
 }
 
 .design-b {

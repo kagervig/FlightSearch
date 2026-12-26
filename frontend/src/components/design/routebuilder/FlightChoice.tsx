@@ -5,6 +5,7 @@ import type { Flight } from "@/lib/sampleFlights";
 import { cityOf, formatFare } from "@/lib/sampleRouting";
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { Poster } from "@/components/design/shared/Poster";
+import { BudgetTag } from "./BudgetTag";
 
 interface FlightChoiceProps {
   /** One flight, or an outbound and return pair. */
@@ -14,10 +15,12 @@ interface FlightChoiceProps {
   hasCity?: boolean;
   note?: string;
   fareLeft: number | null;
+  /** Also says when the fare is within budget, for the flight that ends the trip. */
+  hasBudgetTag?: boolean;
   onPick: () => void;
 }
 
-export function FlightChoice({ flights, price, hasCity, note, fareLeft, onPick }: FlightChoiceProps) {
+export function FlightChoice({ flights, price, hasCity, note, fareLeft, hasBudgetTag, onPick }: FlightChoiceProps) {
   const city = cityOf(flights[0].to);
   const over = fareLeft === null ? 0 : price - fareLeft;
   return (
@@ -42,7 +45,7 @@ export function FlightChoice({ flights, price, hasCity, note, fareLeft, onPick }
               <span className="design-display text-2xl leading-tight font-bold tabular-nums">{formatFare(price)}</span>
               {flights.length > 1 && <span className="ml-1">return</span>}
               <ChevronRight aria-hidden="true" className="-mr-1 ml-1 inline h-5 w-5 align-[-0.1em]" />
-              {over > 0 && <span className="block text-sm font-bold text-(--d-action) group-hover:text-(--d-ink)">{formatFare(over)} over budget</span>}
+              {fareLeft !== null && (over > 0 || hasBudgetTag) && <BudgetTag left={-over} className="mt-1 ml-auto block w-fit" />}
             </span>
           </span>
           <span className="block space-y-3">

@@ -1,9 +1,10 @@
 /** Tests for searching the database's flights in the browser. */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFlightNetwork, type FlightNetworkData } from "./flightNetwork";
 import { setFlightSource } from "./flightSource";
 import { buildRoute, onwardOptions, type RoutePlan } from "./routePlan";
+import { alternativesTo } from "./sampleFlights";
 import { formatFare, priceTrip } from "./sampleRouting";
 
 const WINTER = "2027-02-12";
@@ -11,6 +12,8 @@ const HOUR = 60;
 
 const PLACES = {
   LGW: { name: "London Gatwick", city: "London", country: "United Kingdom", lat: 51.1, lng: -0.2, timezone: "Europe/London" },
+  LHR: { name: "London Heathrow", city: "London", country: "United Kingdom", lat: 51.5, lng: -0.5, timezone: "Europe/London" },
+  EWR: { name: "Newark Liberty", city: "Newark", country: "United States", lat: 40.7, lng: -74.2, timezone: "America/New_York" },
   FCO: { name: "Rome Fiumicino", city: "Rome", country: "Italy", lat: 41.8, lng: 12.2, timezone: "Europe/Rome" },
   JFK: { name: "New York JFK", city: "New York", country: "United States", lat: 40.6, lng: -73.8, timezone: "America/New_York" },
   BHX: { name: "Birmingham", city: "Birmingham", country: "United Kingdom", lat: 52.5, lng: -1.7, timezone: "Europe/London" },
@@ -43,7 +46,11 @@ const VIA_ROME: Row[] = [
   ["JFK", "FCO", 20 * HOUR, 480, 210],
 ];
 
-afterEach(() => setFlightSource(null));
+beforeEach(() => vi.stubGlobal("localStorage", { getItem: () => null }));
+afterEach(() => {
+  setFlightSource(null);
+  vi.unstubAllGlobals();
+});
 
 describe("direct flights", () => {
   it("should list the cheapest first", () => {
@@ -133,6 +140,55 @@ describe("airports", () => {
   });
 });
 
+describe("cities with several airports", () => {
+  const TWO_LONDONS: Row[] = [
+    ["LGW", "FCO", 6 * HOUR, 150, 80], ["FCO", "LGW", 9 * HOUR, 150, 60],
+    ["LHR", "FCO", 8 * HOUR, 150, 50], ["FCO", "LHR", 9 * HOUR, 150, 90],
+  ];
+  const network = createNetwork(TWO_LONDONS);
+
+  it("should offer the city as one home, ahead of its airports", () => {
+    expect(network.homes.filter((h) => h.city === "London").map((h) => h.name)).toEqual(["London", "London Gatwick", "London Heathrow"]);
+  });
+
+  it("should not offer a city with one airport twice", () => {
+    expect(network.homes.filter((h) => h.city === "Rome")).toHaveLength(1);
+  });
+
+  it("should compare flights from every airport, cheapest first", () => {
+    expect(network.flightsBetween("London*", "FCO", WINTER).map((f) => [f.from, f.price])).toEqual([["LHR", 50], ["LGW", 80]]);
+  });
+
+  it("should number the flights in the order they are listed", () => {
+    expect(network.flightsBetween("London*", "FCO", WINTER).map((f) => f.variant)).toEqual([0, 1]);
+  });
+
+  it("should fly home to whichever airport is cheapest", () => {
+    expect(network.flightsBetween("FCO", "London*", WINTER)[0].to).toBe("LGW");
+  });
+
+  it("should leave out connections when another airport flies direct", () => {
+    const flights = createNetwork([
+      ...VIA_ROME, ["LHR", "JFK", 9 * HOUR, 480, 900], ["JFK", "LHR", 9 * HOUR, 420, 900],
+      ["LHR", "FCO", 8 * HOUR, 150, 50], ["FCO", "LHR", 9 * HOUR, 150, 90],
+    ]).flightsBetween("London*", "JFK", WINTER);
+    expect(flights.map((f) => f.from)).toEqual(["LHR"]);
+  });
+
+  it("should find the other flights on the whole city's route", () => {
+    setFlightSource(network);
+    const [cheapest] = network.flightsBetween("London*", "FCO", WINTER);
+    expect(alternativesTo(cheapest).map((f) => f.from)).toEqual(["LHR", "LGW"]);
+  });
+
+  it("should count an airport filed under a nearby town as the city it serves", () => {
+    const withNewark = createNetwork([
+      ...VIA_ROME, ["LGW", "EWR", 9 * HOUR, 480, 300], ["EWR", "LGW", 9 * HOUR, 420, 300],
+    ]);
+    expect(withNewark.airportByCode.get("EWR")?.city).toBe("New York");
+  });
+});
+
 describe("the designs on database flights", () => {
   const plan: RoutePlan = { home: "LGW", date: WINTER, stops: [], ending: { kind: "open" } };
 
@@ -158,6 +214,11 @@ describe("the designs on database flights", () => {
   it("should price a multi-city trip", () => {
     setFlightSource(createNetwork(RETURN_TO_ROME));
     expect(priceTrip("LGW", [{ code: "FCO", nights: 2 }], WINTER).price).toBe(40 + 60);
+  });
+
+  it("should cost nothing to go nowhere", () => {
+    setFlightSource(createNetwork(VIA_ROME));
+    expect(priceTrip("JFK", [], WINTER)).toMatchObject({ legs: [], price: 0 });
   });
 
   it("should show the database's currency", () => {

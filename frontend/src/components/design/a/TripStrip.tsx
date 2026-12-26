@@ -1,6 +1,6 @@
 "use client";
 
-/** The trip as one panorama: a poster per city, as wide as the stay, with the flights between them. */
+/** The trip as one panorama: a poster per city, as wide as the stay, with each flight on the join. */
 
 import { Fragment } from "react";
 import { motion } from "framer-motion";
@@ -15,24 +15,30 @@ import { formatDuration } from "@/lib/utils";
 
 const REORDER_SECONDS = 0.5;
 
-function FlightSeam({ leg }: { leg: Flight }) {
+/** Sits across the join between two posters, so the pictures can touch. */
+function FlightPill({ leg }: { leg: Flight }) {
+  const stopCount = leg.via?.length ?? 0;
   return (
-    <li className="flex w-[66px] shrink-0 flex-col items-center justify-center gap-1 bg-(--d-panel) text-center">
-      <span className="sr-only">Flight from {cityOf(leg.from)} to {cityOf(leg.to)}</span>
-      <span aria-hidden="true" className="w-0 flex-1 border-l-2 border-dashed border-(--d-line)" />
-      <Plane aria-hidden="true" className="my-1 h-5 w-5 rotate-45 text-(--d-action)" />
-      <span className="design-display text-lg font-bold">{formatFare(leg.price)}</span>
-      <span className="text-sm tabular-nums">{leg.departureTime}</span>
-      <span className="text-sm text-(--d-soft)">{formatDuration(leg.minutes)}</span>
-      {leg.via && <span className="text-sm text-(--d-soft)">via {leg.via.join(", ")}</span>}
-      <span aria-hidden="true" className="w-0 flex-1 border-l-2 border-dashed border-(--d-line)" />
+    <li className="relative z-10 w-0 shrink-0">
+      <div className="absolute top-[58%] left-0 flex w-[92px] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-full bg-(--d-panel) px-1 py-5 text-center leading-snug shadow-lg">
+        <span className="sr-only">Flight from {cityOf(leg.from)} to {cityOf(leg.to)}</span>
+        <Plane aria-hidden="true" className="mb-1 h-5 w-5 rotate-45 text-(--d-action)" />
+        <span className="design-display font-bold whitespace-nowrap tabular-nums">{formatFare(leg.price)}</span>
+        <span className="text-sm font-semibold tabular-nums">{leg.departureTime}</span>
+        <span className="text-sm">{formatDuration(leg.minutes)}</span>
+        <span className="text-sm">{stopCount === 0 ? "Direct" : `${stopCount} ${stopCount === 1 ? "stop" : "stops"}`}</span>
+        {/* One line per plane */}
+        {leg.flightNumber.split(" and ").map((number) => (
+          <span key={number} className="text-sm whitespace-nowrap">{number}</span>
+        ))}
+      </div>
     </li>
   );
 }
 
 function HomePanel({ code, label }: { code: string; label: string }) {
   return (
-    <li className="relative w-[100px] shrink-0">
+    <li className="relative w-[136px] shrink-0">
       <Poster code={code} className="absolute inset-0" />
       <div className="relative p-3">
         <p className="design-display text-xl font-bold">{cityOf(code)}</p>
@@ -65,11 +71,11 @@ export function TripStrip({ trip, plan }: TripStripProps) {
         const city = cityOf(stop.code);
         return (
           <Fragment key={stop.code}>
-            <FlightSeam leg={flights[i]} />
+            <FlightPill leg={flights[i]} />
             <motion.li
               layout={prefersReducedMotion ? false : "position"}
               transition={{ duration: REORDER_SECONDS }}
-              className="relative min-w-[152px] basis-0"
+              className="relative min-w-[208px] basis-0"
               style={{ flexGrow: stop.nights }}
             >
               <Poster code={stop.code} className="absolute inset-0" />
@@ -104,7 +110,7 @@ export function TripStrip({ trip, plan }: TripStripProps) {
           </Fragment>
         );
       })}
-      <FlightSeam leg={lastFlight} />
+      <FlightPill leg={lastFlight} />
       <HomePanel code={trip.codes[0]} label={`Home ${formatDay(lastFlight.arrivalDate)}`} />
     </ol>
   );

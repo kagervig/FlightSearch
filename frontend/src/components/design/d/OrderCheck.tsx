@@ -8,13 +8,15 @@
 import { useMemo, useRef } from "react";
 import { FlightList } from "@/components/design/a/FlightList";
 import { TripStrip } from "@/components/design/a/TripStrip";
-import { OrderBars } from "@/components/design/c/OrderBars";
+import { OrderBars, type BarMark } from "@/components/design/c/OrderBars";
 import { useSearchReplay } from "@/components/design/c/useSearchReplay";
+import { BookNow } from "@/components/design/shared/BookNow";
 import { CopyText } from "@/components/design/shared/CopyItinerary";
 import { RouteSketch } from "@/components/design/shared/RouteSketch";
 import { toTripText } from "@/lib/routePlan";
 import { addCityCosts, cityOf, formatFare, searchTrips, MAX_STOPS, type SortBy, type Stop, type Trip } from "@/lib/sampleRouting";
 import { cn, formatDuration } from "@/lib/utils";
+import { TripSummary } from "./TripSummary";
 
 const SUGGESTION_COUNT = 5;
 const WRAP = "mx-auto max-w-[1240px] px-5 sm:px-8";
@@ -39,6 +41,17 @@ interface OrderCheckProps {
 
 function listCities(trip: Trip): string {
   return trip.stops.map((s) => cityOf(s.code)).join(", ");
+}
+
+function lowestIndex(orders: Trip[], measure: (t: Trip) => number): number {
+  return orders.reduce((best, order, i) => (measure(order) < measure(orders[best]) ? i : best), 0);
+}
+
+/** Points out the cheapest and the shortest trip, or the one trip that is both. */
+function marksFor(orders: Trip[]): BarMark[] {
+  const [cheapest, shortest] = [lowestIndex(orders, (t) => t.price), lowestIndex(orders, (t) => t.minutes)];
+  if (cheapest === shortest) return [{ index: cheapest, label: "Cheapest and shortest" }];
+  return [{ index: shortest, label: "Shortest" }, { index: cheapest, label: "Cheapest" }];
 }
 
 /** States the saving against the order the user typed, including when there is none. */
@@ -69,9 +82,7 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
 
   // Scrubbing compares against the final winner; the replay only knows what it has checked
   const checkedCount = isScrubbing ? orders.length : step + 1;
-  const bestIndex = orders
-    .slice(0, checkedCount)
-    .reduce((best, order, i) => (measure(order) < measure(orders[best]) ? i : best), 0);
+  const bestIndex = lowestIndex(orders.slice(0, checkedCount), measure);
   const best = orders[bestIndex];
   const current = orders[step];
   const shown = isScrubbing ? current : best;
@@ -123,7 +134,8 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
             {isScrubbing && <button type="button" onClick={withFocus(finish)} className={PRIMARY}>Back to the best route</button>}
             {isDone && (
               <>
-                <CopyText text={toTripText(best)} disabled={isOutdated} className={cn(PRIMARY, "disabled:opacity-50")} />
+                <BookNow disabled={isOutdated} />
+                <CopyText text={toTripText(best)} disabled={isOutdated} className={cn(SECONDARY, "disabled:opacity-50")} />
                 <button type="button" onClick={withFocus(replay)} className={SECONDARY}>Watch the check again</button>
               </>
             )}
@@ -137,10 +149,10 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
               measure={measure}
               formatValue={formatValue}
               noun="Route option"
-              hasBestLabel={!isPlaying}
+              marks={isPlaying || orders.length === 1 ? [] : marksFor(orders)}
             />
             <p className="mt-2 text-(--d-soft)">
-              One bar per route option; shorter is {isByPrice ? "cheaper" : "quicker"}. Drag across to inspect any of them.
+              One bar per route option; lower is {isByPrice ? "cheaper" : "less time travelling"}. Drag across to inspect any of them.
             </p>
           </div>
         </div>
@@ -166,7 +178,10 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
             </div>
           )}
           <h3 className="design-display mb-2 text-3xl font-bold">Your flights</h3>
-          <FlightList trip={best} />
+          <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <FlightList trip={best} />
+            <TripSummary trip={best} isOutdated={isOutdated} />
+          </div>
         </div>
       )}
     </div>

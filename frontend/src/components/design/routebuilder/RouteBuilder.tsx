@@ -3,7 +3,9 @@
 /** Asks what the traveller wants, then shows the trip so far beside the one decision to make next. */
 
 import { useEffect, useRef } from "react";
+import { CurrencySelect } from "@/components/design/shared/CurrencySelect";
 import { HomeAirport } from "@/components/design/shared/HomeAirport";
+import { useCurrency } from "@/components/design/shared/useCurrency";
 import { formatFare } from "@/lib/sampleRouting";
 import { FirstStep } from "./FirstStep";
 import { NextStep } from "./NextStep";
@@ -30,6 +32,7 @@ function CurrentStep({ session }: { session: RouteSession }) {
 
 export function RouteBuilder() {
   const session = useRouteSession();
+  useCurrency();
   const { mode, plan, route, step, pending, notice } = session;
   const stepRef = useRef<HTMLElement>(null);
   const previous = useRef({ step, pendingCode: pending?.code });
@@ -61,6 +64,7 @@ export function RouteBuilder() {
           CityHopper
         </button>
         <HomeAirport />
+        <CurrencySelect />
         <p className="max-sm:order-last max-sm:flex max-sm:w-full max-sm:items-center max-sm:justify-between">
           <span>{mode.title}</span>
           <button type="button" onClick={session.reopenStart} className={`${TEXT_BUTTON} max-sm:-mr-2 sm:ml-1`}>

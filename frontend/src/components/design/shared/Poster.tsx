@@ -17,7 +17,8 @@ const LANDSCAPES = [
 
 export function Poster({ code, className }: { code: string; className?: string }) {
   const isNight = useIsNight();
-  const sceneCode = pickScene(getAirport(code), SCENE_CODES);
+  const place = getAirport(code);
+  const sceneCode = pickScene({ ...place, code: place.airports?.[0] ?? code }, SCENE_CODES);
   if (sceneCode) return <CityScene code={sceneCode} className={className} />;
   const { sky, sun, far, near } = LANDSCAPES[Math.floor(hashUnit(code) * LANDSCAPES.length)];
   const lean = Math.round(hashUnit(`${code}hill`) * 120);

@@ -13,7 +13,8 @@ interface ListControlsProps {
 interface SegmentsProps<T extends string> {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  /** A note goes on its own line under the label. */
+  options: { value: T; label: string; note?: string }[];
   onChange: (value: T) => void;
 }
 
@@ -28,10 +29,12 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
           onClick={() => onChange(option.value)}
           className={cn(
             "min-h-11 rounded-lg px-3 font-semibold",
+            option.note && "px-2 py-1.5 leading-tight sm:px-4",
             value === option.value && "bg-(--d-ink) text-(--d-panel)"
           )}
         >
           {option.label}
+          {option.note && <span className="block text-sm font-normal">{option.note}</span>}
         </button>
       ))}
     </div>

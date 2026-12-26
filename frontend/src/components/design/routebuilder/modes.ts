@@ -2,7 +2,7 @@
 
 import type { Haul } from "@/lib/routePlan";
 
-export type ModeId = "weekend" | "budget" | "backpack" | "date";
+export type ModeId = "weekend" | "budget" | "date";
 
 export interface Mode {
   id: ModeId;
@@ -28,16 +28,9 @@ export const MODES: Mode[] = [
   {
     id: "budget",
     title: "An adventure on a budget",
-    description: "Hop city to city and watch what’s left to spend.",
+    description: "Hop city to city, by air or overland. Fly home, or finish anywhere.",
     sceneCode: "RAK",
-    haul: "any", isGrouped: false, budget: 600, hasOverland: false,
-  },
-  {
-    id: "backpack",
-    title: "Backpacking, open-ended",
-    description: "Short and long hops, overland gaps, no return needed.",
-    sceneCode: "BKK",
-    haul: "any", isGrouped: false, budget: null, hasOverland: true,
+    haul: "any", isGrouped: false, budget: 600, hasOverland: true,
   },
   {
     id: "date",

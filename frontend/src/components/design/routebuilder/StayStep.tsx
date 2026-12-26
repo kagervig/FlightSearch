@@ -7,7 +7,7 @@ import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
 import { Poster } from "@/components/design/shared/Poster";
 import { MAX_ROUTE_NIGHTS, type PlannedStop } from "@/lib/routePlan";
-import { flightAt, flightsBetween, type Flight } from "@/lib/sampleFlights";
+import { alternativesTo, flightAt, type Flight } from "@/lib/sampleFlights";
 import { cityOf, formatDay, formatFare, shiftIsoDate } from "@/lib/sampleRouting";
 import { TRAVEL_DAYS } from "./journeyTimes";
 import { OtherFlights } from "./OtherFlights";
@@ -40,7 +40,7 @@ function Pills({ value, options, onChange }: PillsProps) {
 
 function FlightThere({ flight, onSwap }: { flight: Flight; onSwap: (variant: number) => void }) {
   const [isOpen, setIsOpen] = useState(false);
-  const others = flightsBetween(flight.from, flight.to, flight.date).filter((f) => f.variant !== flight.variant);
+  const others = alternativesTo(flight).filter((f) => f.variant !== flight.variant);
   return (
     <div className="mt-8 rounded-2xl bg-(--d-panel) p-4">
       <h2 className="mb-2 flex justify-between text-lg font-bold">
@@ -72,7 +72,7 @@ export function StayStep({ session, pending }: { session: RouteSession; pending:
       ? flightAt(route.origin, pending.code, route.leaveDate, pending.variant)
       : undefined;
   const arrivalDate = flight?.arrivalDate ?? shiftIsoDate(route.leaveDate, travelDays);
-  const stays = mode?.id === "backpack" ? [...QUICK_NIGHTS, ...LONG_STAYS] : QUICK_NIGHTS;
+  const stays = mode?.id === "budget" ? [...QUICK_NIGHTS, ...LONG_STAYS] : QUICK_NIGHTS;
 
   return (
     <div className="flex min-h-full flex-col bg-(--d-ground)">

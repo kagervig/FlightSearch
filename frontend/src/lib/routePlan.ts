@@ -198,7 +198,7 @@ export function describeChange(before: RoutePlan, after: RoutePlan): string | nu
     const { from, to, date } = segment.flight;
     const old = previous.get(to);
     if (old?.kind === "overland") changes.push(`You now fly to ${cityOf(to)} from ${cityOf(from)}.`);
-    else if (old && old.flight.from !== from) changes.push(`Your flight to ${cityOf(to)} now leaves from ${cityOf(from)}.`);
+    else if (old && cityOf(old.flight.from) !== cityOf(from)) changes.push(`Your flight to ${cityOf(to)} now leaves from ${cityOf(from)}.`);
     else if (old && old.flight.date !== date) hasMoved = true;
   }
   if (hasMoved) changes.push("Later flights moved to new dates.");

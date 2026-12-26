@@ -1,4 +1,4 @@
-/** The part of the world each country in the database belongs to, for grouping flights. */
+/** Which part of the world, and which city, the database's airports belong to. */
 
 import type { Region } from "./sampleAirportDetails";
 
@@ -22,6 +22,19 @@ const COUNTRIES: Record<Region, string[]> = {
   "Southeast Asia": ["Cambodia", "Indonesia", "Malaysia", "Philippines", "Singapore", "Thailand", "Vietnam"],
   "South Asia": ["India", "Sri Lanka"],
   Australia: ["Australia", "New Zealand"],
+};
+
+/** Airports filed under a nearby town that travellers count as the city's own. */
+export const CITY_SERVED: Record<string, string> = {
+  BGY: "Milan",
+  BVA: "Paris",
+  CRL: "Brussels",
+  DFW: "Dallas",
+  EWR: "New York",
+  MXP: "Milan",
+  SEN: "London",
+  TSF: "Venice",
+  YTZ: "Toronto",
 };
 
 const REGION_BY_COUNTRY = new Map(

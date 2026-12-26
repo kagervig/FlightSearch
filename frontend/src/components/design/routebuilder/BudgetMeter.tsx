@@ -5,10 +5,13 @@
 import { useRef } from "react";
 import { flightsBetween } from "@/lib/sampleFlights";
 import { formatFare } from "@/lib/sampleRouting";
+import { cn } from "@/lib/utils";
 import { BudgetField } from "./BudgetField";
+import { BudgetTag } from "./BudgetTag";
 import { TEXT_BUTTON } from "./styles";
 import type { RouteSession } from "./useRouteSession";
 
+// In US dollars, like the fares
 const DEFAULT_BUDGET = 500;
 const MIN_BUDGET = 50;
 const SLIDER_MAX = 3000;
@@ -40,11 +43,15 @@ export function BudgetMeter({ session }: { session: RouteSession }) {
   const isAway = plan.stops.length > 0 && plan.ending.kind === "open";
   const fareHome = isAway ? flightsBetween(route.origin, plan.home, route.leaveDate)[0].price : 0;
 
+  const leftOnceHome = fareLeft - fareHome;
+  const isOver = leftOnceHome < 0;
+
   return (
-    <div ref={boxRef} className="mt-3 rounded-2xl bg-(--d-mark) p-4">
+    <div ref={boxRef} className={cn("mt-3 rounded-2xl border-3 bg-(--d-mark) p-4", isOver ? "border-(--d-bad)" : "border-transparent")}>
+      {isOver && <p className="mb-2"><BudgetTag left={leftOnceHome} className="text-base" /></p>}
       <p aria-live="polite" className="design-display text-3xl leading-tight font-bold lg:hidden">{formatLeft(fareLeft)}</p>
       {isAway && (
-        <p>{formatLeft(fareLeft - fareHome)} after the cheapest flight home ({formatFare(fareHome)})</p>
+        <p>{formatLeft(leftOnceHome)} after the cheapest flight home ({formatFare(fareHome)})</p>
       )}
       <div aria-hidden="true" className="mt-3 mb-3 h-3 overflow-hidden rounded-full bg-(--d-panel)">
         <div
@@ -53,7 +60,7 @@ export function BudgetMeter({ session }: { session: RouteSession }) {
         />
       </div>
       <div className="flex items-end gap-4">
-        <BudgetField budget={budget} onChange={setBudget} className="w-28" />
+        <BudgetField budget={budget} onChange={setBudget} />
         <input
           type="range"
           aria-label="Budget slider"

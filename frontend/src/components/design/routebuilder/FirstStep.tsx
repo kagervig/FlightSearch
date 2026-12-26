@@ -13,7 +13,7 @@ import { FlightChoice } from "./FlightChoice";
 import { ListControls, Segments } from "./ListControls";
 import type { RouteSession } from "./useRouteSession";
 
-const WEEKEND_NIGHTS = [2, 3, 4];
+const WEEKEND_NIGHTS = [2, 3, 4, 5];
 // Matches the height of the switches these fields sit beside
 const FIELD_HEIGHT = "h-[52px]";
 
@@ -29,13 +29,14 @@ function Weekend({ session }: { session: RouteSession }) {
       <div className="mt-5 flex flex-wrap items-start gap-4">
         <DateInput label="Leaving" value={plan.date} onChange={session.setDate} className={FIELD_HEIGHT} />
         <div>
-          <span className="mb-1 block font-semibold">Coming back</span>
+          <span className="mb-1 block font-semibold">Nights away, and the day you’re back</span>
           <Segments
-            label="Coming back"
+            label="Nights away"
             value={String(weekendNights)}
             options={WEEKEND_NIGHTS.map((n) => ({
               value: String(n),
-              label: `${formatDay(shiftIsoDate(plan.date, n), { weekday: "short" })}, ${n} nights`,
+              label: `${n} nights`,
+              note: formatDay(shiftIsoDate(plan.date, n), { weekday: "short" }),
             }))}
             onChange={(value) => session.setWeekendNights(Number(value))}
           />

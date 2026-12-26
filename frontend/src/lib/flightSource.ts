@@ -12,10 +12,12 @@ export interface NetworkAirport extends SampleAirport {
 export interface FlightSource {
   /** Busiest first. Any of these can be reached from any other. */
   airports: NetworkAirport[];
+  /** Includes cities searched as a whole. */
   airportByCode: Map<string, NetworkAirport>;
+  /** Every airport, with each city that has several also offered as one place, just ahead of its airports. */
+  homes: NetworkAirport[];
   /** Cheapest first, and never empty for two of the airports above. */
   flightsBetween: (from: string, to: string, date: string) => Flight[];
-  currencySymbol: string;
 }
 
 let current: FlightSource | null = null;

@@ -11,6 +11,7 @@ import { flightAt, hasOtherFlights, type Flight } from "@/lib/sampleFlights";
 import { cityOf, formatDay, formatFare } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 import { BudgetMeter, formatLeft } from "./BudgetMeter";
+import { BudgetTag } from "./BudgetTag";
 import { OtherFlights } from "./OtherFlights";
 import { StopCard } from "./StopCard";
 import { TEXT_BUTTON } from "./styles";
@@ -19,12 +20,15 @@ import type { RouteSession } from "./useRouteSession";
 function HomeFlight({ session, flight }: { session: RouteSession; flight: Flight }) {
   const [isChanging, setIsChanging] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const { plan, fareLeft } = session;
+  const destination = plan.ending.kind === "flight" ? plan.ending.to : plan.home;
   return (
     <li className="rounded-2xl border-2 border-(--d-ink) bg-(--d-mark) p-4">
       <h3 className="mb-2 flex justify-between text-lg font-bold">
-        {flight.to === session.plan.home ? "Flight home" : `Flight to ${placeOf(flight.to)}`}
+        {destination === plan.home ? "Flight home" : `Flight to ${placeOf(flight.to)}`}
         <span className="tabular-nums">{formatFare(flight.price)}</span>
       </h3>
+      {fareLeft !== null && <BudgetTag left={fareLeft} className="mb-2" />}
       <FlightFacts flight={flight} showDate />
       {hasOtherFlights(flight) && (
         <button
@@ -42,7 +46,7 @@ function HomeFlight({ session, flight }: { session: RouteSession; flight: Flight
           <OtherFlights
             flight={flight}
             onPick={(variant) => {
-              session.setEnding({ kind: "flight", to: flight.to, variant });
+              session.setEnding({ kind: "flight", to: destination, variant });
               setIsChanging(false);
               toggleRef.current?.focus();
             }}

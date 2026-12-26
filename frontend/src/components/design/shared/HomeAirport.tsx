@@ -7,7 +7,7 @@ import { ChevronDown, House } from "lucide-react";
 import { CitySearch } from "@/components/design/d/CitySearch";
 import { placeOf } from "@/lib/citySearch";
 import { setHomeAirport } from "@/lib/homeAirport";
-import { listAirports } from "@/lib/sampleRouting";
+import { getAirport, listHomes } from "@/lib/sampleRouting";
 import { useHomeAirport } from "./useHomeAirport";
 
 export function HomeAirport() {
@@ -15,6 +15,7 @@ export function HomeAirport() {
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { airports } = getAirport(home);
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus();
@@ -52,7 +53,7 @@ export function HomeAirport() {
           <CitySearch
             label="Your home airport"
             placeholder="Type your home city or airport"
-            airports={listAirports()}
+            airports={listHomes()}
             exclude={[home]}
             explainExcluded={({ code }) => `${placeOf(code)} is already your home airport.`}
             onPick={(code) => {
@@ -62,6 +63,7 @@ export function HomeAirport() {
             selectedCity={placeOf(home)}
             inputRef={inputRef}
           />
+          {airports && <p className="mt-3 font-semibold">We’re comparing {airports.length} airports: {airports.join(", ")}.</p>}
           <p className="mt-3">Every search starts and ends here, unless you choose otherwise.</p>
         </div>
       )}

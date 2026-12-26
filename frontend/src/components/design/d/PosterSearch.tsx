@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { TripIdeas } from "@/components/design/a/TripIdeas";
 import { DateInput } from "@/components/design/shared/DateInput";
+import { CurrencySelect } from "@/components/design/shared/CurrencySelect";
 import { HomeAirport } from "@/components/design/shared/HomeAirport";
+import { useCurrency } from "@/components/design/shared/useCurrency";
 import { usePrefersReducedMotion } from "@/components/design/shared/usePrefersReducedMotion";
 import { placeOf, sharingCity } from "@/lib/citySearch";
 import { DEFAULT_NIGHTS, listAirports, listOrders, type SortBy } from "@/lib/sampleRouting";
@@ -25,6 +27,7 @@ const GOALS: { value: SortBy; label: string }[] = [
 export function PosterSearch() {
   const { plan, search, setSearch, ownStops, restoreOwnStops } = usePosterSearch();
   const { home, stops, date, sortBy } = plan;
+  useCurrency();
   // Counts presses, so repeating the same search still replays the check
   const [searchCount, setSearchCount] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -74,6 +77,7 @@ export function PosterSearch() {
           <header className={cn(WRAP, "relative flex flex-wrap items-center gap-x-6 pt-4")}>
             <Link href="/design/routebuilder" className="design-display flex min-h-11 items-center text-2xl font-bold">CityHopper</Link>
             <HomeAirport />
+            <CurrencySelect />
             <nav aria-label="CityHopper" className="-mx-3 flex flex-wrap lg:ml-auto">
               <Link href="/design/routebuilder" className="flex min-h-11 items-center px-3 font-medium hover:underline">
                 Build a trip flight by flight

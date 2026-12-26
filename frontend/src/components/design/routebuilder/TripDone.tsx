@@ -2,6 +2,7 @@
 
 /** The finished trip: total, map and a copyable itinerary, with the flights where the trip list is folded away. */
 
+import { BookNow } from "@/components/design/shared/BookNow";
 import { CopyText } from "@/components/design/shared/CopyItinerary";
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { RouteSketch } from "@/components/design/shared/RouteSketch";
@@ -9,7 +10,8 @@ import { placeOf } from "@/lib/citySearch";
 import { toRouteText, type Segment } from "@/lib/routePlan";
 import { cityOf, formatFare } from "@/lib/sampleRouting";
 import { formatLeft } from "./BudgetMeter";
-import { PRIMARY, SECONDARY } from "./styles";
+import { BudgetTag } from "./BudgetTag";
+import { SECONDARY, TEXT_BUTTON } from "./styles";
 import type { RouteSession } from "./useRouteSession";
 
 function SegmentRow({ segment }: { segment: Segment }) {
@@ -28,10 +30,11 @@ function SegmentRow({ segment }: { segment: Segment }) {
 }
 
 export function TripDone({ session }: { session: RouteSession }) {
-  const { plan, route, budget, fareLeft, keepAdding, isFull } = session;
+  const { plan, route, mode, budget, fareLeft, keepAdding, isFull } = session;
   const cities = plan.stops.map((s) => cityOf(s.code));
   const finish = plan.ending.kind === "flight" ? plan.ending.to : route.origin;
-  const isLoop = finish === plan.home;
+  const isLoop = cityOf(finish) === cityOf(plan.home);
+  const isWeekend = mode?.id === "weekend";
   // The map leaves out the last code, expecting it to repeat the first
   const mapCodes = [plan.home, ...plan.stops.map((s) => s.code), ...(plan.ending.kind === "flight" ? [finish] : [])];
   const mapTrip = { codes: isLoop ? mapCodes : [...mapCodes, finish] };
@@ -43,23 +46,34 @@ export function TripDone({ session }: { session: RouteSession }) {
           Your trip is {formatFare(route.price)}
         </h1>
         {budget !== null && fareLeft !== null && (
-          <p className="mt-2 text-xl font-bold">
-            {fareLeft < 0
-              ? `${formatFare(-fareLeft)} over your ${formatFare(budget)} budget`
-              : `${formatLeft(fareLeft)} of ${formatFare(budget)}`}
+          <p className="mt-2 flex flex-wrap items-center gap-3 text-xl font-bold">
+            <BudgetTag left={fareLeft} className="text-base" />
+            {fareLeft < 0 ? `Your budget is ${formatFare(budget)}` : `${formatLeft(fareLeft)} of ${formatFare(budget)}`}
           </p>
         )}
         <p className="mt-3 max-w-[60ch] text-xl">
-          {cities.join(", ")}. {route.nights} {route.nights === 1 ? "night" : "nights"},{" "}
-          {isLoop ? `back in ${placeOf(finish)}` : `finishing in ${placeOf(finish)}`}.
+          {cities.length > 1 && `${cities.join(", ")}. `}
+          {route.nights} {route.nights === 1 ? "night" : "nights"}{cities.length === 1 && ` in ${cities[0]}`},{" "}
+          {isLoop ? `finishing back home in ${placeOf(finish)}` : `finishing in ${placeOf(finish)}`}.
           {plan.stops.some((s) => s.arriveBy === "overland") && " Overland travel isn’t in the price."}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <CopyText text={toRouteText(plan)} className={PRIMARY} />
-          <button type="button" onClick={keepAdding} className={SECONDARY}>
-            {isFull ? "Change how you finish" : "Keep adding cities"}
-          </button>
+          <BookNow />
+          <CopyText text={toRouteText(plan)} className={SECONDARY} />
+          {!isWeekend && (
+            <button type="button" onClick={keepAdding} className={SECONDARY}>
+              {isFull ? "Change how you finish" : "Keep adding cities"}
+            </button>
+          )}
         </div>
+        {isWeekend && (
+          <div className="mt-6 flex flex-wrap items-center gap-x-3">
+            <h2 className="text-lg font-semibold">Want to extend your trip?</h2>
+            <button type="button" onClick={keepAdding} className={`${TEXT_BUTTON} -ml-2`}>
+              {isFull ? "Change how you finish" : "Add another city"}
+            </button>
+          </div>
+        )}
         <section className="mt-6 rounded-2xl bg-(--d-panel) px-4 py-2 lg:hidden">
           <h2 className="sr-only">Your flights</h2>
           <ol className="divide-y divide-(--d-line)">

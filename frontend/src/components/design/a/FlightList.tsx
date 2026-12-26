@@ -2,18 +2,22 @@
 
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { flightsOf } from "@/lib/sampleFlights";
-import { cityOf, formatFare, type Trip } from "@/lib/sampleRouting";
+import { cityOf, formatDay, formatFare, type Trip } from "@/lib/sampleRouting";
 
 export function FlightList({ trip }: { trip: Trip }) {
   return (
     <ol className="divide-y divide-(--d-line)">
       {flightsOf(trip).map((flight) => (
-        <li key={flight.from} className="grid gap-x-10 gap-y-2 py-5 md:grid-cols-[1fr_minmax(0,32rem)]">
-          <p className="flex justify-between gap-4 text-lg font-bold">
-            <span>{cityOf(flight.from)} to {cityOf(flight.to)}</span>
-            <span className="tabular-nums">{formatFare(flight.price)}</span>
+        <li
+          key={flight.from}
+          className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-2 py-5 md:grid-cols-[10rem_minmax(0,1fr)_auto]"
+        >
+          <p>
+            <span className="block text-lg leading-tight font-bold">{cityOf(flight.from)} to {cityOf(flight.to)}</span>
+            <span className="mt-1 block">{formatDay(flight.date, { weekday: "short" })}</span>
           </p>
-          <FlightFacts flight={flight} showDate />
+          <p className="text-right text-lg leading-tight font-bold tabular-nums md:order-last">{formatFare(flight.price)}</p>
+          <FlightFacts flight={flight} className="max-md:col-span-2" />
         </li>
       ))}
     </ol>

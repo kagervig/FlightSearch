@@ -30,6 +30,8 @@ export interface Flight {
   /** Airports where the traveller changes planes. */
   via?: string[];
   price: number;
+  /** The route searched, where one end was a whole city rather than this flight's own airport. */
+  searched?: { from: string; to: string };
 }
 
 export const SHORT_HAUL_MINUTES = 240;
@@ -88,8 +90,13 @@ export function flightAt(from: string, to: string, date: string, variant: number
   return flights[variant] ?? flights[0];
 }
 
-export function hasOtherFlights({ from, to, date }: Flight): boolean {
-  return flightsBetween(from, to, date).length > 1;
+/** Every flight that could take this one's place, itself included. */
+export function alternativesTo({ from, to, date, searched = { from, to } }: Flight): Flight[] {
+  return flightsBetween(searched.from, searched.to, date);
+}
+
+export function hasOtherFlights(flight: Flight): boolean {
+  return alternativesTo(flight).length > 1;
 }
 
 /** The flights of a multi-city trip, which always takes the cheapest on each leg. */

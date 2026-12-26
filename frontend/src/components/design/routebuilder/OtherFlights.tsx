@@ -1,13 +1,13 @@
 /** Every flight on one route and day, for swapping the one that was picked. */
 
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
-import { flightsBetween, type Flight } from "@/lib/sampleFlights";
+import { alternativesTo, type Flight } from "@/lib/sampleFlights";
 import { formatFare } from "@/lib/sampleRouting";
 
 export function OtherFlights({ flight, onPick }: { flight: Flight; onPick: (variant: number) => void }) {
   return (
     <ul className="divide-y divide-(--d-line) border-t border-(--d-line)">
-      {flightsBetween(flight.from, flight.to, flight.date).map((other) => {
+      {alternativesTo(flight).map((other) => {
         const isPicked = other.variant === flight.variant;
         return (
           <li key={other.variant}>

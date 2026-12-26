@@ -130,7 +130,7 @@ export function CitySearch({
               className={cn("flex min-h-12 cursor-pointer items-center gap-2 px-4", i === activeIndex && "bg-(--d-mark)")}
             >
               <span className="flex-1"><strong>{placeOf(a.code)}</strong>, {a.country}</span>
-              <span className="text-(--d-soft)">{a.code}</span>
+              <span className="text-(--d-soft)">{a.airports ? `All ${a.airports.length} airports` : a.code}</span>
             </li>
           ))}
         </ul>

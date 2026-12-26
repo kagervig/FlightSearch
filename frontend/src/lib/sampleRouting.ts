@@ -8,6 +8,7 @@
 
 import { AIRPORT_DETAILS } from "./sampleAirportDetails";
 import { EXTRA_AIRPORTS } from "./sampleHopAirports";
+import { formatMoney } from "./currency";
 import { getFlightSource } from "./flightSource";
 import { formatDuration } from "./utils";
 
@@ -20,6 +21,8 @@ export interface SampleAirport extends Coordinates {
   code: string;
   city: string;
   country: string;
+  /** The airports searched together, where this stands for a whole city. */
+  airports?: string[];
 }
 
 export interface Stop {
@@ -122,6 +125,11 @@ export function listAirports(): SampleAirport[] {
   return getFlightSource()?.airports ?? ALL_SAMPLE_AIRPORTS;
 }
 
+/** Everywhere that can be home: airports, and whole cities that have several. */
+export function listHomes(): SampleAirport[] {
+  return getFlightSource()?.homes ?? ALL_SAMPLE_AIRPORTS;
+}
+
 /** Looks up an airport, failing loudly because every code here comes from a known list. */
 export function getAirport(code: string): SampleAirport {
   const airport = getFlightSource()?.airportByCode.get(code) ?? AIRPORT_BY_CODE.get(code);
@@ -162,12 +170,9 @@ export function formatDay(isoDate: string, options: Intl.DateTimeFormatOptions =
   });
 }
 
-export function currencySymbol(): string {
-  return getFlightSource()?.currencySymbol ?? "£";
-}
-
 export function formatFare(amount: number): string {
-  return `${currencySymbol()}${amount.toLocaleString("en-GB")}`;
+  // Only the database's fares are in US dollars; the samples were made up in pounds
+  return getFlightSource() ? formatMoney(amount) : `£${amount.toLocaleString("en-GB")}`;
 }
 
 /** Every permutation of the items, beginning with the order they were given in. */
@@ -222,7 +227,8 @@ export function legBetween(from: string, to: string, date: string): TripLeg {
 }
 
 export function priceTrip(home: string, stops: Stop[], departureDate: string): Trip {
-  const codes = [home, ...stops.map((s) => s.code), home];
+  // With nowhere to go there is nothing to fly
+  const codes = stops.length > 0 ? [home, ...stops.map((s) => s.code), home] : [home];
   let date = departureDate;
   const legs = codes.slice(1).map((to, i) => {
     const leg = legBetween(codes[i], to, date);

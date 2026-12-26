@@ -6,15 +6,16 @@ import { useState } from "react";
 import { CitySearch } from "@/components/design/d/CitySearch";
 import { placeOf, sharingCity } from "@/lib/citySearch";
 import { flightsBetween } from "@/lib/sampleFlights";
-import { cityOf, formatDay, formatFare, listAirports } from "@/lib/sampleRouting";
+import { cityOf, formatDay, formatFare, listAirports, listHomes } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
+import { BudgetTag } from "./BudgetTag";
 import { CityFlights } from "./CityFlights";
 import { FlightChoice } from "./FlightChoice";
 import { ListControls } from "./ListControls";
 import { SECONDARY } from "./styles";
 import type { Direction, RouteSession } from "./useRouteSession";
 
-const CHOICE = "min-h-16 rounded-2xl border-2 border-(--d-ink) px-5 text-left sm:min-w-44";
+const CHOICE = "min-h-16 rounded-2xl border-2 border-(--d-ink) px-5 py-2 text-left sm:min-w-44";
 
 function HomeFlights({ session, hasFinish }: { session: RouteSession; hasFinish: boolean }) {
   const { plan, route, fareLeft, setEnding } = session;
@@ -25,8 +26,8 @@ function HomeFlights({ session, hasFinish }: { session: RouteSession; hasFinish:
       <CitySearch
         label="Fly back to"
         placeholder="Type a city or airport"
-        airports={listAirports()}
-        exclude={[...sharingCity([route.origin]), destination]}
+        airports={listHomes()}
+        exclude={[...listHomes().filter((a) => a.city === cityOf(route.origin)).map((a) => a.code), destination]}
         explainExcluded={({ code, city }) =>
           code === destination ? `You’re already looking at flights to ${placeOf(code)}.` : `You’re leaving from ${city}.`
         }
@@ -41,6 +42,7 @@ function HomeFlights({ session, hasFinish }: { session: RouteSession; hasFinish:
             flights={[flight]}
             price={flight.price}
             fareLeft={fareLeft}
+            hasBudgetTag
             onPick={() => setEnding({ kind: "flight", to: destination, variant: flight.variant })}
           />
         ))}
@@ -79,9 +81,9 @@ function Overland({ session }: { session: RouteSession }) {
 }
 
 export function NextStep({ session }: { session: RouteSession }) {
-  const { plan, route, mode, isFull, settings, setDirection, setEnding } = session;
+  const { plan, route, mode, fareLeft, isFull, settings, setDirection, setEnding } = session;
   const direction = isFull ? "home" : session.direction;
-  const isOpenEnded = mode?.id === "backpack" || mode?.id === "date";
+  const isOpenEnded = mode?.id === "budget" || mode?.id === "date";
   const city = cityOf(route.origin);
   const [cheapestHome] = flightsBetween(route.origin, plan.home, route.leaveDate);
   const directions: { value: Direction; label: string; note: string }[] = [
@@ -110,6 +112,7 @@ export function NextStep({ session }: { session: RouteSession }) {
           >
             <span className="block text-lg leading-tight font-bold">{label}</span>
             <span className="block">{note}</span>
+            {value === "home" && fareLeft !== null && <BudgetTag left={fareLeft - cheapestHome.price} className="mt-1 mb-2 -ml-1" />}
           </button>
         ))}
         {isOpenEnded && (

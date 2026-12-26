@@ -4,7 +4,7 @@
  */
 
 import type { FlightSource, NetworkAirport } from "./flightSource";
-import { regionOfCountry } from "./regions";
+import { CITY_SERVED, regionOfCountry } from "./regions";
 import type { Flight } from "./sampleFlights";
 import { distanceKm, formatClock, shiftIsoDate } from "./sampleRouting";
 
@@ -58,13 +58,13 @@ const CRUISE_KMH = 852;
 const TAXI_MINUTES = 21;
 // Outweighs any fare, so a route has as few stops as it can and only then the lowest price
 const STOP_COST = 1_000_000;
-const DATABASE_CURRENCY = "$";
 
 export function createFlightNetwork(data: FlightNetworkData): FlightSource {
   const timetable = toTimetable(data);
   const entries = new Map(data.airports.map((a) => [a.code, a]));
   const airports = toAirports(data.airports, timetable);
-  const airportByCode = new Map(airports.map((a) => [a.code, a]));
+  const homes = withWholeCities(airports);
+  const airportByCode = new Map(homes.map((a) => [a.code, a]));
   const flightCache = new Map<string, Flight[]>();
   const routeCache = new Map<string, Map<string, string>>();
 
@@ -127,6 +127,11 @@ export function createFlightNetwork(data: FlightNetworkData): FlightSource {
     if (cached) return cached;
     const [origin, destination] = [airportByCode.get(from), airportByCode.get(to)];
     if (!origin || !destination || from === to) return [];
+    if (origin.airports || destination.airports) {
+      const flights = flightsBetweenCities(origin, destination, date);
+      flightCache.set(key, flights);
+      return flights;
+    }
 
     const flights = findJourneys(from, to, date).map((journey, variant): Flight => {
       const departs = journey.planes[0].departs;
@@ -158,7 +163,21 @@ export function createFlightNetwork(data: FlightNetworkData): FlightSource {
     return flights;
   }
 
-  return { airports, airportByCode, flightsBetween, currencySymbol: DATABASE_CURRENCY };
+  /** Every airport at both ends compared together, keeping only the flights with the fewest stops. */
+  function flightsBetweenCities(origin: NetworkAirport, destination: NetworkAirport, date: string): Flight[] {
+    const flights = (origin.airports ?? [origin.code]).flatMap((from) =>
+      (destination.airports ?? [destination.code]).flatMap((to) => flightsBetween(from, to, date))
+    );
+    const stopsOf = ({ via = [] }: Flight) => via.length;
+    const fewestStops = Math.min(...flights.map(stopsOf));
+    return flights
+      .filter((flight) => stopsOf(flight) === fewestStops)
+      .sort((a, b) => a.price - b.price || a.minutes - b.minutes)
+      .slice(0, fewestStops > 0 ? MAX_CONNECTING_OPTIONS : undefined)
+      .map((flight, variant) => ({ ...flight, variant, searched: { from: origin.code, to: destination.code } }));
+  }
+
+  return { airports, airportByCode, homes, flightsBetween };
 }
 
 function toTimetable({ airports, airlines, flights }: FlightNetworkData): Timetable {
@@ -197,7 +216,8 @@ function toAirports(entries: AirportEntry[], timetable: Timetable): NetworkAirpo
   const countryOfCity = new Map<string, string>();
   return busiestFirst
     .filter(({ code }) => reachable.has(code) && returnable.has(code))
-    .map(({ code, name, city, country, lat, lng, timezone }) => {
+    .map(({ code, name, city: filedCity, country, lat, lng, timezone }) => {
+      const city = CITY_SERVED[code] ?? filedCity;
       // The busiest city keeps the plain name, so only the lesser-known Birmingham is spelled out
       if (!countryOfCity.has(city)) countryOfCity.set(city, country);
       const isNamesake = countryOfCity.get(city) !== country;
@@ -207,6 +227,19 @@ function toAirports(entries: AirportEntry[], timetable: Timetable): NetworkAirpo
         region: regionOfCountry(country, timezone),
       };
     });
+}
+
+/** Adds each city with several airports as a place of its own, just ahead of its busiest airport. */
+function withWholeCities(airports: NetworkAirport[]): NetworkAirport[] {
+  const codesByCity = new Map<string, string[]>();
+  for (const { city, code } of airports) codesByCity.set(city, [...(codesByCity.get(city) ?? []), code]);
+  return airports.flatMap((airport) => {
+    const { city, code } = airport;
+    const codes = codesByCity.get(city)!;
+    if (codes.length === 1 || codes[0] !== code) return [airport];
+    // The star keeps it apart from airport codes, and it has no spaces so that it can be part of an element's id
+    return [{ ...airport, code: `${city.replace(/\W+/g, "-")}*`, name: city, airports: codes }, airport];
+  });
 }
 
 function reach(start: string, neighborsOf: (code: string) => Iterable<string>): Set<string> {

@@ -22,18 +22,15 @@ import {
 import { createHistoryStore } from "@/lib/historyStore";
 import { readFromTab, saveToTab } from "@/lib/tabStorage";
 import { getHomeAirport, setHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
+import { subscribeToCurrency } from "@/lib/currency";
 import { placeOf } from "@/lib/citySearch";
 import { DEFAULT_LEAD_DAYS, DEFAULT_NIGHTS, SAMPLE_HOME, cityOf, formatFare, shiftIsoDate, todayIso } from "@/lib/sampleRouting";
+import { currentPlan as planOf, hasStarted, switchFlow, type FlowTrip } from "@/lib/tripFlows";
 import { MODES, type Mode, type ModeId } from "./modes";
 
 const MAX_UNDO = 30;
-const STORAGE_KEY = "routeBuilder";
-const START: RoutePlan = {
-  home: SAMPLE_HOME,
-  date: shiftIsoDate(todayIso(), DEFAULT_LEAD_DAYS),
-  stops: [],
-  ending: { kind: "open" },
-};
+const STORAGE_KEY = "routeBuilderTrips";
+const START_DATE = shiftIsoDate(todayIso(), DEFAULT_LEAD_DAYS);
 
 export type Direction = "onward" | "home" | "overland";
 
@@ -48,63 +45,90 @@ interface Notice {
   /** How many stops the message sits below, which keeps it out from above the controls in use. */
   afterStops: number;
   /** The trip before a change of home, which rewrites every undo step and so needs its own way back. */
-  beforeHome?: Pick<Session, "plans" | "pending">;
+  beforeHome?: Pick<Session, "plans" | "pending" | "savedTrips">;
 }
 
-interface Session {
+/** Everything that belongs to one trip, and is put away when the traveller plans a different kind. */
+export interface ModeTrip extends FlowTrip {
+  settings: ListSettings;
+  openRegions: string[];
+  direction: Direction;
+}
+
+type SavedTrips = Partial<Record<ModeId, ModeTrip>>;
+
+interface Session extends ModeTrip {
   modeId: ModeId | null;
   /** On the start screen, which can be reopened while a trip is in progress. */
   isChoosing: boolean;
-  /** Oldest first; the last is current and the rest are for undo. */
-  plans: RoutePlan[];
-  /** The city picked but still waiting for its length of stay to be confirmed. */
-  pending: PlannedStop | null;
-  settings: ListSettings;
+  /** Trips of the other kinds, waiting to be picked up again. */
+  savedTrips: SavedTrips;
+  /** The date the next trip starts with. */
+  startDate: string;
   budget: number | null;
   /** The traveller set the budget, so picking another starting point shouldn't replace it. */
   isBudgetOwn: boolean;
   weekendNights: number;
-  openRegions: string[];
-  direction: Direction;
   /** What an edit did to later flights. */
   notice: Notice | null;
+}
+
+function emptyTrip(home: string, date: string, mode?: Mode): ModeTrip {
+  return {
+    plans: [{ home, date, stops: [], ending: { kind: "open" } }],
+    pending: null,
+    settings: { haul: mode?.haul ?? "any", sortBy: "price", isGrouped: mode?.isGrouped ?? false },
+    openRegions: [],
+    direction: "onward",
+  };
+}
+
+function tripOf({ plans, pending, settings, openRegions, direction }: Session): ModeTrip {
+  return { plans, pending, settings, openRegions, direction };
 }
 
 const INITIAL: Session = {
   modeId: null,
   isChoosing: true,
-  plans: [START],
-  pending: null,
-  settings: { haul: "any", sortBy: "price", isGrouped: false },
+  savedTrips: {},
+  startDate: START_DATE,
+  ...emptyTrip(SAMPLE_HOME, START_DATE),
   budget: null,
   isBudgetOwn: false,
   weekendNights: 2,
-  openRegions: [],
-  direction: "onward",
   notice: null,
 };
 
-function planOf({ plans }: Session): RoutePlan {
-  return plans[plans.length - 1];
+/** Moves a trip, and the undo steps behind it, to another home. */
+function moveTrip<T extends FlowTrip>(trip: T, home: string): T {
+  const plans = trip.plans.map((plan) => changeHome(plan, home));
+  const { pending } = trip;
+  const isPendingHome = pending !== null && cityOf(pending.code) === cityOf(home);
+  const isFirstFlight = pending?.arriveBy === "flight" && planOf({ plans, pending }).stops.length === 0;
+  return {
+    ...trip,
+    plans,
+    pending: isPendingHome ? null : pending && { ...pending, variant: isFirstFlight ? 0 : pending.variant },
+  };
 }
 
-/** Moves a saved trip, and the undo steps behind it, to the current home. */
+function mapTrips(trips: SavedTrips, change: (trip: ModeTrip) => ModeTrip): SavedTrips {
+  return Object.fromEntries(Object.entries(trips).map(([id, trip]) => [id, change(trip)]));
+}
+
 function withCurrentHome(session: Session): Session {
   const home = getHomeAirport();
   const before = planOf(session);
   if (before.home === home) return session;
-  const plans = session.plans.map((plan) => changeHome(plan, home));
-  const after = plans[plans.length - 1];
-  const { pending } = session;
-  const isPendingHome = pending !== null && cityOf(pending.code) === cityOf(home);
-  const isFirstFlight = pending?.arriveBy === "flight" && after.stops.length === 0;
+  const moved = moveTrip(session, home);
+  const after = planOf(moved);
+  const { plans, pending, savedTrips } = session;
   return {
-    ...session,
-    plans,
-    pending: isPendingHome ? null : pending && { ...pending, variant: isFirstFlight ? 0 : pending.variant },
+    ...moved,
+    savedTrips: mapTrips(savedTrips, (trip) => moveTrip(trip, home)),
     notice:
       before.stops.length > 0
-        ? { text: describeHomeChange(before, after), afterStops: 0, beforeHome: { plans: session.plans, pending } }
+        ? { text: describeHomeChange(before, after), afterStops: 0, beforeHome: { plans, pending, savedTrips } }
         : null,
   };
 }
@@ -116,20 +140,26 @@ function describeHomeChange(before: RoutePlan, after: RoutePlan): string {
   return `Your trip now starts from ${placeOf(after.home)}.${dropped} ${total}`;
 }
 
-/** A fresh visit opens on the start screen, which offers the tab's last trip if it has any stops. */
+/** A fresh visit opens on the start screen, which offers the trips this tab was planning. */
 function readLastTrip(): Session {
   const saved = readFromTab<Session>(STORAGE_KEY);
-  return saved && planOf(saved).stops.length > 0 ? { ...saved, isChoosing: true, notice: null } : INITIAL;
+  return saved ? { ...saved, isChoosing: true, notice: null } : INITIAL;
 }
 
 const store = createHistoryStore<Session>(STORAGE_KEY, INITIAL, readLastTrip, withCurrentHome);
 const subscribeToSession = subscribeWithHome(store, withCurrentHome);
 
 function subscribe(listener: () => void) {
-  return subscribeToSession(() => {
+  const unsubscribe = subscribeToSession(() => {
     saveToTab(STORAGE_KEY, store.get());
     listener();
   });
+  // A message on screen quotes totals in the currency it was written in
+  const unsubscribeCurrency = subscribeToCurrency(() => store.set({ ...store.get(), notice: null }));
+  return () => {
+    unsubscribeCurrency();
+    unsubscribe();
+  };
 }
 
 /** Names the decision on screen. A change of step is what Back should return to. */
@@ -177,14 +207,17 @@ export function useRouteSession() {
     canUndo: session.plans.length > 1 || session.pending !== null,
 
     chooseMode(mode: Mode) {
-      const { modeId, isBudgetOwn, settings, budget, direction } = session;
-      if (mode.id === modeId) return update({ isChoosing: false });
+      const { modeId, isBudgetOwn, budget, savedTrips, startDate } = session;
+      if (mode.id === modeId && hasStarted(session)) return update({ isChoosing: false });
+      const fresh = emptyTrip(plan.home, startDate, mode);
+      const { current, saved } = switchFlow(modeId, tripOf(session), savedTrips, mode.id, fresh);
       update({
         modeId: mode.id,
         isChoosing: false,
-        settings: { ...settings, haul: mode.haul, isGrouped: mode.isGrouped },
+        ...current,
+        savedTrips: saved,
         budget: isBudgetOwn ? budget : mode.budget,
-        direction: direction === "overland" && !mode.hasOverland ? "onward" : direction,
+        notice: null,
       });
     },
     reopenStart: () => update({ isChoosing: true }),
@@ -202,7 +235,13 @@ export function useRouteSession() {
       if (session.pending) return update({ pending: null });
       if (session.plans.length > 1) update({ plans: session.plans.slice(0, -1), notice: null });
     },
-    setDate: (date: string) => edit({ ...plan, date }, 0),
+    /** Sets the date for new trips, leaving a trip in progress on its own dates. */
+    setStartDate: (startDate: string) =>
+      update(hasStarted(session) ? { startDate } : { startDate, plans: [{ ...plan, date: startDate }] }),
+    setDate(date: string) {
+      edit({ ...plan, date }, 0);
+      update({ startDate: date });
+    },
     confirmStay() {
       if (session.pending) commit(addStop(plan, session.pending), { direction: "onward" });
     },
