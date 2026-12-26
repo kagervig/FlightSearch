@@ -1,10 +1,11 @@
 "use client";
 
-/** City illustration, with a plain landscape for cities that don't have their own yet. */
+/** City or country illustration, with a plain landscape for countries that have neither. */
 
 import { CityScene, SCENE_CODES } from "@/components/design/a/CityScene";
 import { useIsNight } from "@/components/design/shared/DesignShell";
-import { cityOf, hashUnit } from "@/lib/sampleRouting";
+import { pickScene } from "@/lib/posterScenes";
+import { getAirport, hashUnit } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 
 const LANDSCAPES = [
@@ -16,7 +17,7 @@ const LANDSCAPES = [
 
 export function Poster({ code, className }: { code: string; className?: string }) {
   const isNight = useIsNight();
-  const sceneCode = [...SCENE_CODES].find((c) => cityOf(c) === cityOf(code));
+  const sceneCode = pickScene(getAirport(code), SCENE_CODES);
   if (sceneCode) return <CityScene code={sceneCode} className={className} />;
   const { sky, sun, far, near } = LANDSCAPES[Math.floor(hashUnit(code) * LANDSCAPES.length)];
   const lean = Math.round(hashUnit(`${code}hill`) * 120);
