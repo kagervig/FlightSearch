@@ -20,12 +20,14 @@ import {
   type WeekendOption,
 } from "@/lib/routePlan";
 import { createHistoryStore } from "@/lib/historyStore";
+import { readFromTab, saveToTab } from "@/lib/tabStorage";
 import { getHomeAirport, setHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
 import { placeOf } from "@/lib/citySearch";
 import { DEFAULT_NIGHTS, SAMPLE_DATE, SAMPLE_HOME, cityOf, formatFare } from "@/lib/sampleRouting";
 import { MODES, type Mode, type ModeId } from "./modes";
 
 const MAX_UNDO = 30;
+const STORAGE_KEY = "routeBuilder";
 const START: RoutePlan = { home: SAMPLE_HOME, date: SAMPLE_DATE, stops: [], ending: { kind: "open" } };
 
 export type Direction = "onward" | "home" | "overland";
@@ -109,8 +111,21 @@ function describeHomeChange(before: RoutePlan, after: RoutePlan): string {
   return `Your trip now starts from ${placeOf(after.home)}.${dropped} ${total}`;
 }
 
-const store = createHistoryStore<Session>("routeBuilder", INITIAL, undefined, withCurrentHome);
-const subscribe = subscribeWithHome(store, withCurrentHome);
+/** A fresh visit opens on the start screen, which offers the tab's last trip if it has any stops. */
+function readLastTrip(): Session {
+  const saved = readFromTab<Session>(STORAGE_KEY);
+  return saved && planOf(saved).stops.length > 0 ? { ...saved, isChoosing: true, notice: null } : INITIAL;
+}
+
+const store = createHistoryStore<Session>(STORAGE_KEY, INITIAL, readLastTrip, withCurrentHome);
+const subscribeToSession = subscribeWithHome(store, withCurrentHome);
+
+function subscribe(listener: () => void) {
+  return subscribeToSession(() => {
+    saveToTab(STORAGE_KEY, store.get());
+    listener();
+  });
+}
 
 /** Names the decision on screen. A change of step is what Back should return to. */
 function stepOf(session: Session): string {

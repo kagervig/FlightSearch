@@ -41,7 +41,7 @@ function TripInProgress({ session }: { session: RouteSession }) {
         <span className="block font-bold">Your trip so far, {formatFare(route.price)}</span>
         {[plan.home, ...plan.stops.map((s) => s.code)].map(cityOf).join(" to ")}
       </p>
-      <button type="button" onClick={closeStart} className={PRIMARY}>Back to your trip</button>
+      <button type="button" onClick={closeStart} className={PRIMARY}>Continue building your trip</button>
     </div>
   );
 }
