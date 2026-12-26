@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,6 +32,7 @@ import com.kristian.flightsearch.routestack.RouteStackClient;
 import com.kristian.flightsearch.routestack.RouteStackFlightIndexBuilder;
 
 import io.javalin.Javalin;
+import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 
 public class Server {
@@ -40,7 +42,7 @@ public class Server {
     // This is efficient because we don't reload data for every request
     private static FlightGraph flightNetwork; // Graph structure: airports connected by flights
     private static AirportStore airportStore; // Provides airport lookup by code
-    private static FlightNetwork flightNetworkData; // Every flight in the form the browser searches
+    private static Collection<Flight> allFlights; // Every flight at its quiet-day fare
     private static HashMap<String, ArrayList<Flight>> flightIndex; // Flights indexed by route (e.g., "JFKLAX")
 
     // Instantiated at startup; getToken() is called lazily on first use.
@@ -204,17 +206,30 @@ public class Server {
         HashMap<String, Flight> flightList = flightStore.readFlights();
 
         flightIndex = FlightGenerator.flightMapper(flightList);
-        flightNetworkData = FlightNetwork.from(flightList.values());
+        allFlights = flightList.values();
 
         FlightGraph.addFlightEdges(flightNetwork, flightIndex);
 
         // System.out.println("Loaded " + airports.length + " airports and " + flightList.size() + " flights");
     }
 
+    /** The optional "date" parameter. Null when it is missing. */
+    private static LocalDate getDateParam(Context ctx) {
+        String date = ctx.queryParam("date");
+        if (date == null || date.isBlank()) return null;
+        try {
+            return LocalDate.parse(date.trim());
+        } catch (DateTimeParseException e) {
+            throw new BadRequestResponse("Invalid date format — use YYYY-MM-DD");
+        }
+    }
+
+    /** GET /api/flights/network?date=2027-07-02 — fares are for the date, or for a quiet day without one. */
     private static void getFlightNetwork(Context ctx) {
+        FlightNetwork network = FlightNetwork.from(allFlights, getDateParam(ctx));
         // The flights only change when the server restarts and loads the database again
         ctx.header("Cache-Control", "public, max-age=3600");
-        ctx.json(flightNetworkData);
+        ctx.json(network);
     }
 
     private static boolean isLiveRequest(Context ctx) {
@@ -256,8 +271,9 @@ public class Server {
         List<String> exclude = (excludeParam != null && !excludeParam.isBlank())
             ? List.of(excludeParam.split(","))
             : List.of();
+        LocalDate date = getDateParam(ctx);
         try (Connection conn = DatabaseManager.getDataSource().getConnection()) {
-            ctx.json(RouteStore.searchFlights(origin, exclude, conn));
+            ctx.json(RouteStore.searchFlights(origin, exclude, date, conn));
         } catch (SQLException e) {
             ctx.status(500).json(Map.of("error", e.getMessage()));
         }
@@ -270,8 +286,9 @@ public class Server {
             ctx.status(400).json(Map.of("error", "from and home are required"));
             return;
         }
+        LocalDate date = getDateParam(ctx);
         try (Connection conn = DatabaseManager.getDataSource().getConnection()) {
-            ctx.json(RouteStore.routeHome(from, home, flightNetwork, conn));
+            ctx.json(RouteStore.routeHome(from, home, date, flightNetwork, conn));
         } catch (SQLException e) {
             ctx.status(500).json(Map.of("error", e.getMessage()));
         }
@@ -671,14 +688,14 @@ public class Server {
         MultiCitySearch multiCitySearch = new MultiCitySearch(airportStore, activeIndex);
         ArrayList<Route> validRoutes = isLive
                 ? multiCitySearch.searchOnDates(from, destinations, optimizeBy, departureDate, daysAtAirport)
-                : multiCitySearch.search(from, destinations, optimizeBy);
+                : multiCitySearch.searchWithDateFares(from, destinations, optimizeBy, departureDate, daysAtAirport);
 
         // Connection search via Dijkstra is only available in DB mode — it validates
         // time gaps between flights, which requires real schedule data not present in
         // RouteStack responses.
         if (validRoutes.isEmpty() && !isLive) {
             validRoutes = multiCitySearch.searchByDateWithConnections(
-                    from, destinations, optimizeBy, flightNetwork);
+                    from, destinations, optimizeBy, flightNetwork, departureDate, daysAtAirport);
         }
 
         if (validRoutes.isEmpty()) {
@@ -696,25 +713,11 @@ public class Server {
 
             List<Map<String, Object>> legs = new ArrayList<>();
             String[] airports = route.getAirports();
-            ArrayList<ArrayList<Flight>> allFlights = route.getFlights();
+            ArrayList<ArrayList<Flight>> flightsByLeg = route.getFlights();
 
-            // Build one date per actual leg, including connection legs.
-            // Connection legs advance by 0 (same-day) or 1 (overnight); intended
-            // destination legs advance by daysAtAirport + 1.
-            LocalDate[] legDates = new LocalDate[allFlights.size()];
-            LocalDate current = departureDate;
-            for (int i = 0; i < allFlights.size(); i++) {
-                legDates[i] = current;
-                if (i < allFlights.size() - 1) {
-                    if (route.isConnectionLeg(i)) {
-                        current = current.plusDays(route.isOvernightConnectionLeg(i) ? 1 : 0);
-                    } else {
-                        current = current.plusDays(daysAtAirport.getOrDefault(airports[i + 1], 0) + 1);
-                    }
-                }
-            }
+            LocalDate[] legDates = route.computeLegDates(departureDate, daysAtAirport);
 
-            for (int i = 0; i < allFlights.size(); i++) {
+            for (int i = 0; i < flightsByLeg.size(); i++) {
                 Map<String, Object> leg = new HashMap<>();
                 leg.put("from", airports[i]);
                 leg.put("to", airports[i + 1]);
@@ -725,7 +728,7 @@ public class Server {
                     leg.put("isOvernightConnection", route.isOvernightConnectionLeg(i));
                 }
 
-                ArrayList<Flight> legFlights = allFlights.get(i);
+                ArrayList<Flight> legFlights = flightsByLeg.get(i);
                 // Resolve airport metadata from the store using the leg's airport codes,
                 // not from the flight object — flight templates can have wrong cities when
                 // flight numbers are shared across routes in the seed data.

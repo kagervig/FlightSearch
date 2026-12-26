@@ -25,6 +25,10 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("MultiCitySearch Tests")
 class MultiCitySearchTest {
 
+    private static final LocalDate QUIET_TUESDAY = LocalDate.of(2027, 2, 23);
+    private static final LocalDate AUGUST_FRIDAY = LocalDate.of(2027, 8, 6);
+
+
     private HashMap<String, ArrayList<Flight>> flightIndex;
     private Airport jfk;
     private Airport lhr;
@@ -373,7 +377,7 @@ class MultiCitySearchTest {
     void connectionSearchFindsRouteViaConnection() {
         MultiCitySearch mcs = new MultiCitySearch(null, connectionFlightIndex);
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         assertFalse(routes.isEmpty(), "Expected at least one route via UIO connection");
         boolean hasUio = routes.stream()
@@ -386,7 +390,7 @@ class MultiCitySearchTest {
     void connectionSearchSetsIsConnectionLegFlag() {
         MultiCitySearch mcs = new MultiCitySearch(null, connectionFlightIndex);
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         Route routeViaUio = routes.stream()
                 .filter(r -> Arrays.asList(r.getAirports()).contains("UIO"))
@@ -410,7 +414,7 @@ class MultiCitySearchTest {
     void connectionSearchRejectsInsufficientConnectionTime() {
         MultiCitySearch mcs = new MultiCitySearch(null, connectionIndexWith(uioGyeInvalid));
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         // No route should contain the LHR→UIO→GYE sequence; the invalid gap rejects it
         boolean hasLhrUioGye = routes.stream().anyMatch(r -> {
@@ -428,7 +432,7 @@ class MultiCitySearchTest {
     void connectionSearchAcceptsValidSameDayConnection() {
         MultiCitySearch mcs = new MultiCitySearch(null, connectionIndexWith(uioGyeValid));
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         boolean hasUio = routes.stream()
                 .anyMatch(r -> Arrays.asList(r.getAirports()).contains("UIO"));
@@ -441,7 +445,7 @@ class MultiCitySearchTest {
         // uioGyeNextDay departs 08:00; LHR→UIO arrives ~12:00 → gap = -4h → overnight valid
         MultiCitySearch mcs = new MultiCitySearch(null, connectionIndexWith(uioGyeNextDay));
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         boolean hasLhrUioGye = routes.stream().anyMatch(r -> {
             List<String> airports = Arrays.asList(r.getAirports());
@@ -459,7 +463,7 @@ class MultiCitySearchTest {
         // uioGyeZeroGap departs 12:00; LHR→UIO arrives 12:00 → gap = 0 → invalid (not overnight, not > 2h)
         MultiCitySearch mcs = new MultiCitySearch(null, connectionIndexWith(uioGyeZeroGap));
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         // The LHR→UIO→GYE sequence specifically must not appear (zero gap)
         boolean hasLhrUioGye = routes.stream().anyMatch(r -> {
@@ -481,7 +485,7 @@ class MultiCitySearchTest {
 
         MultiCitySearch mcs = new MultiCitySearch(null, noUioIndex);
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         assertTrue(routes.isEmpty());
     }
@@ -491,7 +495,7 @@ class MultiCitySearchTest {
     void connectionSearchAllRoutesStartAndEndAtHome() {
         MultiCitySearch mcs = new MultiCitySearch(null, connectionFlightIndex);
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         for (Route r : routes) {
             String[] airports = r.getAirports();
@@ -505,7 +509,7 @@ class MultiCitySearchTest {
     void connectionSearchStoresIntendedAirports() {
         MultiCitySearch mcs = new MultiCitySearch(null, connectionFlightIndex);
         ArrayList<Route> routes = mcs.searchByDateWithConnections(
-                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph);
+                "JFK", new String[]{"LHR", "GYE"}, "price", connectionGraph, QUIET_TUESDAY, Map.of());
 
         Route routeViaUio = routes.stream()
                 .filter(r -> Arrays.asList(r.getAirports()).contains("UIO"))
@@ -517,5 +521,24 @@ class MultiCitySearchTest {
         assertFalse(intended.contains("UIO"), "UIO should not appear in intended airports");
         assertTrue(intended.contains("LHR"));
         assertTrue(intended.contains("GYE"));
+    }
+
+    @Test
+    @DisplayName("searchWithDateFares charges more for a busy date than a quiet one")
+    void searchWithDateFaresDependsOnTheDate() {
+        MultiCitySearch mcs = new MultiCitySearch(null, flightIndex);
+        Route quiet = mcs.searchWithDateFares("JFK", new String[]{"LHR"}, "price", QUIET_TUESDAY, Map.of("LHR", 3)).get(0);
+        Route busy = mcs.searchWithDateFares("JFK", new String[]{"LHR"}, "price", AUGUST_FRIDAY, Map.of("LHR", 3)).get(0);
+        assertTrue(busy.getCheapestTotalPrice() > quiet.getCheapestTotalPrice());
+    }
+
+    @Test
+    @DisplayName("searchByDateWithConnections charges more for a busy date than a quiet one")
+    void connectionSearchDependsOnTheDate() {
+        MultiCitySearch mcs = new MultiCitySearch(null, connectionFlightIndex);
+        String[] cities = {"LHR", "GYE"};
+        Route quiet = mcs.searchByDateWithConnections("JFK", cities, "price", connectionGraph, QUIET_TUESDAY, Map.of()).get(0);
+        Route busy = mcs.searchByDateWithConnections("JFK", cities, "price", connectionGraph, AUGUST_FRIDAY, Map.of()).get(0);
+        assertTrue(busy.getCheapestTotalPrice() > quiet.getCheapestTotalPrice());
     }
 }

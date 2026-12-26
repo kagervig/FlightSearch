@@ -118,6 +118,26 @@ Drop all tables (to reset before re-seeding):
 ./backend/scripts/drop_tables.sh "<connection-string>"
 ```
 
+#### Realistic flights and fares
+
+`backend/scripts/flight_seeder/` rebuilds the flights already in a database. It moves closed airlines' flights to airlines that still fly, gives every flight an aircraft its airline owns and that has the range, adds missing airports and routes, and sets fares in US dollars. Running it twice changes nothing the second time.
+
+```bash
+cd backend/scripts/flight_seeder
+python3 seed_flights.py "<connection-string>"           # report what would change
+python3 seed_flights.py "<connection-string>" --apply   # write it, then restart the backend
+python3 -m unittest                                     # tests
+```
+
+`ticket_price` holds the fare for a quiet day. The backend adds a surcharge for the date being searched (`pricing/DateFares.java`), so the API always returns the final price. These endpoints take a date:
+
+| Endpoint                 | Parameter       | Without it       |
+| ------------------------ | --------------- | ---------------- |
+| `/api/flights/multicity` | `departureDate` | Rejected         |
+| `/api/routes/search`     | `date`          | Quiet-day fares  |
+| `/api/routes/home`       | `date`          | Quiet-day fares  |
+| `/api/flights/network`   | `date`          | Quiet-day fares  |
+
 #### Useful Database Commands
 
 | Task                   | Command                                                    |

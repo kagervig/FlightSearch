@@ -1,5 +1,6 @@
 package com.kristian.flightsearch;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -9,6 +10,7 @@ import java.util.Map;
 import com.kristian.flightsearch.db.AirportStore;
 import com.kristian.flightsearch.models.Airport;
 import com.kristian.flightsearch.models.Flight;
+import com.kristian.flightsearch.pricing.DateFares;
 
 /**
  * Every airport and flight in one response, so the browser can compare whole trips without a request for each leg.
@@ -19,8 +21,11 @@ public record FlightNetwork(List<AirportEntry> airports, List<String> airlines, 
     public record AirportEntry(String code, String name, String city, String country, double lat, double lng,
             String timezone, double utcOffset) {}
 
-    /** Each flight row is: origin, destination, airline, flight number, departure in minutes after midnight, minutes, price. */
-    public static FlightNetwork from(Collection<Flight> flights) {
+    /**
+     * Each flight row is: origin, destination, airline, flight number, departure in minutes after midnight, minutes, price.
+     * Prices are for the date, or for a quiet day when it is null.
+     */
+    public static FlightNetwork from(Collection<Flight> flights, LocalDate date) {
         Map<String, Integer> airportIndex = new HashMap<>();
         Map<String, Integer> airlineIndex = new HashMap<>();
         List<AirportEntry> airports = new ArrayList<>();
@@ -38,7 +43,8 @@ public record FlightNetwork(List<AirportEntry> airports, List<String> airlines, 
                     flight.getFlightNumber(),
                     flight.getDepartureTime().toSecondOfDay() / 60,
                     flight.getDuration().toMinutes(),
-                    flight.getPrice()));
+                    DateFares.fareOn(flight.getPrice(), flight.getFlightNumber(), flight.getOrigin(),
+                            flight.getDestination(), date)));
         }
         return new FlightNetwork(airports, airlines, rows);
     }

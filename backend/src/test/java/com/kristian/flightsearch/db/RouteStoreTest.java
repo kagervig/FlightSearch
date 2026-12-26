@@ -20,6 +20,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -221,7 +222,7 @@ class RouteStoreTest {
     @Test
     @DisplayName("searchFlights() results include a non-null destination city")
     void testSearchFlightsCityName() {
-        List<RouteSearchResult> results = RouteStore.searchFlights("LHR", List.of(), conn);
+        List<RouteSearchResult> results = RouteStore.searchFlights("LHR", List.of(), null, conn);
         assumeTrue(!results.isEmpty(), "No flights from LHR — skipping test");
         for (RouteSearchResult r : results) {
             assertNotNull(r.destinationCity(), "destinationCity should not be null");
@@ -232,7 +233,7 @@ class RouteStoreTest {
     @Test
     @DisplayName("searchFlights() results have distanceKm > 0")
     void testSearchFlightsDistance() {
-        List<RouteSearchResult> results = RouteStore.searchFlights("LHR", List.of(), conn);
+        List<RouteSearchResult> results = RouteStore.searchFlights("LHR", List.of(), null, conn);
         assumeTrue(!results.isEmpty(), "No flights from LHR — skipping test");
         for (RouteSearchResult r : results) {
             assertTrue(r.distanceKm() > 0, "distanceKm should be positive");
@@ -242,7 +243,7 @@ class RouteStoreTest {
     @Test
     @DisplayName("searchFlights() results have durationMinutes > 0")
     void testSearchFlightsDuration() {
-        List<RouteSearchResult> results = RouteStore.searchFlights("LHR", List.of(), conn);
+        List<RouteSearchResult> results = RouteStore.searchFlights("LHR", List.of(), null, conn);
         assumeTrue(!results.isEmpty(), "No flights from LHR — skipping test");
         for (RouteSearchResult r : results) {
             assertTrue(r.durationMinutes() > 0, "durationMinutes should be positive");
@@ -252,10 +253,10 @@ class RouteStoreTest {
     @Test
     @DisplayName("searchFlights() with exclude list omits excluded destinations")
     void testSearchFlightsExclude() {
-        List<RouteSearchResult> all = RouteStore.searchFlights("LHR", List.of(), conn);
+        List<RouteSearchResult> all = RouteStore.searchFlights("LHR", List.of(), null, conn);
         assumeTrue(all.size() >= 2, "Need at least 2 results to test exclusion");
         String excluded = all.get(0).destination();
-        List<RouteSearchResult> filtered = RouteStore.searchFlights("LHR", List.of(excluded), conn);
+        List<RouteSearchResult> filtered = RouteStore.searchFlights("LHR", List.of(excluded), null, conn);
         for (RouteSearchResult r : filtered) {
             assertNotEquals(excluded, r.destination(), "Excluded destination appeared in results");
         }
@@ -264,7 +265,7 @@ class RouteStoreTest {
     @Test
     @DisplayName("searchFlights() with empty exclude list returns at most 20 results sorted by price")
     void testSearchFlightsEmptyExclude() {
-        List<RouteSearchResult> results = RouteStore.searchFlights("LHR", List.of(), conn);
+        List<RouteSearchResult> results = RouteStore.searchFlights("LHR", List.of(), null, conn);
         assertTrue(results.size() <= 20);
         for (int i = 1; i < results.size(); i++) {
             assertTrue(results.get(i).price() >= results.get(i - 1).price(),
@@ -275,7 +276,7 @@ class RouteStoreTest {
     @Test
     @DisplayName("searchFlights() returns empty list for unknown origin")
     void testSearchFlightsUnknownOrigin() {
-        List<RouteSearchResult> results = RouteStore.searchFlights("ZZZ", List.of(), conn);
+        List<RouteSearchResult> results = RouteStore.searchFlights("ZZZ", List.of(), null, conn);
         assertTrue(results.isEmpty());
     }
 
@@ -284,14 +285,14 @@ class RouteStoreTest {
     @Test
     @DisplayName("routeHome() returns direct=true when a direct flight exists")
     void testRouteHomeDirect() {
-        List<RouteSearchResult> outbound = RouteStore.searchFlights("LHR", List.of(), conn);
+        List<RouteSearchResult> outbound = RouteStore.searchFlights("LHR", List.of(), null, conn);
         assumeTrue(!outbound.isEmpty(), "No flights from LHR — skipping test");
         String stopover = outbound.get(0).destination();
 
         // Find a stopover that has a direct flight back to LHR
         String withDirect = null;
         for (RouteSearchResult r : outbound) {
-            List<RouteSearchResult> back = RouteStore.searchFlights(r.destination(), List.of(), conn);
+            List<RouteSearchResult> back = RouteStore.searchFlights(r.destination(), List.of(), null, conn);
             boolean hasDirectToLHR = back.stream().anyMatch(b -> b.destination().equals("LHR"));
             if (hasDirectToLHR) {
                 withDirect = r.destination();
@@ -300,7 +301,7 @@ class RouteStoreTest {
         }
         assumeTrue(withDirect != null, "No LHR outbound destination has a direct flight back — skipping test");
 
-        FlyHomeResult result = RouteStore.routeHome(withDirect, "LHR", graph, conn);
+        FlyHomeResult result = RouteStore.routeHome(withDirect, "LHR", null, graph, conn);
         assertFalse(result.options().isEmpty());
         FlyHomeOption best = result.options().get(0);
         assertTrue(best.direct());
@@ -313,7 +314,7 @@ class RouteStoreTest {
     @Test
     @DisplayName("routeHome() returns no options when no path exists in the graph")
     void testRouteHomeNoPath() {
-        FlyHomeResult result = RouteStore.routeHome("ZZZ", "YYY", graph, conn);
+        FlyHomeResult result = RouteStore.routeHome("ZZZ", "YYY", null, graph, conn);
         assertTrue(result.options().isEmpty());
     }
 
@@ -324,7 +325,7 @@ class RouteStoreTest {
         String noDirectOrigin = findOriginWithNoDirectFlight("LHR", conn);
         assumeTrue(noDirectOrigin != null, "Every airport has a direct flight to LHR — skipping Dijkstra fallback test");
 
-        FlyHomeResult result = RouteStore.routeHome(noDirectOrigin, "LHR", graph, conn);
+        FlyHomeResult result = RouteStore.routeHome(noDirectOrigin, "LHR", null, graph, conn);
         assertFalse(result.options().isEmpty());
         FlyHomeOption best = result.options().get(0);
         assertFalse(best.direct());
@@ -351,5 +352,23 @@ class RouteStoreTest {
             // fall through
         }
         return null;
+    }
+
+    // --- fares by date ---
+
+    @Test
+    @DisplayName("searchFlights() charges more in August than on a quiet day")
+    void testSearchFlightsDependsOnDate() {
+        int quiet = RouteStore.searchFlights("LHR", List.of(), null, conn).get(0).price();
+        int august = RouteStore.searchFlights("LHR", List.of(), LocalDate.of(2027, 8, 6), conn).get(0).price();
+        assertTrue(august > quiet);
+    }
+
+    @Test
+    @DisplayName("routeHome() charges more in August than on a quiet day")
+    void testRouteHomeDependsOnDate() {
+        int quiet = RouteStore.routeHome("BCN", "LHR", null, graph, conn).options().get(0).totalPrice();
+        int august = RouteStore.routeHome("BCN", "LHR", LocalDate.of(2027, 8, 6), graph, conn).options().get(0).totalPrice();
+        assertTrue(august > quiet);
     }
 }

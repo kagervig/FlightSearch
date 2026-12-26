@@ -1,12 +1,15 @@
 package com.kristian.flightsearch.models;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 import com.kristian.flightsearch.models.Airport;
 import com.kristian.flightsearch.models.Flight;
+import com.kristian.flightsearch.pricing.DateFares;
 
 public class Route {
     private String[] airports;
@@ -165,6 +168,35 @@ public class Route {
         Flight cheapestOutbound = flights.get(i + 1).stream().min(Comparator.comparingInt(Flight::getPrice)).orElse(null);
         if (cheapestInbound == null || cheapestOutbound == null) return false;
         return cheapestOutbound.getDepartureTime().toSecondOfDay() < cheapestInbound.getArrivalTime().toSecondOfDay();
+    }
+
+    /**
+     * The date each leg is flown, including connection legs. A connection leaves on the day the flight
+     * before it did, or the next day if it is overnight. Any other leg waits until the stay is over.
+     */
+    public LocalDate[] computeLegDates(LocalDate departureDate, Map<String, Integer> daysAtAirport) {
+        LocalDate[] legDates = new LocalDate[flights.size()];
+        LocalDate current = departureDate;
+        for (int i = 0; i < flights.size(); i++) {
+            legDates[i] = current;
+            if (isConnectionLeg(i)) {
+                current = current.plusDays(isOvernightConnectionLeg(i) ? 1 : 0);
+            } else {
+                current = current.plusDays(daysAtAirport.getOrDefault(airports[i + 1], 0) + 1);
+            }
+        }
+        return legDates;
+    }
+
+    /** The same route with each leg's flights at their fares for that leg's date. */
+    public Route pricedOn(LocalDate[] legDates) {
+        ArrayList<ArrayList<Flight>> pricedFlights = new ArrayList<>();
+        for (int i = 0; i < flights.size(); i++) {
+            pricedFlights.add(DateFares.pricedOn(flights.get(i), legDates[i]));
+        }
+        Route priced = new Route(airports, pricedFlights, intendedAirports, isConnectionLeg);
+        priced.setConnectionMetadata(minConnectionMinutes, isOvernightConnectionLeg);
+        return priced;
     }
 
     public boolean hasConnections() {

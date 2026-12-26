@@ -82,6 +82,24 @@ public class Flight {
         this.price = price;
     }
 
+    private Flight(Flight other, int price) {
+        this.origin = other.origin;
+        this.destination = other.destination;
+        this.distance = other.distance;
+        this.departureTime = other.departureTime;
+        this.arrivalTime = other.arrivalTime;
+        this.duration = other.duration;
+        this.flightNumber = other.flightNumber;
+        this.airlineName = other.airlineName;
+        this.aircraftName = other.aircraftName;
+        this.price = price;
+    }
+
+    /** A copy at another price, because the flights loaded at startup are shared by every request. */
+    public Flight withPrice(int price) {
+        return new Flight(this, price);
+    }
+
     // Getters
     public Airport getOrigin() {
         return origin;

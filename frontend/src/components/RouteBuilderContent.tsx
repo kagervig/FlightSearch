@@ -117,7 +117,7 @@ export function RouteBuilderContent() {
   const excludeParam = [...visitedSet].join(",");
 
   const onwardQuery = useQuery<RouteSearchResult[]>({
-    queryKey: ["onward-flights", currentCode, excludeParam, isLive && flightDate],
+    queryKey: ["onward-flights", currentCode, excludeParam, isLive, flightDate],
     queryFn: async () => {
       if (isLive) {
         const key = buildRouteCacheKey(currentCode, flightDate, [...visitedSet]);
@@ -133,7 +133,7 @@ export function RouteBuilderContent() {
         return data;
       }
       const res = await fetch(
-        `${API_URL}/api/routes/search?origin=${currentCode}&exclude=${excludeParam}`
+        `${API_URL}/api/routes/search?origin=${currentCode}&date=${flightDate}&exclude=${excludeParam}`
       );
       if (!res.ok) throw new Error("Failed to load flights");
       return res.json();
@@ -145,7 +145,7 @@ export function RouteBuilderContent() {
   });
 
   const flyHomeQuery = useQuery<FlyHomeResult>({
-    queryKey: ["fly-home", currentCode, homeCode, isLive && flightDate],
+    queryKey: ["fly-home", currentCode, homeCode, isLive, flightDate],
     queryFn: async () => {
       if (isLive) {
         const key = `${currentCode}|${homeCode}|${flightDate}`;
@@ -161,7 +161,7 @@ export function RouteBuilderContent() {
         return data;
       }
       const res = await fetch(
-        `${API_URL}/api/routes/home?from=${currentCode}&home=${homeCode}`
+        `${API_URL}/api/routes/home?from=${currentCode}&home=${homeCode}&date=${flightDate}`
       );
       if (!res.ok) throw new Error("Failed to find route home");
       return res.json();

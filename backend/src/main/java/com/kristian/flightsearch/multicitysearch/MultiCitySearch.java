@@ -23,6 +23,7 @@ import com.kristian.flightsearch.flightgraph.FlightGraph;
 import com.kristian.flightsearch.models.Airport;
 import com.kristian.flightsearch.models.Flight;
 import com.kristian.flightsearch.models.Route;
+import com.kristian.flightsearch.pricing.DateFares;
 
 /*
  * Finds valid multi-city routes and sorts them by cheapest total price.
@@ -167,6 +168,26 @@ public class MultiCitySearch {
                 datedKey(perm[leg], perm[leg + 1], computeLegDates(perm, departureDate, daysAtAirport)[leg]));
     }
 
+    /**
+     * Searches the database's flights, which hold one quiet-day fare each, at their fares for the dates flown.
+     */
+    public ArrayList<Route> searchWithDateFares(String homeAirport, String[] destinations, String optimizeBy,
+            LocalDate departureDate, Map<String, Integer> daysAtAirport) {
+        HashMap<String, ArrayList<Flight>> datedIndex = new HashMap<>();
+        for (String[] perm : flightCombinations(destinations, homeAirport)) {
+            LocalDate[] legDates = computeLegDates(perm, departureDate, daysAtAirport);
+            for (int leg = 0; leg < perm.length - 1; leg++) {
+                ArrayList<Flight> flights = flightIndex.get(perm[leg] + perm[leg + 1]);
+                if (flights == null) continue;
+                LocalDate date = legDates[leg];
+                datedIndex.computeIfAbsent(datedKey(perm[leg], perm[leg + 1], date),
+                        key -> DateFares.pricedOn(flights, date));
+            }
+        }
+        return new MultiCitySearch(airportStore, datedIndex)
+                .searchOnDates(homeAirport, destinations, optimizeBy, departureDate, daysAtAirport);
+    }
+
     public static String datedKey(String origin, String destination, LocalDate date) {
         return origin + destination + date;
     }
@@ -211,12 +232,13 @@ public class MultiCitySearch {
      */
     public ArrayList<Route> searchByDateWithConnections(
             String homeAirport, String[] destinations,
-            String optimizeBy, FlightGraph flightGraph) {
+            String optimizeBy, FlightGraph flightGraph,
+            LocalDate departureDate, Map<String, Integer> daysAtAirport) {
 
         ArrayList<String[]> allPerms = flightCombinations(destinations, homeAirport);
         List<ExpandedPerm> expandedPerms = expandPermsWithConnections(allPerms, flightGraph);
         if (expandedPerms.isEmpty()) return new ArrayList<>();
-        return buildConnectionRoutes(expandedPerms, optimizeBy);
+        return buildConnectionRoutes(expandedPerms, optimizeBy, departureDate, daysAtAirport);
     }
 
     // Bundles an intended permutation with its Dijkstra-expanded airport list and
@@ -340,7 +362,8 @@ public class MultiCitySearch {
     }
 
     private ArrayList<Route> buildConnectionRoutes(
-            List<ExpandedPerm> expandedPerms, String optimizeBy) {
+            List<ExpandedPerm> expandedPerms, String optimizeBy,
+            LocalDate departureDate, Map<String, Integer> daysAtAirport) {
 
         ArrayList<Route> validRoutes = new ArrayList<>();
 
@@ -391,7 +414,7 @@ public class MultiCitySearch {
             if (routeValid) {
                 Route route = new Route(exp, subLegFlights, ep.intendedAirports(), isConnectionLeg);
                 route.setConnectionMetadata(minConnectionMinutes, isOvernightLeg);
-                validRoutes.add(route);
+                validRoutes.add(priceConnectionRoute(route, departureDate, daysAtAirport));
             }
         }
 
@@ -403,6 +426,18 @@ public class MultiCitySearch {
                     Integer.compare(a.getCheapestTotalPrice(), b.getCheapestTotalPrice()));
         }
         return validRoutes;
+    }
+
+    /**
+     * The date's fares can change which flight is cheapest, and with it whether a connection is overnight
+     * and so the dates themselves. When that happens the route is priced again on the dates it settled on.
+     */
+    private static Route priceConnectionRoute(
+            Route route, LocalDate departureDate, Map<String, Integer> daysAtAirport) {
+        LocalDate[] legDates = route.computeLegDates(departureDate, daysAtAirport);
+        Route priced = route.pricedOn(legDates);
+        LocalDate[] settledDates = priced.computeLegDates(departureDate, daysAtAirport);
+        return Arrays.equals(legDates, settledDates) ? priced : route.pricedOn(settledDates);
     }
 
     /**
