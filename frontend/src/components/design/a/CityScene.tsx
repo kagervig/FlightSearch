@@ -1,97 +1,54 @@
 "use client";
 
 /**
- * Flat travel-poster illustration for each sample city.
- *
- * Scenes are drawn in a 300x400 box with the ground at y=330. Ground and
- * horizon shapes run far past both sides, so a panel of any width is filled
- * without stretching the landmark.
+ * Flat travel-poster illustration for each popular city, and for the countries around them.
  */
 
-import type { ReactNode } from "react";
+import { AFRICA_COUNTRIES } from "@/components/design/scenes/africaCountries";
+import { AMERICAS_CITIES } from "@/components/design/scenes/americasCities";
+import { ASIA_CITIES } from "@/components/design/scenes/asiaCities";
+import { ASIA_COUNTRIES } from "@/components/design/scenes/asiaCountries";
+import { EUROPE_COUNTRIES } from "@/components/design/scenes/europeCountries";
+import { MIDDLE_EAST_AFRICA_CITIES } from "@/components/design/scenes/middleEastAfricaCities";
+import { NORTH_AMERICA_COUNTRIES } from "@/components/design/scenes/northAmericaCountries";
+import { NORTHERN_EUROPE_CITIES } from "@/components/design/scenes/northernEuropeCities";
+import { OCEANIA_CITIES } from "@/components/design/scenes/oceaniaCities";
+import { SOUTH_AMERICA_OCEANIA_COUNTRIES } from "@/components/design/scenes/southAmericaOceaniaCountries";
+import { SOUTHERN_EUROPE_CITIES } from "@/components/design/scenes/southernEuropeCities";
 import { useIsNight } from "@/components/design/shared/DesignShell";
+import { Blocks, Boat, Ground, Hills, LEFT, Palm, SPAN, Windows, type Scene } from "@/components/design/scenes/sceneParts";
 import { cn } from "@/lib/utils";
 
-const LEFT = -900;
-const SPAN = 2100;
-
-interface Scene {
-  sky: [top: string, horizon: string];
-  sun: { x: number; y: number; r: number; fill: string };
-  art: ReactNode;
-}
-
-function Ground({ y = 330, fill }: { y?: number; fill: string }) {
-  return <rect x={LEFT} y={y} width={SPAN} height={400} fill={fill} />;
-}
-
-/** Repeating soft hills along the horizon. */
-function Hills({ y, height, width, fill }: { y: number; height: number; width: number; fill: string }) {
-  const count = Math.ceil(SPAN / width);
-  const humps = Array.from({ length: count }, () => `q${width / 2} ${-height * 2} ${width} 0`).join("");
-  return <path d={`M${LEFT} ${y}${humps}V420H${LEFT}Z`} fill={fill} />;
-}
-
-/** Row of flat-roofed blocks; heights repeat across the full width. */
-function Blocks({ heights, width, base = 332, fill }: { heights: number[]; width: number; base?: number; fill: string }) {
-  const count = Math.ceil(SPAN / width);
-  return (
-    <g fill={fill}>
-      {Array.from({ length: count }, (_, i) => {
-        const height = heights[i % heights.length];
-        return <rect key={i} x={LEFT + i * width} y={base - height} width={width - 3} height={height} />;
-      })}
-    </g>
-  );
-}
-
-function Windows({ x, y, cols, rows, fill }: { x: number; y: number; cols: number; rows: number; fill: string }) {
-  return (
-    <g fill={fill}>
-      {Array.from({ length: cols * rows }, (_, i) => (
-        <rect key={i} x={x + (i % cols) * 11} y={y + Math.floor(i / cols) * 16} width={5} height={8} />
-      ))}
-    </g>
-  );
-}
-
-function Palm({ x, y, h, trunk, leaf }: { x: number; y: number; h: number; trunk: string; leaf: string }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d={`M-4 0Q4 ${-h / 2} -2 ${-h}L3 ${-h}Q10 ${-h / 2} 5 0Z`} fill={trunk} />
-      <g transform={`translate(0 ${-h})`} fill={leaf}>
-        <path d="M0 0Q-26 -26 -50 4Q-24 -10 0 4Z" />
-        <path d="M0 0Q26 -26 50 4Q24 -10 0 4Z" />
-        <path d="M0 0Q-34 -2 -38 34Q-20 8 0 4Z" />
-        <path d="M0 0Q34 -2 38 34Q20 8 0 4Z" />
-        <path d="M0 2Q-14 -34 -30 -30Q-8 -20 0 2Q8 -28 28 -32Q14 -36 0 2Z" />
-      </g>
-    </g>
-  );
-}
-
-function Boat({ x, y, hull, sail }: { x: number; y: number; hull: string; sail: string }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-26 0H26L16 13H-18Z" fill={hull} />
-      <path d="M0 -4V-52L24 -6Z" fill={sail} />
-      <path d="M-4 -4V-40L-20 -6Z" fill={sail} opacity={0.75} />
-    </g>
-  );
-}
-
 const SCENES: Record<string, Scene> = {
+  ...SOUTHERN_EUROPE_CITIES,
+  ...NORTHERN_EUROPE_CITIES,
+  ...MIDDLE_EAST_AFRICA_CITIES,
+  ...ASIA_CITIES,
+  ...AMERICAS_CITIES,
+  ...OCEANIA_CITIES,
+  ...EUROPE_COUNTRIES,
+  ...ASIA_COUNTRIES,
+  ...AFRICA_COUNTRIES,
+  ...NORTH_AMERICA_COUNTRIES,
+  ...SOUTH_AMERICA_OCEANIA_COUNTRIES,
   LGW: {
-    sky: ["#a9d8ee", "#fbe3c0"], sun: { x: 70, y: 190, r: 26, fill: "#fff3d6" },
+    sky: ["#a9d8ee", "#fbe3c0"], sun: { x: 176, y: 92, r: 24, fill: "#fff3d6" },
     art: (<>
-      <Blocks heights={[40, 62, 34, 78, 50]} width={44} fill="#9db7c9" />
-      <path d="M128 332V150H172V332Z" fill="#b8792f" />
-      <path d="M150 332V150H172V332Z" fill="#96601f" />
-      <path d="M124 150H176V138H124ZM130 138L150 84L170 138Z" fill="#5f3c17" />
-      <circle cx={150} cy={172} r={16} fill="#fff8e6" />
-      <path d="M150 162V172L157 176" stroke="#2c2a33" strokeWidth={3} fill="none" />
-      <Ground fill="#3f7f8c" />
-      <path d={`M${LEFT} 318H1200V332H${LEFT}Z`} fill="#6b4a27" />
+      <Blocks heights={[56, 84, 48, 96, 66]} width={34} fill="#c3d3dc" />
+      <path d="M46 332L70 96L74 104L77 92L104 332Z" fill="#9dbccd" /><path d="M75 332V98L77 92L104 332Z" fill="#83a6ba" />
+      <path d="M108 332V216Q108 152 126 132Q144 152 144 216V332Z" fill="#8fb0b8" /><path d="M108 216L142 176M110 188L132 142M108 246L144 206M144 216L110 176M142 188L120 142M144 246L108 206" stroke="#c9dde0" strokeWidth={2} />
+      <path d="M154 332V136H160L192 332Z" fill="#8aa5be" /><path d="M154 160H164M154 184H168M154 208H172M154 232H176" stroke="#c3d3e0" strokeWidth={2} />
+      <g stroke="#eef3f5" fill="none"><circle cx={334} cy={228} r={78} strokeWidth={5} /><path d="M334 228L298 332M334 228L370 332" strokeWidth={5} /><path d="M256 228H412M334 150V306M279 173L389 283M389 173L279 283" strokeWidth={1.5} /></g>
+      <path d="M52 268L60 252H212V268Z" fill="#5f6470" /><path d="M46 332V266H216V332Z" fill="#d9a85e" /><path d="M46 316H216V332H46Z" fill="#b98443" />
+      <path d={Array.from({ length: 12 }, (_, i) => `M${64 + i * 12.5} 268V254L${66 + i * 12.5} 246L${68 + i * 12.5} 254V268Z`).join("")} fill="#b98443" />
+      <path d={Array.from({ length: 12 }, (_, i) => `M${69 + i * 12.5} 290V277a2.5 3 0 0 1 5 0V290ZM${69 + i * 12.5} 311V298a2.5 3 0 0 1 5 0V311Z`).join("")} fill="#6b4a27" />
+      <path d="M128 254V230L137 188L146 230V254Z" fill="#c4924a" /><path d="M137 188L146 230V254H137Z" fill="#a37233" />
+      <path d="M26 332V196H62V332Z" fill="#d9a85e" /><path d="M44 332V196H62V332Z" fill="#b98443" /><path d="M23 200V178L27 166L31 178V200ZM57 200V178L61 166L65 178V200Z" fill="#b98443" /><path d="M43 196V146H45V196Z" fill="#5f3c17" /><path d="M45 147H64V158H45Z" fill="#c8321f" />
+      <path d="M32 226V212a4 5 0 0 1 8 0V226ZM48 226V212a4 5 0 0 1 8 0V226ZM32 256V242a4 5 0 0 1 8 0V256ZM48 256V242a4 5 0 0 1 8 0V256ZM32 286V272a4 5 0 0 1 8 0V286ZM48 286V272a4 5 0 0 1 8 0V286Z" fill="#6b4a27" />
+      <path d="M212 332V170H242V332Z" fill="#d9a85e" /><path d="M227 332V170H242V332Z" fill="#b98443" /><path d="M218 326V182M224 326V182M230 326V182M236 326V182" stroke="#8f6330" strokeWidth={1.5} />
+      <path d="M208 174V136H246V174Z" fill="#c4924a" /><circle cx={227} cy={155} r={14} fill="#fff8e6" /><path d="M227 145V155L234 159" stroke="#2c2a33" strokeWidth={2.5} fill="none" />
+      <path d="M211 136V122H243V136Z" fill="#8f6330" /><path d="M208 122L218 102H236L246 122ZM219 102V94H235V102ZM217 94L227 58L237 94Z" fill="#4f5f5c" />
+      <Ground fill="#3f7f8c" /><path d={`M${LEFT} 326H1200V336H${LEFT}Z`} fill="#8f7a5c" /><path d="M20 356H110M150 350H250M80 380H180" stroke="#9fc9cc" strokeWidth={4} />
     </>),
   },
   CDG: {
@@ -253,14 +210,21 @@ const SCENES: Record<string, Scene> = {
     </>),
   },
   YYZ: {
-    sky: ["#a6dcf0", "#ffe2cf"], sun: { x: 226, y: 176, r: 28, fill: "#fff6e6" },
+    sky: ["#a6dcf0", "#ffe2cf"], sun: { x: 240, y: 150, r: 28, fill: "#fff6e6" },
     art: (<>
-      <Blocks heights={[80, 124, 66, 140, 96, 110]} width={40} fill="#6f9ab5" />
-      <path d="M143 332L147 150H153L157 332Z" fill="#f1ede6" />
-      <path d="M124 176H176L166 192H134ZM149 150L150 70L151 150Z" fill="#c8321f" />
-      <Blocks heights={[40, 58, 34, 70]} width={52} fill="#3c6985" />
-      <Ground fill="#1f7f9c" />
-      <Boat x={70} y={356} hull="#fff" sail="#fff" />
+      <Blocks heights={[80, 124, 66, 140, 96, 110]} width={40} fill="#8fb3c9" />
+      <Blocks heights={[52, 88, 40, 70, 98]} width={48} fill="#5f8ba6" />
+      <path d="M150 332Q166 286 167 150H177Q178 286 194 332Z" fill="#f4f1ea" /><path d="M172 332V150H177Q178 286 194 332Z" fill="#cfd3d6" />
+      <path d="M167 152L169 104H175L177 152Z" fill="#dfe1e2" />
+      <path d="M144 156Q144 144 172 142Q200 144 200 156L193 170Q172 180 151 170Z" fill="#f4f1ea" /><path d="M172 142Q200 144 200 156L193 170Q186 175 172 177Z" fill="#cfd3d6" />
+      <path d="M143 153H201V160H143Z" fill="#c8321f" />
+      <ellipse cx={172} cy={106} rx={11} ry={6} fill="#f4f1ea" /><path d="M169 101L171 36H173L175 101Z" fill="#c8321f" /><path d="M169.5 88H174.5V78H170ZM170.5 64H173.5V54H170.7Z" fill="#fff" />
+      <path d="M22 334V296H154V334Z" fill="#e4e2dc" /><path d="M88 334V296H154V334Z" fill="#c6c9ca" />
+      <path d="M32 334V302M46 334V302M60 334V302M74 334V302M88 334V302M102 334V302M116 334V302M130 334V302M144 334V302" stroke="#8f9ca5" strokeWidth={4} />
+      <path d="M18 298Q22 232 88 228Q154 232 158 298Z" fill="#ffffff" /><path d="M88 228Q154 232 158 298H122Q122 246 88 228Z" fill="#d6dde1" />
+      <path d="M36 298Q42 246 88 228M62 298Q66 250 88 228M114 298Q110 250 88 228M140 298Q134 246 88 228" stroke="#a9b8c1" strokeWidth={2.5} fill="none" /><path d="M14 296H162V303H14Z" fill="#3c6985" />
+      <Ground fill="#1f7f9c" /><path d="M20 350H110M150 384H230" stroke="#8fcadb" strokeWidth={4} />
+      <Boat x={232} y={358} hull="#c8321f" sail="#fff" />
     </>),
   },
   JFK: {
@@ -348,14 +312,23 @@ const SCENES: Record<string, Scene> = {
     </>),
   },
   HKG: {
-    sky: ["#a9e0dc", "#ffe9c9"], sun: { x: 238, y: 150, r: 24, fill: "#fffdf0" },
+    sky: ["#a9e0dc", "#ffe9c9"], sun: { x: 252, y: 96, r: 22, fill: "#fffdf0" },
     art: (<>
-      <Hills y={316} height={70} width={420} fill="#7fb59c" />
-      <Blocks heights={[120, 88, 164, 104, 142, 76]} width={34} base={318} fill="#5b8ca3" />
-      <path d="M196 318V126L214 100L232 126V318Z" fill="#35627c" />
-      <Windows x={200} y={136} cols={3} rows={11} fill="#ffe59a" />
-      <Ground y={316} fill="#1d7f8c" />
-      <g transform="translate(104 346)"><path d="M-40 0H44L32 16H-30Z" fill="#5a2a1c" /><path d="M-6 -4V-72Q30 -58 34 -4ZM-12 -4V-54Q-34 -40 -36 -4Z" fill="#c8321f" /></g>
+      <path d={`M${LEFT} 250Q-500 190 -240 236Q-60 190 40 206Q110 150 190 178Q280 196 380 226Q640 170 1200 240V420H${LEFT}Z`} fill="#7fb59c" />
+      <Blocks heights={[74, 98, 60, 88, 112, 66, 92]} width={28} base={318} fill="#a3c4c8" />
+      <path d="M46 318V132L50 114V98L55 88H81L86 98V114L90 132V318Z" fill="#7fa9c0" /><path d="M68 318V88H81L86 98V114L90 132V318Z" fill="#5a88a5" />
+      <path d="M55 90V78H58V90ZM62 90V74H65V90ZM71 90V74H74V90ZM78 90V78H81V90Z" fill="#5a88a5" />
+      <path d="M47 150H89M47 174H89M47 198H89M47 222H89M47 246H89M47 270H89M47 294H89" stroke="#c9e0e8" strokeWidth={2} />
+      <path d="M110 318V170L136 144V318Z" fill="#3f86a5" /><path d="M136 318V94L162 120V318Z" fill="#235f80" />
+      <path d="M110 318L162 266L110 214L162 162L136 136M162 318L110 266L162 214L110 170M136 318V94L162 120V318M110 318V170L136 144" stroke="#eef8f8" strokeWidth={2.5} fill="none" />
+      <path d="M141 99V50M148 106V58" stroke="#235f80" strokeWidth={3} />
+      <path d="M182 318V156H218V318Z" fill="#e0b98a" /><path d="M200 318V156H218V318Z" fill="#bf9366" /><path d="M182 156L200 124L218 156Z" fill="#c8923a" /><path d="M200 126V82" stroke="#8f6428" strokeWidth={3} />
+      <path d="M188 164V318M194 164V318M206 164V318M212 164V318" stroke="#fff0d2" strokeWidth={2} opacity={0.7} />
+      <path d="M232 318V206H268V318Z" fill="#8c97a3" /><path d="M250 318V206H268V318Z" fill="#6c7885" /><path d="M232 236L250 222L268 236M232 266L250 252L268 266M232 296L250 282L268 296" stroke="#e8ecef" strokeWidth={3} fill="none" />
+      <path d="M172 320Q186 290 212 300Q234 280 276 306L270 320Z" fill="#fffaf0" /><path d="M212 300Q234 280 276 306L270 320H206Z" fill="#dfe3e0" />
+      <Ground y={318} fill="#1d7f8c" /><path d="M0 336H60M160 334H230M180 386H260" stroke="#7fc4c4" strokeWidth={4} />
+      <g transform="translate(104 356)"><path d="M-44 0H48L36 17H-34Z" fill="#5a2a1c" /><path d="M-6 -4V-84Q34 -66 38 -4ZM-12 -4V-62Q-38 -46 -40 -4Z" fill="#c8321f" /><path d="M-6 -24H36M-6 -44H31M-6 -64H18M-12 -22H-39M-12 -42H-32" stroke="#8f1f14" strokeWidth={2} /></g>
+      <g transform="translate(232 358)"><path d="M-30 0H30L25 11H-25Z" fill="#2f7a52" /><path d="M-24 0V-10H24V0ZM-17 -11V-19H17V-11Z" fill="#fffaf0" /><path d="M-3 -19V-29H4V-19Z" fill="#2c2a33" /></g>
     </>),
   },
   CEB: {
@@ -370,7 +343,7 @@ const SCENES: Record<string, Scene> = {
   },
 };
 
-/** Cities with their own illustration. */
+/** Every city and country illustration. */
 export const SCENE_CODES = new Set(Object.keys(SCENES));
 
 const NIGHT_WASH = "#0a1c3d";

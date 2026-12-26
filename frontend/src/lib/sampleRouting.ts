@@ -11,12 +11,15 @@ import { EXTRA_AIRPORTS } from "./sampleHopAirports";
 import { getFlightSource } from "./flightSource";
 import { formatDuration } from "./utils";
 
-export interface SampleAirport {
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+export interface SampleAirport extends Coordinates {
   code: string;
   city: string;
   country: string;
-  lat: number;
-  lng: number;
 }
 
 export interface Stop {
@@ -305,7 +308,7 @@ export function toItineraryText(trip: Trip): string {
   return [...lines, `Total ${formatFare(trip.price)}, ${formatDuration(trip.minutes)} travelling`].join("\n");
 }
 
-export function distanceKm(a: SampleAirport, b: SampleAirport): number {
+export function distanceKm(a: Coordinates, b: Coordinates): number {
   const rad = Math.PI / 180;
   const h =
     Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
