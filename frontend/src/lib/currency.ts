@@ -2,21 +2,21 @@
 
 /** Units per US dollar on 26 December 2026. */
 export const CURRENCIES = [
-  { code: "USD", name: "US dollar", rate: 1 },
+  { code: "USD", name: "US Dollar", rate: 1 },
   { code: "EUR", name: "Euro", rate: 0.9346 },
-  { code: "GBP", name: "British pound", rate: 0.7819 },
-  { code: "CAD", name: "Canadian dollar", rate: 1.4349 },
-  { code: "MXN", name: "Mexican peso", rate: 19.8725 },
-  { code: "AUD", name: "Australian dollar", rate: 1.5336 },
-  { code: "SGD", name: "Singapore dollar", rate: 1.2989 },
-  { code: "CHF", name: "Swiss franc", rate: 0.8637 },
-  { code: "DKK", name: "Danish krone", rate: 6.9842 },
-  { code: "SEK", name: "Swedish krona", rate: 10.4969 },
-  { code: "PLN", name: "Polish zloty", rate: 4.1332 },
-  { code: "AED", name: "UAE dirham", rate: 3.6725 },
-  { code: "JPY", name: "Japanese yen", rate: 161.8941 },
-  { code: "KRW", name: "South Korean won", rate: 1335.3927 },
-  { code: "CNY", name: "Chinese yuan", rate: 6.6886 },
+  { code: "GBP", name: "British Pound", rate: 0.7819 },
+  { code: "CAD", name: "Canadian Dollar", rate: 1.4349 },
+  { code: "MXN", name: "Mexican Peso", rate: 19.8725 },
+  { code: "AUD", name: "Australian Dollar", rate: 1.5336 },
+  { code: "SGD", name: "Singapore Dollar", rate: 1.2989 },
+  { code: "CHF", name: "Swiss Franc", rate: 0.8637 },
+  { code: "DKK", name: "Danish Krone", rate: 6.9842 },
+  { code: "SEK", name: "Swedish Krona", rate: 10.4969 },
+  { code: "PLN", name: "Polish Zloty", rate: 4.1332 },
+  { code: "AED", name: "UAE Dirham", rate: 3.6725 },
+  { code: "JPY", name: "Japanese Yen", rate: 161.8941 },
+  { code: "KRW", name: "South Korean Won", rate: 1335.3927 },
+  { code: "CNY", name: "Chinese Yuan", rate: 6.6886 },
 ] as const;
 
 export type CurrencyCode = (typeof CURRENCIES)[number]["code"];
