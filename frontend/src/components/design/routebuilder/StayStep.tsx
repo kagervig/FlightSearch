@@ -7,7 +7,7 @@ import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
 import { Poster } from "@/components/design/shared/Poster";
 import { MAX_ROUTE_NIGHTS, type PlannedStop } from "@/lib/routePlan";
-import { flightsBetween, type Flight } from "@/lib/sampleFlights";
+import { flightAt, flightsBetween, type Flight } from "@/lib/sampleFlights";
 import { cityOf, formatDay, formatFare, shiftIsoDate } from "@/lib/sampleRouting";
 import { TRAVEL_DAYS } from "./journeyTimes";
 import { OtherFlights } from "./OtherFlights";
@@ -47,14 +47,16 @@ function FlightThere({ flight, onSwap }: { flight: Flight; onSwap: (variant: num
         Your flight there <span className="tabular-nums">{formatFare(flight.price)}</span>
       </h2>
       <FlightFacts flight={flight} showDate />
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
-        className={`${TEXT_BUTTON} mt-1 -ml-2`}
-      >
-        {isOpen ? "Hide other flights" : `${others.length} other flights from ${formatFare(others[0].price)}`}
-      </button>
+      {others.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen((open) => !open)}
+          className={`${TEXT_BUTTON} mt-1 -ml-2`}
+        >
+          {isOpen ? "Hide other flights" : `${others.length} other ${others.length === 1 ? "flight" : "flights"} from ${formatFare(others[0].price)}`}
+        </button>
+      )}
       {isOpen && <OtherFlights flight={flight} onPick={onSwap} />}
     </div>
   );
@@ -67,7 +69,7 @@ export function StayStep({ session, pending }: { session: RouteSession; pending:
   const city = cityOf(pending.code);
   const flight =
     pending.arriveBy === "flight"
-      ? flightsBetween(route.origin, pending.code, route.leaveDate)[pending.variant]
+      ? flightAt(route.origin, pending.code, route.leaveDate, pending.variant)
       : undefined;
   const arrivalDate = flight?.arrivalDate ?? shiftIsoDate(route.leaveDate, travelDays);
   const stays = mode?.id === "backpack" ? [...QUICK_NIGHTS, ...LONG_STAYS] : QUICK_NIGHTS;

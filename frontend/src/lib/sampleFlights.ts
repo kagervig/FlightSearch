@@ -5,6 +5,7 @@
 
 import { cityOf, distanceKm, getAirport, hashUnit, legBetween, scheduleFlight, type Trip } from "./sampleRouting";
 import { AIRPORT_DETAILS, COUNTRY_CARRIERS, type Region } from "./sampleAirportDetails";
+import { getFlightSource } from "./flightSource";
 import { AIRLINE_NAMES } from "../data/airline-names";
 
 export interface Flight {
@@ -26,7 +27,8 @@ export interface Flight {
   minutes: number;
   /** Time without a stop, which says how far away a place is whatever the routing. */
   directMinutes: number;
-  via?: string;
+  /** Airports where the traveller changes planes. */
+  via?: string[];
   price: number;
 }
 
@@ -40,14 +42,17 @@ const MAX_LOW_COST_KM = 4000;
 const CONNECTING_CARRIERS = ["TK", "EK", "QR"];
 
 export function airportName(code: string): string {
-  return AIRPORT_DETAILS[code].name;
+  return getFlightSource()?.airportByCode.get(code)?.name ?? AIRPORT_DETAILS[code].name;
 }
 
 export function regionOf(code: string): Region {
-  return AIRPORT_DETAILS[code].region;
+  return getFlightSource()?.airportByCode.get(code)?.region ?? AIRPORT_DETAILS[code].region;
 }
 
 export function flightsBetween(from: string, to: string, date: string): Flight[] {
+  const source = getFlightSource();
+  if (source) return source.flightsBetween(from, to, date);
+
   const cheapest = legBetween(from, to, date);
   const km = distanceKm(getAirport(from), getAirport(to));
   const directMinutes = Math.round((km / CRUISE_KMH) * 60) + TAXI_MINUTES;
@@ -71,10 +76,20 @@ export function flightsBetween(from: string, to: string, date: string): Flight[]
       ...scheduleFlight(from, to, date, variant, minutes),
       minutes,
       directMinutes,
-      via: isConnecting ? cheapest.via : undefined,
+      via: isConnecting && cheapest.via ? [cheapest.via] : undefined,
       price: Math.round(cheapest.price * step),
     };
   });
+}
+
+/** A chosen flight, or the cheapest where the route has changed and no longer has that many. */
+export function flightAt(from: string, to: string, date: string, variant: number): Flight {
+  const flights = flightsBetween(from, to, date);
+  return flights[variant] ?? flights[0];
+}
+
+export function hasOtherFlights({ from, to, date }: Flight): boolean {
+  return flightsBetween(from, to, date).length > 1;
 }
 
 /** The flights of a multi-city trip, which always takes the cheapest on each leg. */
@@ -83,7 +98,9 @@ export function flightsOf(trip: Trip): Flight[] {
 }
 
 export function describeStops(flight: Flight): string {
-  return flight.via ? `1 stop in ${cityOf(flight.via)}` : "Direct";
+  if (!flight.via) return "Direct";
+  const cities = flight.via.map(cityOf).join(" and ");
+  return flight.via.length === 1 ? `1 stop in ${cities}` : `${flight.via.length} stops in ${cities}`;
 }
 
 export function describeDayShift({ dayShift }: Flight): string {

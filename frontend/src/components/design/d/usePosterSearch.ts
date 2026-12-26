@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { usePlanOf, type TripDraft } from "@/components/design/shared/useTripPlan";
 import { createHistoryStore } from "@/lib/historyStore";
 import { getHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
-import { SAMPLE_DATE, SAMPLE_HOME, cityOf, moveHome, todayIso, type Stop } from "@/lib/sampleRouting";
+import { DEFAULT_LEAD_DAYS, SAMPLE_HOME, cityOf, moveHome, shiftIsoDate, todayIso, type Stop } from "@/lib/sampleRouting";
 import type { TripSearch } from "./OrderCheck";
 
 interface SearchState extends TripDraft {
@@ -18,7 +18,13 @@ interface SearchState extends TripDraft {
 }
 
 const INITIAL: SearchState = {
-  home: SAMPLE_HOME, stops: [], date: SAMPLE_DATE, sortBy: "price", search: null, isIdea: false, ownStops: null,
+  home: SAMPLE_HOME,
+  stops: [],
+  date: shiftIsoDate(todayIso(), DEFAULT_LEAD_DAYS),
+  sortBy: "price",
+  search: null,
+  isIdea: false,
+  ownStops: null,
 };
 
 function isUpcomingDate(text: string | null): text is string {

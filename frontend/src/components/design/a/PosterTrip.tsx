@@ -8,7 +8,7 @@ import { CopyText } from "@/components/design/shared/CopyItinerary";
 import { DateField } from "@/components/design/shared/DateField";
 import { ProposalTag } from "@/components/design/shared/ProposalTag";
 import { RouteSketch } from "@/components/design/shared/RouteSketch";
-import { useTripPlan, type TripPlan } from "@/components/design/shared/useTripPlan";
+import { useTripPlan, type TripPlan, type TripPlanWithCosts } from "@/components/design/shared/useTripPlan";
 import { toTripText } from "@/lib/routePlan";
 import { cityOf, formatDay, formatFare, type Trip } from "@/lib/sampleRouting";
 import { cn, formatDuration } from "@/lib/utils";
@@ -57,7 +57,7 @@ function OrderToggle({ plan }: { plan: TripPlan }) {
   );
 }
 
-function AddStop({ plan }: { plan: TripPlan }) {
+function AddStop({ plan }: { plan: TripPlanWithCosts }) {
   if (plan.isFull) {
     return <p className="font-medium">Five cities is the most one trip can hold. Remove one to swap in another.</p>;
   }

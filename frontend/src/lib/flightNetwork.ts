@@ -1,0 +1,276 @@
+/**
+ * Searches the database's flights in the browser. Where nobody flies direct it
+ * joins flights together, leaving time to change planes.
+ */
+
+import type { FlightSource, NetworkAirport } from "./flightSource";
+import { regionOfCountry } from "./regions";
+import type { Flight } from "./sampleFlights";
+import { distanceKm, formatClock, shiftIsoDate } from "./sampleRouting";
+
+interface AirportEntry {
+  code: string;
+  name: string;
+  city: string;
+  country: string;
+  lat: number;
+  lng: number;
+  timezone: string | null;
+  utcOffset: number;
+}
+
+/** Origin, destination and airline are positions in the lists; departure is minutes after midnight, local time. */
+type FlightRow = [
+  origin: number, destination: number, airline: number, flightNumber: string, departs: number, minutes: number, price: number,
+];
+
+export interface FlightNetworkData {
+  airports: AirportEntry[];
+  airlines: string[];
+  flights: FlightRow[];
+}
+
+/** One plane from the timetable. */
+interface Plane {
+  airline: string;
+  flightNumber: string;
+  departs: number;
+  minutes: number;
+  price: number;
+}
+
+interface Journey {
+  planes: Plane[];
+  via: string[];
+  price: number;
+  minutes: number;
+  longestWait: number;
+}
+
+/** Planes by origin, then destination, cheapest first. */
+type Timetable = Map<string, Map<string, Plane[]>>;
+
+const MIN_CONNECTION_MINUTES = 120;
+const MAX_COMFORTABLE_WAIT_MINUTES = 720;
+const MAX_CONNECTING_OPTIONS = 5;
+const MINUTES_PER_DAY = 1440;
+const CRUISE_KMH = 852;
+const TAXI_MINUTES = 21;
+// Outweighs any fare, so a route has as few stops as it can and only then the lowest price
+const STOP_COST = 1_000_000;
+const DATABASE_CURRENCY = "$";
+
+export function createFlightNetwork(data: FlightNetworkData): FlightSource {
+  const timetable = toTimetable(data);
+  const entries = new Map(data.airports.map((a) => [a.code, a]));
+  const airports = toAirports(data.airports, timetable);
+  const airportByCode = new Map(airports.map((a) => [a.code, a]));
+  const flightCache = new Map<string, Flight[]>();
+  const routeCache = new Map<string, Map<string, string>>();
+
+  function clockOffset(code: string, date: string): number {
+    const { timezone, utcOffset } = entries.get(code)!;
+    return timezone ? zoneOffset(timezone, date) : utcOffset * 60;
+  }
+
+  /** The cheapest way to fly these airports in turn, for each plane that leaves the first. */
+  function connect(codes: string[], date: string): Journey[] {
+    return planesBetween(timetable, codes[0], codes[1]).map((first) => {
+      const journey: Journey = {
+        planes: [first], via: codes.slice(1, -1), price: first.price, minutes: first.minutes, longestWait: 0,
+      };
+      let landed = first.departs + first.minutes + clockOffset(codes[1], date) - clockOffset(codes[0], date);
+      for (let i = 1; i < codes.length - 1; i++) {
+        const { plane, wait } = nextPlane(planesBetween(timetable, codes[i], codes[i + 1]), landed);
+        journey.planes.push(plane);
+        journey.price += plane.price;
+        journey.minutes += wait + plane.minutes;
+        journey.longestWait = Math.max(journey.longestWait, wait);
+        landed += wait + plane.minutes + clockOffset(codes[i + 1], date) - clockOffset(codes[i], date);
+      }
+      return journey;
+    });
+  }
+
+  function findJourneys(from: string, to: string, date: string): Journey[] {
+    const direct = connect([from, to], date);
+    if (direct.length > 0) return direct;
+    const hubs = [...(timetable.get(from)?.keys() ?? [])].filter((hub) => timetable.get(hub)?.has(to));
+    if (hubs.length > 0) {
+      // One option for each place to change planes
+      const options = hubs.map((hub) => connect([from, hub, to], date).sort(byComfortThenPrice)[0]);
+      const comfortable = options.filter((o) => o.longestWait <= MAX_COMFORTABLE_WAIT_MINUTES);
+      return (comfortable.length > 0 ? comfortable : options).sort(byPrice).slice(0, MAX_CONNECTING_OPTIONS);
+    }
+    const codes = routeWithFewestStops(from, to);
+    return codes ? connect(codes, date).sort(byComfortThenPrice).slice(0, 1) : [];
+  }
+
+  function routeWithFewestStops(from: string, to: string): string[] | null {
+    let previous = routeCache.get(from);
+    if (!previous) {
+      previous = findRoutesFrom(timetable, from);
+      routeCache.set(from, previous);
+    }
+    const codes = [to];
+    while (codes[0] !== from) {
+      const before = previous.get(codes[0]);
+      if (!before) return null;
+      codes.unshift(before);
+    }
+    return codes;
+  }
+
+  function flightsBetween(from: string, to: string, date: string): Flight[] {
+    const key = `${from}${to}${date}`;
+    const cached = flightCache.get(key);
+    if (cached) return cached;
+    const [origin, destination] = [airportByCode.get(from), airportByCode.get(to)];
+    if (!origin || !destination || from === to) return [];
+
+    const flights = findJourneys(from, to, date).map((journey, variant): Flight => {
+      const departs = journey.planes[0].departs;
+      const lands = departs + journey.minutes + clockOffset(to, date) - clockOffset(from, date);
+      const dayShift = Math.floor(lands / MINUTES_PER_DAY);
+      return {
+        from,
+        to,
+        fromName: origin.name,
+        toName: destination.name,
+        date,
+        variant,
+        airline: [...new Set(journey.planes.map((p) => p.airline))].join(" and "),
+        flightNumber: journey.planes.map((p) => p.flightNumber).join(" and "),
+        departureTime: formatClock(departs),
+        arriveTime: formatClock(lands - dayShift * MINUTES_PER_DAY),
+        dayShift,
+        arrivalDate: shiftIsoDate(date, dayShift),
+        minutes: journey.minutes,
+        directMinutes:
+          journey.via.length === 0
+            ? journey.minutes
+            : Math.round((distanceKm(origin, destination) / CRUISE_KMH) * 60) + TAXI_MINUTES,
+        via: journey.via.length > 0 ? journey.via : undefined,
+        price: journey.price,
+      };
+    });
+    flightCache.set(key, flights);
+    return flights;
+  }
+
+  return { airports, airportByCode, flightsBetween, currencySymbol: DATABASE_CURRENCY };
+}
+
+function toTimetable({ airports, airlines, flights }: FlightNetworkData): Timetable {
+  const timetable: Timetable = new Map();
+  const cheapestFirst = [...flights].sort((a, b) => a[6] - b[6] || a[4] - b[4]);
+  for (const [origin, destination, airline, number, departs, minutes, price] of cheapestFirst) {
+    const [from, to] = [airports[origin].code, airports[destination].code];
+    const routes = timetable.get(from) ?? new Map<string, Plane[]>();
+    timetable.set(from, routes);
+    const planes = routes.get(to) ?? [];
+    routes.set(to, planes);
+    planes.push({ airline: airlines[airline], flightNumber: spaceOut(number), departs, minutes, price });
+  }
+  return timetable;
+}
+
+/** Sets the airline's code apart from the number, except in the few numbers the database holds without a code. */
+function spaceOut(flightNumber: string): string {
+  return /^\d+$/.test(flightNumber) ? flightNumber : `${flightNumber.slice(0, 2)} ${flightNumber.slice(2)}`;
+}
+
+/** Leaves out airports without a way in and a way out, because a trip could never get past them. */
+function toAirports(entries: AirportEntry[], timetable: Timetable): NetworkAirport[] {
+  const routeCount = ({ code }: AirportEntry) => timetable.get(code)?.size ?? 0;
+  const busiestFirst = [...entries].sort((a, b) => routeCount(b) - routeCount(a));
+  if (busiestFirst.length === 0) return [];
+
+  const arrivals = new Map<string, Set<string>>();
+  for (const [from, routes] of timetable) {
+    for (const to of routes.keys()) arrivals.set(to, (arrivals.get(to) ?? new Set()).add(from));
+  }
+  const start = busiestFirst[0].code;
+  const reachable = reach(start, (code) => timetable.get(code)?.keys() ?? []);
+  const returnable = reach(start, (code) => arrivals.get(code) ?? []);
+
+  const countryOfCity = new Map<string, string>();
+  return busiestFirst
+    .filter(({ code }) => reachable.has(code) && returnable.has(code))
+    .map(({ code, name, city, country, lat, lng, timezone }) => {
+      // The busiest city keeps the plain name, so only the lesser-known Birmingham is spelled out
+      if (!countryOfCity.has(city)) countryOfCity.set(city, country);
+      const isNamesake = countryOfCity.get(city) !== country;
+      return {
+        code, name, country, lat, lng,
+        city: isNamesake ? `${city}, ${country}` : city,
+        region: regionOfCountry(country, timezone),
+      };
+    });
+}
+
+function reach(start: string, neighborsOf: (code: string) => Iterable<string>): Set<string> {
+  const seen = new Set([start]);
+  // A set visits items added during the loop, so this carries on until nothing is left to find
+  for (const code of seen) for (const next of neighborsOf(code)) seen.add(next);
+  return seen;
+}
+
+function planesBetween(timetable: Timetable, from: string, to: string): Plane[] {
+  return timetable.get(from)?.get(to) ?? [];
+}
+
+/** The cheapest plane after a change, passing over long waits unless there is nothing sooner. */
+function nextPlane(planes: Plane[], landed: number): { plane: Plane; wait: number } {
+  const options = planes.map((plane) => {
+    const earliest = landed + MIN_CONNECTION_MINUTES;
+    const untilDeparture = (((plane.departs - earliest) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+    return { plane, wait: MIN_CONNECTION_MINUTES + untilDeparture };
+  });
+  return options.find(({ wait }) => wait <= MAX_COMFORTABLE_WAIT_MINUTES) ?? options[0];
+}
+
+/** Dijkstra from one airport: which airport comes before each of the others on the way there. */
+function findRoutesFrom(timetable: Timetable, start: string): Map<string, string> {
+  const cost = new Map([[start, 0]]);
+  const previous = new Map<string, string>();
+  const waiting = new Set([start]);
+  while (waiting.size > 0) {
+    const code = [...waiting].reduce((best, c) => (cost.get(c)! < cost.get(best)! ? c : best));
+    waiting.delete(code);
+    for (const [next, planes] of timetable.get(code) ?? []) {
+      const total = cost.get(code)! + STOP_COST + planes[0].price;
+      if (total >= (cost.get(next) ?? Infinity)) continue;
+      cost.set(next, total);
+      previous.set(next, code);
+      waiting.add(next);
+    }
+  }
+  return previous;
+}
+
+function byPrice(a: Journey, b: Journey): number {
+  return a.price - b.price || a.minutes - b.minutes;
+}
+
+function byComfortThenPrice(a: Journey, b: Journey): number {
+  const isLong = (journey: Journey) => Number(journey.longestWait > MAX_COMFORTABLE_WAIT_MINUTES);
+  return isLong(a) - isLong(b) || byPrice(a, b);
+}
+
+const offsetCache = new Map<string, number>();
+
+/** Minutes ahead of UTC at midday, which allows for summer time on that date. */
+function zoneOffset(timezone: string, date: string): number {
+  const key = `${timezone}${date}`;
+  const cached = offsetCache.get(key);
+  if (cached !== undefined) return cached;
+  const text = new Intl.DateTimeFormat("en-US", { timeZone: timezone, timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${date}T12:00:00Z`))
+    .find((part) => part.type === "timeZoneName")!.value;
+  // Looks like "GMT+05:30", or just "GMT" for zero
+  const [, sign, hours, minutes] = text.match(/([+-])(\d{2}):(\d{2})/) ?? ["", "+", "0", "0"];
+  const offset = (sign === "-" ? -1 : 1) * (Number(hours) * 60 + Number(minutes));
+  offsetCache.set(key, offset);
+  return offset;
+}

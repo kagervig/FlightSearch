@@ -6,6 +6,7 @@ import { createContext, useContext, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
+import { setFlightSource } from "@/lib/flightSource";
 import { cn } from "@/lib/utils";
 
 const ROUTE_BUILDER_PATH = "/design/routebuilder";
@@ -21,6 +22,9 @@ const ROUTE_BUILDER_DESIGNS = [
   { href: ROUTE_BUILDER_PATH, letter: "", name: "Route builder" },
 ];
 
+/** These load the database's flights; the others show sample fares. */
+const DATABASE_PATHS = ["/design/d", ROUTE_BUILDER_PATH];
+
 const NightContext = createContext(false);
 
 export function useIsNight(): boolean {
@@ -31,6 +35,8 @@ export function DesignShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isNight, setIsNight] = useState(false);
   const isRouteBuilder = pathname.startsWith(ROUTE_BUILDER_PATH);
+  const isOnDatabase = DATABASE_PATHS.includes(pathname);
+  if (!isOnDatabase) setFlightSource(null);
   const designs = isRouteBuilder ? ROUTE_BUILDER_DESIGNS : MULTI_CITY_DESIGNS;
 
   return (
@@ -63,7 +69,7 @@ export function DesignShell({ children }: { children: React.ReactNode }) {
           >
             {isRouteBuilder ? "See multi-city designs" : "See route builder"}
           </Link>
-          <span className="ml-auto hidden text-neutral-400 md:inline">Sample fares, not real prices</span>
+          <span className="ml-auto hidden text-neutral-400 md:inline">{isOnDatabase ? "Stored fares, not live prices" : "Sample fares, not real prices"}</span>
           <button
             type="button"
             onClick={() => setIsNight((night) => !night)}

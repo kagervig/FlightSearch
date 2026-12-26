@@ -3,7 +3,7 @@
 import type { TripPlan } from "@/components/design/shared/useTripPlan";
 import { POPULAR_ROUTES } from "@/data/popular-routes";
 import { placeOf } from "@/lib/citySearch";
-import { cityOf, formatFare, rankTrips } from "@/lib/sampleRouting";
+import { cityOf, formatFare, listAirports, rankTrips } from "@/lib/sampleRouting";
 import { CityScene } from "./CityScene";
 
 export function TripIdeas({ plan, onLoad }: { plan: TripPlan; onLoad: () => void }) {
@@ -11,7 +11,7 @@ export function TripIdeas({ plan, onLoad }: { plan: TripPlan; onLoad: () => void
     <div className="grid gap-6 md:grid-cols-3">
       {POPULAR_ROUTES.map(({ title, values }) => {
         const stops = values.destinations
-          .filter(({ code }) => cityOf(code) !== cityOf(plan.home))
+          .filter(({ code }) => cityOf(code) !== cityOf(plan.home) && listAirports().some((a) => a.code === code))
           .map(({ code, days }) => ({ code, nights: days }));
         const [best] = rankTrips(plan.home, stops, plan.date, "price");
         return (

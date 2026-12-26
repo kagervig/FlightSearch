@@ -8,6 +8,9 @@ import { findCities, placeOf } from "@/lib/citySearch";
 import { SAMPLE_AIRPORTS, type SampleAirport } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 
+/** Long enough to browse; typing narrows it down further. */
+const MAX_LISTED = 40;
+
 interface CitySearchProps {
   label: string;
   placeholder: string;
@@ -32,7 +35,8 @@ export function CitySearch({
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const { matches, excluded } = findCities(query, airports, exclude);
+  const { matches: allMatches, excluded } = findCities(query, airports, exclude);
+  const matches = allMatches.slice(0, MAX_LISTED);
   let message = "";
   if (isOpen && excluded) message = explainExcluded?.(excluded) ?? `${placeOf(excluded.code)} is already in your trip.`;
   else if (isOpen && matches.length === 0) message = `We don’t have flights to “${query}” yet. Try a city, airport or country.`;

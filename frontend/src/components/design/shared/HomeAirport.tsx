@@ -7,7 +7,7 @@ import { ChevronDown, House } from "lucide-react";
 import { CitySearch } from "@/components/design/d/CitySearch";
 import { placeOf } from "@/lib/citySearch";
 import { setHomeAirport } from "@/lib/homeAirport";
-import { PLAN_AIRPORTS } from "@/lib/routePlan";
+import { listAirports } from "@/lib/sampleRouting";
 import { useHomeAirport } from "./useHomeAirport";
 
 export function HomeAirport() {
@@ -52,7 +52,7 @@ export function HomeAirport() {
           <CitySearch
             label="Your home airport"
             placeholder="Type your home city or airport"
-            airports={PLAN_AIRPORTS}
+            airports={listAirports()}
             exclude={[home]}
             explainExcluded={({ code }) => `${placeOf(code)} is already your home airport.`}
             onPick={(code) => {

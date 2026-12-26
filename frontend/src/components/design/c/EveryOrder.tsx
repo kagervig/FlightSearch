@@ -7,7 +7,7 @@ import { CityPicker } from "@/components/design/shared/CityPicker";
 import { CopyItinerary } from "@/components/design/shared/CopyItinerary";
 import { DateField } from "@/components/design/shared/DateField";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
-import { useTripPlan, type TripPlan } from "@/components/design/shared/useTripPlan";
+import { useTripPlan, type TripPlan, type TripPlanWithCosts } from "@/components/design/shared/useTripPlan";
 import { MAX_STOPS, SAMPLE_AIRPORTS, cityOf, formatDay, formatFare, searchTrips, type Trip } from "@/lib/sampleRouting";
 import { cn, formatDuration } from "@/lib/utils";
 import { OrderBars } from "./OrderBars";
@@ -69,7 +69,7 @@ function Hero({ plan, orders }: { plan: TripPlan; orders: Trip[] }) {
   );
 }
 
-function CityWall({ plan }: { plan: TripPlan }) {
+function CityWall({ plan }: { plan: TripPlanWithCosts }) {
   const chosen = new Set(plan.stops.map((s) => s.code));
   const extras = new Map(plan.cityCosts.map(({ code, extra }) => [code, extra]));
   return (

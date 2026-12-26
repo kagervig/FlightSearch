@@ -8,6 +8,7 @@ import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
 import { Poster } from "@/components/design/shared/Poster";
 import { MAX_ROUTE_NIGHTS, type Segment } from "@/lib/routePlan";
+import { hasOtherFlights } from "@/lib/sampleFlights";
 import { cityOf, formatDay, formatFare } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 import { TRAVEL_DAYS } from "./journeyTimes";
@@ -113,7 +114,7 @@ export function StopCard({ session, index, segment, isLatest }: StopCardProps) {
                 className="-ml-3 font-semibold"
                 buttonClassName="w-11"
               />
-              {flight && (
+              {flight && hasOtherFlights(flight) && (
                 <button
                   ref={toggleRef}
                   type="button"

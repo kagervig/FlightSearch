@@ -37,7 +37,10 @@ export function useTripPlan() {
   const home = useHomeAirport();
   const draft = useMemo(() => moveHome(saved, home), [saved, home]);
   // At least one stop, because a trip with none has nothing to order
-  return usePlanOf(draft, (change) => setSaved((prev) => change(moveHome(prev, home))), 1);
+  const plan = usePlanOf(draft, (change) => setSaved((prev) => change(moveHome(prev, home))), 1);
+  const { stops, date } = draft;
+  const cityCosts = useMemo(() => addCityCosts(home, stops, date), [home, stops, date]);
+  return { ...plan, cityCosts };
 }
 
 /** The same plan for a screen that keeps the draft somewhere other than component state. */
@@ -46,7 +49,6 @@ export function usePlanOf({ home, stops, date, sortBy }: TripDraft, update: Upda
 
   const trips = useMemo(() => rankTrips(home, stops, date, sortBy), [home, stops, date, sortBy]);
   const listedTrip = useMemo(() => priceTrip(home, stops, date), [home, stops, date]);
-  const cityCosts = useMemo(() => addCityCosts(home, stops, date), [home, stops, date]);
   const isFull = stops.length >= MAX_STOPS;
 
   function addStop(code: string) {
@@ -79,9 +81,10 @@ export function usePlanOf({ home, stops, date, sortBy }: TripDraft, update: Upda
   }
 
   return {
-    home, stops, date, sortBy, trips, listedTrip, cityCosts, isFull,
+    home, stops, date, sortBy, trips, listedTrip, isFull,
     changeHome: setHomeAirport, addStop, removeStop, setNights, setDate, setSortBy, loadTrip,
   };
 }
 
-export type TripPlan = ReturnType<typeof useTripPlan>;
+export type TripPlan = ReturnType<typeof usePlanOf>;
+export type TripPlanWithCosts = ReturnType<typeof useTripPlan>;

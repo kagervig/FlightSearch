@@ -8,6 +8,7 @@
 
 import { AIRPORT_DETAILS } from "./sampleAirportDetails";
 import { EXTRA_AIRPORTS } from "./sampleHopAirports";
+import { getFlightSource } from "./flightSource";
 import { formatDuration } from "./utils";
 
 export interface SampleAirport {
@@ -57,6 +58,8 @@ export const MAX_NIGHTS = 14;
 export const DEFAULT_NIGHTS = 3;
 export const SAMPLE_HOME = "LGW";
 export const SAMPLE_DATE = "2027-02-12";
+/** How far ahead a search starts, until the traveller picks a date. */
+export const DEFAULT_LEAD_DAYS = 42;
 export const SAMPLE_STOPS: Stop[] = [
   { code: "CDG", nights: 3 },
   { code: "BUD", nights: 2 },
@@ -88,7 +91,8 @@ export const SAMPLE_AIRPORTS: SampleAirport[] = [
   { code: "CEB", city: "Cebu", country: "Philippines", lat: 10.31, lng: 123.98 },
 ];
 
-const AIRPORT_BY_CODE = new Map([...SAMPLE_AIRPORTS, ...EXTRA_AIRPORTS].map((a) => [a.code, a]));
+const ALL_SAMPLE_AIRPORTS = [...SAMPLE_AIRPORTS, ...EXTRA_AIRPORTS];
+const AIRPORT_BY_CODE = new Map(ALL_SAMPLE_AIRPORTS.map((a) => [a.code, a]));
 
 const EARTH_RADIUS_KM = 6371;
 const CRUISE_KMH = 820;
@@ -105,14 +109,20 @@ const ONE_STOP_SHARE = 0.16;
 const ONE_STOP_DISCOUNT = 0.78;
 const HUB_BY_REGION = { europe: "AMS", americas: "YYZ", asia: "HKG" };
 const MINUTES_PER_DAY = 1440;
+const MAX_CITIES_TRIED = 15;
 const FIRST_DEPARTURE_MINUTES = 360;
 const DEPARTURE_WINDOW_MINUTES = 930;
 const DEPARTURE_STEP_MINUTES = 5;
 
-/** Looks up an airport, failing loudly because every code here comes from the sample lists. */
+/** Every airport that can be searched. */
+export function listAirports(): SampleAirport[] {
+  return getFlightSource()?.airports ?? ALL_SAMPLE_AIRPORTS;
+}
+
+/** Looks up an airport, failing loudly because every code here comes from a known list. */
 export function getAirport(code: string): SampleAirport {
-  const airport = AIRPORT_BY_CODE.get(code);
-  if (!airport) throw new Error(`Unknown sample airport: ${code}`);
+  const airport = getFlightSource()?.airportByCode.get(code) ?? AIRPORT_BY_CODE.get(code);
+  if (!airport) throw new Error(`Unknown airport: ${code}`);
   return airport;
 }
 
@@ -149,8 +159,12 @@ export function formatDay(isoDate: string, options: Intl.DateTimeFormatOptions =
   });
 }
 
-export function formatFare(pounds: number): string {
-  return `£${pounds.toLocaleString("en-GB")}`;
+export function currencySymbol(): string {
+  return getFlightSource()?.currencySymbol ?? "£";
+}
+
+export function formatFare(amount: number): string {
+  return `${currencySymbol()}${amount.toLocaleString("en-GB")}`;
 }
 
 /** Every permutation of the items, beginning with the order they were given in. */
@@ -170,8 +184,8 @@ export function scheduleFlight(from: string, to: string, date: string, variant: 
   const lands = departs + minutes + (AIRPORT_DETAILS[to].utc - AIRPORT_DETAILS[from].utc) * 60;
   const dayShift = Math.floor(lands / MINUTES_PER_DAY);
   return {
-    departureTime: toClock(departs),
-    arriveTime: toClock(lands - dayShift * MINUTES_PER_DAY),
+    departureTime: formatClock(departs),
+    arriveTime: formatClock(lands - dayShift * MINUTES_PER_DAY),
     dayShift,
     arrivalDate: shiftIsoDate(date, dayShift),
   };
@@ -179,6 +193,11 @@ export function scheduleFlight(from: string, to: string, date: string, variant: 
 
 export function legBetween(from: string, to: string, date: string): TripLeg {
   const km = distanceKm(getAirport(from), getAirport(to));
+  const flight = getFlightSource()?.flightsBetween(from, to, date)[0];
+  if (flight) {
+    const { price, minutes, departureTime, arriveTime, dayShift, arrivalDate, via } = flight;
+    return { from, to, date, price, minutes, departureTime, arriveTime, dayShift, arrivalDate, km: Math.round(km), via: via?.[0] };
+  }
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   const via = findHub(from, to);
   const routeFactor = MIN_ROUTE_FACTOR + ROUTE_FACTOR_SPREAD * hashUnit(`${from}>${to}`) ** 2;
@@ -249,7 +268,14 @@ export function addCityCosts(home: string, stops: Stop[], departureDate: string)
   const citiesInTrip = new Set([home, ...stops.map((s) => s.code)].map(cityOf));
   const bestPrice = (candidate: Stop[]) => rankTrips(home, candidate, departureDate, "price")[0].price;
   const current = stops.length > 0 ? bestPrice(stops) : 0;
-  return SAMPLE_AIRPORTS.filter((a) => !citiesInTrip.has(a.city))
+  const detour = ({ code }: SampleAirport) =>
+    legBetween(home, code, departureDate).price + legBetween(code, home, departureDate).price;
+  // Trying every order with each of hundreds of airports is too slow, so only the cheapest to reach are tried
+  return (getFlightSource()?.airports ?? SAMPLE_AIRPORTS)
+    .filter((a) => !citiesInTrip.has(a.city))
+    .map((airport) => ({ code: airport.code, cost: detour(airport) }))
+    .sort((a, b) => a.cost - b.cost)
+    .slice(0, MAX_CITIES_TRIED)
     .map(({ code }) => ({
       code,
       extra: bestPrice([...stops, { code, nights: DEFAULT_NIGHTS }]) - current,
@@ -303,6 +329,6 @@ export function hashUnit(text: string): number {
   return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
 }
 
-function toClock(minutes: number): string {
+export function formatClock(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }

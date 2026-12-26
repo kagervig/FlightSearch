@@ -2,9 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import { findCities, placeOf, sharingCity } from "./citySearch";
-import { PLAN_AIRPORTS } from "./routePlan";
+import { listAirports } from "./sampleRouting";
 
-const search = (query: string, exclude: string[] = []) => findCities(query, PLAN_AIRPORTS, exclude);
+const search = (query: string, exclude: string[] = []) => findCities(query, listAirports(), exclude);
 const codes = (query: string, exclude: string[] = []) => search(query, exclude).matches.map((a) => a.code);
 
 describe("findCities", () => {
@@ -18,6 +18,10 @@ describe("findCities", () => {
 
   it("should match an airport by its own name", () => {
     expect(codes("malpensa")).toEqual(["MXP"]);
+  });
+
+  it("should match words that aren't next to each other", () => {
+    expect(codes("gaulle paris")).toEqual(["CDG"]);
   });
 
   it("should ignore accents", () => {

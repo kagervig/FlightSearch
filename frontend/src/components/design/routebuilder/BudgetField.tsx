@@ -1,8 +1,9 @@
 "use client";
 
-/** Typed budget in pounds. Keeps the last valid amount while the field is empty or half typed. */
+/** Typed budget. Keeps the last valid amount while the field is empty or half typed. */
 
 import { useId, useState } from "react";
+import { currencySymbol } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 
 interface BudgetFieldProps {
@@ -23,9 +24,9 @@ export function BudgetField({ budget, onChange, className }: BudgetFieldProps) {
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block font-semibold">Your budget<span className="sr-only">, in pounds</span></label>
+      <label htmlFor={id} className="mb-1 block font-semibold">Your budget</label>
       <span className={cn("flex h-12 w-36 items-center rounded-xl border-2 border-(--d-ink) bg-(--d-panel) text-lg font-semibold", className)}>
-        <span aria-hidden="true" className="pl-4">£</span>
+        <span aria-hidden="true" className="pl-4">{currencySymbol()}</span>
         <input
           id={id}
           type="text"

@@ -1,15 +1,14 @@
 /** The airport every search starts from. Set once, kept in this browser, and shared by all the tools. */
 
 import type { HistoryStore } from "./historyStore";
-import { PLAN_AIRPORTS } from "./routePlan";
-import { SAMPLE_HOME } from "./sampleRouting";
+import { SAMPLE_HOME, listAirports } from "./sampleRouting";
 
 const STORAGE_KEY = "cityhopper_home";
 const listeners = new Set<() => void>();
 
 export function getHomeAirport(): string {
   const saved = localStorage.getItem(STORAGE_KEY);
-  return PLAN_AIRPORTS.find((a) => a.code === saved)?.code ?? SAMPLE_HOME;
+  return listAirports().find((a) => a.code === saved)?.code ?? SAMPLE_HOME;
 }
 
 export function setHomeAirport(code: string) {

@@ -23,12 +23,17 @@ import { createHistoryStore } from "@/lib/historyStore";
 import { readFromTab, saveToTab } from "@/lib/tabStorage";
 import { getHomeAirport, setHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
 import { placeOf } from "@/lib/citySearch";
-import { DEFAULT_NIGHTS, SAMPLE_DATE, SAMPLE_HOME, cityOf, formatFare } from "@/lib/sampleRouting";
+import { DEFAULT_LEAD_DAYS, DEFAULT_NIGHTS, SAMPLE_HOME, cityOf, formatFare, shiftIsoDate, todayIso } from "@/lib/sampleRouting";
 import { MODES, type Mode, type ModeId } from "./modes";
 
 const MAX_UNDO = 30;
 const STORAGE_KEY = "routeBuilder";
-const START: RoutePlan = { home: SAMPLE_HOME, date: SAMPLE_DATE, stops: [], ending: { kind: "open" } };
+const START: RoutePlan = {
+  home: SAMPLE_HOME,
+  date: shiftIsoDate(todayIso(), DEFAULT_LEAD_DAYS),
+  stops: [],
+  ending: { kind: "open" },
+};
 
 export type Direction = "onward" | "home" | "overland";
 

@@ -7,7 +7,7 @@ import { ChevronDown } from "lucide-react";
 import { DateInput } from "@/components/design/shared/DateInput";
 import { FlightFacts } from "@/components/design/shared/FlightFacts";
 import { placeOf } from "@/lib/citySearch";
-import { flightsBetween, type Flight } from "@/lib/sampleFlights";
+import { flightAt, hasOtherFlights, type Flight } from "@/lib/sampleFlights";
 import { cityOf, formatDay, formatFare } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 import { BudgetMeter, formatLeft } from "./BudgetMeter";
@@ -26,15 +26,17 @@ function HomeFlight({ session, flight }: { session: RouteSession; flight: Flight
         <span className="tabular-nums">{formatFare(flight.price)}</span>
       </h3>
       <FlightFacts flight={flight} showDate />
-      <button
-        ref={toggleRef}
-        type="button"
-        aria-expanded={isChanging}
-        onClick={() => setIsChanging((open) => !open)}
-        className={cn(TEXT_BUTTON, "-ml-2")}
-      >
-        Other flights<span className="sr-only"> to {cityOf(flight.to)}</span>
-      </button>
+      {hasOtherFlights(flight) && (
+        <button
+          ref={toggleRef}
+          type="button"
+          aria-expanded={isChanging}
+          onClick={() => setIsChanging((open) => !open)}
+          className={cn(TEXT_BUTTON, "-ml-2")}
+        >
+          Other flights<span className="sr-only"> to {cityOf(flight.to)}</span>
+        </button>
+      )}
       {isChanging && (
         <div className="rounded-xl bg-(--d-panel)">
           <OtherFlights
@@ -55,7 +57,7 @@ function PendingCard({ session }: { session: RouteSession }) {
   const { pending, route } = session;
   if (!pending) return null;
   const isFlight = pending.arriveBy === "flight";
-  const { price } = flightsBetween(route.origin, pending.code, route.leaveDate)[pending.variant];
+  const { price } = flightAt(route.origin, pending.code, route.leaveDate, pending.variant);
   return (
     <li className="rounded-2xl border-2 border-dashed border-(--d-ink) p-4">
       <p className="design-display flex justify-between text-2xl leading-tight font-bold">

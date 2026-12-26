@@ -8,7 +8,7 @@ import { CityPicker } from "@/components/design/shared/CityPicker";
 import { DateField } from "@/components/design/shared/DateField";
 import { NightsStepper } from "@/components/design/shared/NightsStepper";
 import { ProposalTag } from "@/components/design/shared/ProposalTag";
-import { useTripPlan, type TripPlan } from "@/components/design/shared/useTripPlan";
+import { useTripPlan, type TripPlan, type TripPlanWithCosts } from "@/components/design/shared/useTripPlan";
 import { cityOf, formatDay, formatFare, type SortBy, type Trip } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 import { DateFares } from "./DateFares";
@@ -33,7 +33,7 @@ function matchesFilters(trip: Trip, { isDirectOnly, isLateStart }: Filters): boo
   );
 }
 
-function QueryBar({ plan }: { plan: TripPlan }) {
+function QueryBar({ plan }: { plan: TripPlanWithCosts }) {
   const taken = [plan.home, ...plan.stops.map((s) => s.code)];
   return (
     <div className="design-display flex flex-wrap gap-1.5">
@@ -110,7 +110,7 @@ function FilterBar({ plan, filters, onChange }: { plan: TripPlan; filters: Filte
   );
 }
 
-function AddCityFares({ plan }: { plan: TripPlan }) {
+function AddCityFares({ plan }: { plan: TripPlanWithCosts }) {
   if (plan.isFull) return <p>The trip has five cities, which is the limit. Remove one to see what others would add.</p>;
   return (
     <ul className="design-display grid grid-cols-2 gap-x-6 text-lg tabular-nums sm:grid-cols-3">

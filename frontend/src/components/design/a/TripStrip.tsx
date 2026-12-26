@@ -24,7 +24,7 @@ function FlightSeam({ leg }: { leg: Flight }) {
       <span className="design-display text-lg font-bold">{formatFare(leg.price)}</span>
       <span className="text-sm tabular-nums">{leg.departureTime}</span>
       <span className="text-sm text-(--d-soft)">{formatDuration(leg.minutes)}</span>
-      {leg.via && <span className="text-sm text-(--d-soft)">via {leg.via}</span>}
+      {leg.via && <span className="text-sm text-(--d-soft)">via {leg.via.join(", ")}</span>}
       <span aria-hidden="true" className="w-0 flex-1 border-l-2 border-dashed border-(--d-line)" />
     </li>
   );

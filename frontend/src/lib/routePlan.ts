@@ -6,12 +6,12 @@
  * its date depends on how long the traveller stays in the last city.
  */
 
-import { SAMPLE_AIRPORTS, cityOf, formatDay, formatFare, shiftIsoDate, type Trip } from "./sampleRouting";
-import { EXTRA_AIRPORTS } from "./sampleHopAirports";
+import { cityOf, formatDay, formatFare, listAirports, shiftIsoDate, type Trip } from "./sampleRouting";
 import {
   SHORT_HAUL_MINUTES,
   describeDayShift,
   describeStops,
+  flightAt,
   flightsBetween,
   flightsOf,
   regionOf,
@@ -70,9 +70,9 @@ export interface RegionGroup {
 }
 
 export const LIST_SIZE = 20;
+const MAX_DETOUR_MINUTES = 480;
 export const MAX_ROUTE_STOPS = 10;
 export const MAX_ROUTE_NIGHTS = 90;
-export const PLAN_AIRPORTS = [...SAMPLE_AIRPORTS, ...EXTRA_AIRPORTS];
 
 export function addStop(plan: RoutePlan, stop: PlannedStop): RoutePlan {
   const isVisited = [plan.home, ...plan.stops.map((s) => s.code)].some((code) => cityOf(code) === cityOf(stop.code));
@@ -116,7 +116,7 @@ export function buildRoute({ home, date, stops, ending }: RoutePlan): Route {
       segments.push({ kind: "overland", from: origin, to: stop.code, date: leaveDate });
       arrivalDate = shiftIsoDate(leaveDate, stop.travelDays ?? 0);
     } else {
-      const flight = flightsBetween(origin, stop.code, leaveDate)[stop.variant];
+      const flight = flightAt(origin, stop.code, leaveDate, stop.variant);
       segments.push({ kind: "flight", flight });
       arrivalDate = flight.arrivalDate;
     }
@@ -124,7 +124,7 @@ export function buildRoute({ home, date, stops, ending }: RoutePlan): Route {
     leaveDate = shiftIsoDate(arrivalDate, stop.nights);
   }
   if (ending.kind === "flight" && stops.length > 0) {
-    segments.push({ kind: "flight", flight: flightsBetween(origin, ending.to, leaveDate)[ending.variant] });
+    segments.push({ kind: "flight", flight: flightAt(origin, ending.to, leaveDate, ending.variant) });
   }
 
   return {
@@ -222,8 +222,9 @@ function toText(segments: Segment[], price: number): string {
 function cheapestPerCity(plan: RoutePlan, haul: Haul): Flight[] {
   const { origin, leaveDate } = buildRoute({ ...plan, ending: { kind: "open" } });
   const seen = new Set([plan.home, ...plan.stops.map((s) => s.code)].map(cityOf));
-  return PLAN_AIRPORTS.filter((a) => !seen.has(a.city))
-    .flatMap((a) => flightsBetween(origin, a.code, leaveDate).find((f) => isWithinHaul(f, haul)) ?? [])
+  return listAirports()
+    .filter((a) => !seen.has(a.city))
+    .flatMap((a) => flightsBetween(origin, a.code, leaveDate).find((f) => isWithinHaul(f, haul) && isEasyToReach(f)) ?? [])
     .sort(comparing("price"))
     // A city's other airports come after its cheapest one, so only the first is kept
     .filter(({ to }) => {
@@ -231,6 +232,11 @@ function cheapestPerCity(plan: RoutePlan, haul: Haul): Flight[] {
       seen.add(cityOf(to));
       return isFirst;
     });
+}
+
+/** A cheap fare isn't worth suggesting when it takes two changes or most of a day longer than flying direct. */
+function isEasyToReach({ via, minutes, directMinutes }: Flight): boolean {
+  return !via || (via.length === 1 && minutes - directMinutes <= MAX_DETOUR_MINUTES);
 }
 
 function isWithinHaul(flight: Flight, haul: Haul): boolean {

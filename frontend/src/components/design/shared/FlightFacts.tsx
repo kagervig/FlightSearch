@@ -31,7 +31,7 @@ export function FlightFacts({ flight, showDate, className }: FlightFactsProps) {
         <span className="pt-0.5 text-center text-sm leading-tight">
           <span className="block font-semibold">{formatDuration(flight.minutes)}</span>
           <span aria-hidden="true" className="my-1 block h-0.5 min-w-14 bg-(--d-ink)" />
-          <span className="block">{flight.via ? `1 stop, ${flight.via}` : describeStops(flight)}</span>
+          <span className="block">{flight.via ? `${flight.via.length} ${flight.via.length === 1 ? "stop" : "stops"}, ${flight.via.join(", ")}` : describeStops(flight)}</span>
         </span>
         <End time={flight.arriveTime} note={describeDayShift(flight)} code={flight.to} name={flight.toName} />
       </span>

@@ -9,8 +9,7 @@ import { DateInput } from "@/components/design/shared/DateInput";
 import { HomeAirport } from "@/components/design/shared/HomeAirport";
 import { usePrefersReducedMotion } from "@/components/design/shared/usePrefersReducedMotion";
 import { placeOf, sharingCity } from "@/lib/citySearch";
-import { PLAN_AIRPORTS } from "@/lib/routePlan";
-import { DEFAULT_NIGHTS, listOrders, type SortBy } from "@/lib/sampleRouting";
+import { DEFAULT_NIGHTS, listAirports, listOrders, type SortBy } from "@/lib/sampleRouting";
 import { cn } from "@/lib/utils";
 import { CitySearch } from "./CitySearch";
 import { CitySlots } from "./CitySlots";
@@ -103,7 +102,7 @@ export function PosterSearch() {
               <CitySearch
                 label="Where do you want to go?"
                 placeholder={plan.isFull ? "Five cities, trip is full" : "Type a city or airport"}
-                airports={PLAN_AIRPORTS}
+                airports={listAirports()}
                 exclude={sharingCity([home, ...stops.map((s) => s.code)])}
                 explainExcluded={({ code, city }) =>
                   sharingCity([home]).includes(code) ? `${city} is your home city.` : `${city} is already in your trip.`
