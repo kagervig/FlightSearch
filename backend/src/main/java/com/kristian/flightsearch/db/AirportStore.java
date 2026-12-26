@@ -56,7 +56,7 @@ public class AirportStore {
     }
 
     /** Shortens an official name and adds the city where the name doesn't already mention it. */
-    static String withCity(String airportName, String city) {
+    public static String withCity(String airportName, String city) {
         String shortName = airportName.replaceAll(" (International|Airport|Airpark)\\b", "").trim();
         // The start is enough to match, since names use local spellings such as Milano for Milan
         String cityStart = city.substring(0, Math.min(3, city.length())).toLowerCase();
