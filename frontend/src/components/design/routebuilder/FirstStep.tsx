@@ -27,7 +27,7 @@ function Weekend({ session }: { session: RouteSession }) {
   return (
     <>
       <div className="mt-5 flex flex-wrap items-start gap-4">
-        <DateInput label="Leaving" value={plan.date} onChange={session.setDate} className={FIELD_HEIGHT} />
+        <DateInput label="Leaving" value={plan.date} onChange={session.setDate} nights={weekendNights} className={FIELD_HEIGHT} />
         <div>
           <span className="mb-1 block font-semibold">Nights away, and the day you’re back</span>
           <Segments

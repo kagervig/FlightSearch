@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from "react";
 import { usePlanOf, type TripDraft } from "@/components/design/shared/useTripPlan";
+import { latestDeparture } from "@/lib/calendar";
 import { createHistoryStore } from "@/lib/historyStore";
 import { getHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
 import { DEFAULT_LEAD_DAYS, SAMPLE_HOME, cityOf, moveHome, shiftIsoDate, todayIso, type Stop } from "@/lib/sampleRouting";
@@ -27,13 +28,15 @@ const INITIAL: SearchState = {
   ownStops: null,
 };
 
-function isUpcomingDate(text: string | null): text is string {
-  return text !== null && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && text >= todayIso();
+function isSearchableDate(text: string | null): text is string {
+  if (text === null || !/^\d{4}-\d{2}-\d{2}$/.test(text) || Number.isNaN(Date.parse(text))) return false;
+  const today = todayIso();
+  return text >= today && text <= latestDeparture(today);
 }
 
 function readFromUrl(): SearchState {
   const date = new URLSearchParams(window.location.search).get("date");
-  return { ...INITIAL, date: isUpcomingDate(date) ? date : INITIAL.date };
+  return { ...INITIAL, date: isSearchableDate(date) ? date : INITIAL.date };
 }
 
 function withCurrentHome(state: SearchState): SearchState {
