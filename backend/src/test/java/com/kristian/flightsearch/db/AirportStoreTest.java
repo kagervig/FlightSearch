@@ -75,6 +75,12 @@ class AirportStoreTest {
     }
 
     @Test
+    @DisplayName("withCity() leaves a name that already mentions the city")
+    void testWithCityAlreadyNamed() {
+        assertEquals("London Gatwick", AirportStore.withCity("London Gatwick Airport", "London"));
+    }
+
+    @Test
     @DisplayName("searchByCity() does not return cities that only contain the query string")
     void testSearchByCityStartsWithOnly() {
         // 'MUC' should not return Temuco (city starts with 'Tem', not 'MUC')

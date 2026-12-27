@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 
 import javax.sql.DataSource;
@@ -41,6 +42,16 @@ public class AirportStore {
         if (code == null || code.isBlank()) return false;
         ensureLoaded();
         return cache.containsKey(code);
+    }
+
+    /** Shortens an official name and adds the city where the name doesn't already mention it. */
+    public static String withCity(String airportName, String city) {
+        String shortName = airportName.replaceAll(" (International|Airport|Airpark)\\b", "").trim();
+        // The start is enough to match, since names use local spellings such as Milano for Milan
+        String cityStart = city.substring(0, Math.min(3, city.length())).toLowerCase();
+        boolean mentionsCity = Arrays.stream(shortName.toLowerCase().split("[^\\p{L}]+"))
+                .anyMatch(word -> word.startsWith(cityStart));
+        return mentionsCity ? shortName : city + " " + shortName;
     }
 
     /*
