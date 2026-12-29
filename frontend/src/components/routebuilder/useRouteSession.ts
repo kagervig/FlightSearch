@@ -12,7 +12,7 @@ import { createHistoryStore } from "@/lib/historyStore";
 import { DEFAULT_HOME, getHomeAirport, setHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
 import { addStop, buildRoute, changeHome, describeChange, MAX_ROUTE_NIGHTS, MAX_ROUTE_STOPS, removeStop, updateStop, type Ending, type Haul, type PlannedStop, type RoutePlan, type WeekendOption } from "@/lib/routePlan";
 import { readFromTab, saveToTab } from "@/lib/tabStorage";
-import { currentPlan as planOf, hasStarted, switchFlow, type FlowTrip } from "@/lib/tripFlows";
+import { currentPlan as planOf, hasStarted, keepKnownPlaces, switchFlow, usesKnownPlaces, type FlowTrip } from "@/lib/tripFlows";
 import { DEFAULT_LEAD_DAYS, DEFAULT_NIGHTS } from "@/lib/trips";
 import { MODES, type Mode, type ModeId } from "./modes";
 
@@ -121,6 +121,30 @@ function withCurrentHome(session: Session): Session {
   };
 }
 
+/** Leaves out places the flights no longer include, because a saved trip can be older than the flights. */
+function withKnownPlaces(session: Session): Session {
+  const beforeHome = session.notice?.beforeHome;
+  const trips = [session, ...Object.values(session.savedTrips), ...(beforeHome ? [beforeHome] : [])];
+  if (trips.every(usesKnownPlaces)) return session;
+  const mode = MODES.find((m) => m.id === session.modeId);
+  const savedTrips = Object.fromEntries(
+    Object.entries(session.savedTrips).flatMap(([id, trip]) => {
+      const kept = keepKnownPlaces(trip);
+      return kept ? [[id, kept]] : [];
+    })
+  );
+  return {
+    ...session,
+    ...(keepKnownPlaces(tripOf(session)) ?? emptyTrip(getHomeAirport(), session.startDate, mode)),
+    savedTrips,
+    notice: null,
+  };
+}
+
+function bringUpToDate(saved: Session): Session {
+  return withCurrentHome(withKnownPlaces(saved));
+}
+
 function describeHomeChange(before: RoutePlan, after: RoutePlan): string {
   const isDropped = after.stops.length < before.stops.length;
   const dropped = isDropped ? ` ${cityOf(after.home)} is no longer a stop.` : "";
@@ -134,7 +158,7 @@ function readLastTrip(): Session {
   return saved ? { ...saved, isChoosing: true, notice: null } : INITIAL;
 }
 
-const store = createHistoryStore<Session>(STORAGE_KEY, INITIAL, readLastTrip, withCurrentHome);
+const store = createHistoryStore<Session>(STORAGE_KEY, INITIAL, readLastTrip, bringUpToDate);
 const subscribeToSession = subscribeWithHome(store, withCurrentHome);
 
 function subscribe(listener: () => void) {

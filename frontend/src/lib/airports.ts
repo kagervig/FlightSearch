@@ -39,6 +39,11 @@ export function listHomes(): Airport[] {
   return getFlightSource().homes;
 }
 
+/** For places read from a saved trip, which the flights may no longer include. */
+export function isKnownPlace(code: string): boolean {
+  return getFlightSource().airportByCode.has(code);
+}
+
 /** Looks up an airport, failing loudly because every code here comes from a known list. */
 export function getAirport(code: string): Airport {
   const airport = getFlightSource().airportByCode.get(code);

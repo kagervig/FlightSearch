@@ -6,7 +6,7 @@
  * its date depends on how long the traveller stays in the last city.
  */
 
-import { cityOf, getAirport, listAirports, type Region } from "./airports";
+import { cityOf, getAirport, isKnownPlace, listAirports, type Region } from "./airports";
 import { formatMoney } from "./currency";
 import { formatDay, shiftIsoDate } from "./dates";
 import { comparing, describeFlight, flightAt, flightsBetween, type Flight, type SortBy } from "./flights";
@@ -77,10 +77,19 @@ export function updateStop(plan: RoutePlan, index: number, patch: Partial<Planne
 
 export function removeStop(plan: RoutePlan, index: number): RoutePlan {
   const stops = plan.stops
-    // The overland leg started in the city being removed, so it has to become a flight
-    .map((s, i) => (i === index + 1 ? { ...s, arriveBy: "flight" as const } : s))
+    // The next leg now starts in another city, so it has to be a flight, and the one picked before no longer applies
+    .map((s, i) => (i === index + 1 ? { ...s, arriveBy: "flight" as const, variant: 0 } : s))
     .filter((_, i) => i !== index);
-  return { ...plan, stops, ending: stops.length === 0 ? { kind: "open" } : plan.ending };
+  if (stops.length === 0) return { ...plan, stops, ending: { kind: "open" } };
+  const isLast = index === plan.stops.length - 1;
+  const ending = isLast && plan.ending.kind === "flight" ? { ...plan.ending, variant: 0 } : plan.ending;
+  return { ...plan, stops, ending };
+}
+
+/** Whether every place in the plan can still be searched. The flights may have changed since it was saved. */
+export function hasKnownPlaces({ home, stops, ending }: RoutePlan): boolean {
+  const codes = [home, ...stops.map((s) => s.code), ...(ending.kind === "flight" ? [ending.to] : [])];
+  return codes.every(isKnownPlace);
 }
 
 /** The same trip from another home, on the cheapest flights to and from it. */
