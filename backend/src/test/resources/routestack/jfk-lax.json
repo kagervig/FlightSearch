@@ -1,0 +1,137 @@
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"count\": 5, \"success\": true, \"result\": [{\"stops\": 1, \"flights\": [{\"triptime\": 198, \"airline\": \"Sun Country\", \"departure\": \"JFK\", \"arrival\": \"MSP\", \"departureTime\": \"2026-12-20T11:30:00\", \"arrivalTime\": \"2026-12-20T13:48:00\", \"stops\": 0, \"flightCode\": \"SY\", \"flightNumber\": \"568\", \"legindicator\": 0}, {\"triptime\": 243, \"airline\": \"Sun Country\", \"departure\": \"MSP\", \"arrival\": \"LAX\", \"departureTime\": \"2026-12-20T15:05:00\", \"arrivalTime\": \"2026-12-20T17:08:00\", \"stops\": 0, \"flightCode\": \"SY\", \"flightNumber\": \"425\", \"legindicator\": 0}], \"totalFare\": 1182.18, \"ourprice\": 1260.26}, {\"stops\": 0, \"flights\": [{\"triptime\": 375, \"airline\": \"Jetblue Airways\", \"departure\": \"JFK\", \"arrival\": \"LAX\", \"departureTime\": \"2026-12-20T12:00:00\", \"arrivalTime\": \"2026-12-20T15:15:00\", \"stops\": 0, \"flightCode\": \"B6\", \"flightNumber\": \"2744\", \"legindicator\": 0}], \"totalFare\": 1200.76, \"ourprice\": 1280.09}, {\"stops\": 1, \"flights\": [{\"triptime\": 198, \"airline\": \"Sun Country\", \"departure\": \"JFK\", \"arrival\": \"MSP\", \"departureTime\": \"2026-12-20T11:30:00\", \"arrivalTime\": \"2026-12-20T13:48:00\", \"stops\": 0, \"flightCode\": \"SY\", \"flightNumber\": \"568\", \"legindicator\": 0}, {\"triptime\": 243, \"airline\": \"Sun Country\", \"departure\": \"MSP\", \"arrival\": \"LAX\", \"departureTime\": \"2026-12-20T15:05:00\", \"arrivalTime\": \"2026-12-20T17:08:00\", \"stops\": 0, \"flightCode\": \"SY\", \"flightNumber\": \"425\", \"legindicator\": 0}], \"totalFare\": 1182.18, \"ourprice\": 1260.26}, {\"stops\": 0, \"flights\": [{\"triptime\": 375, \"airline\": \"Jetblue Airways\", \"departure\": \"JFK\", \"arrival\": \"LAX\", \"departureTime\": \"2026-12-20T12:00:00\", \"arrivalTime\": \"2026-12-20T15:15:00\", \"stops\": 0, \"flightCode\": \"B6\", \"flightNumber\": \"2744\", \"legindicator\": 0}], \"totalFare\": 1200.76, \"ourprice\": 1280.09}, {\"stops\": 0, \"flights\": [{\"triptime\": 379, \"airline\": \"Jetblue Airways\", \"departure\": \"JFK\", \"arrival\": \"LAX\", \"departureTime\": \"2026-12-20T11:00:00\", \"arrivalTime\": \"2026-12-20T14:19:00\", \"stops\": 0, \"flightCode\": \"B6\", \"flightNumber\": \"323\", \"legindicator\": 0}], \"totalFare\": 1200.76, \"ourprice\": 1280.09}]}"
+   }
+  ],
+  "structuredContent": {
+   "count": 5,
+   "success": true,
+   "result": [
+    {
+     "stops": 1,
+     "flights": [
+      {
+       "triptime": 198,
+       "airline": "Sun Country",
+       "departure": "JFK",
+       "arrival": "MSP",
+       "departureTime": "2026-12-20T11:30:00",
+       "arrivalTime": "2026-12-20T13:48:00",
+       "stops": 0,
+       "flightCode": "SY",
+       "flightNumber": "568",
+       "legindicator": 0
+      },
+      {
+       "triptime": 243,
+       "airline": "Sun Country",
+       "departure": "MSP",
+       "arrival": "LAX",
+       "departureTime": "2026-12-20T15:05:00",
+       "arrivalTime": "2026-12-20T17:08:00",
+       "stops": 0,
+       "flightCode": "SY",
+       "flightNumber": "425",
+       "legindicator": 0
+      }
+     ],
+     "totalFare": 1182.18,
+     "ourprice": 1260.26
+    },
+    {
+     "stops": 0,
+     "flights": [
+      {
+       "triptime": 375,
+       "airline": "Jetblue Airways",
+       "departure": "JFK",
+       "arrival": "LAX",
+       "departureTime": "2026-12-20T12:00:00",
+       "arrivalTime": "2026-12-20T15:15:00",
+       "stops": 0,
+       "flightCode": "B6",
+       "flightNumber": "2744",
+       "legindicator": 0
+      }
+     ],
+     "totalFare": 1200.76,
+     "ourprice": 1280.09
+    },
+    {
+     "stops": 1,
+     "flights": [
+      {
+       "triptime": 198,
+       "airline": "Sun Country",
+       "departure": "JFK",
+       "arrival": "MSP",
+       "departureTime": "2026-12-20T11:30:00",
+       "arrivalTime": "2026-12-20T13:48:00",
+       "stops": 0,
+       "flightCode": "SY",
+       "flightNumber": "568",
+       "legindicator": 0
+      },
+      {
+       "triptime": 243,
+       "airline": "Sun Country",
+       "departure": "MSP",
+       "arrival": "LAX",
+       "departureTime": "2026-12-20T15:05:00",
+       "arrivalTime": "2026-12-20T17:08:00",
+       "stops": 0,
+       "flightCode": "SY",
+       "flightNumber": "425",
+       "legindicator": 0
+      }
+     ],
+     "totalFare": 1182.18,
+     "ourprice": 1260.26
+    },
+    {
+     "stops": 0,
+     "flights": [
+      {
+       "triptime": 375,
+       "airline": "Jetblue Airways",
+       "departure": "JFK",
+       "arrival": "LAX",
+       "departureTime": "2026-12-20T12:00:00",
+       "arrivalTime": "2026-12-20T15:15:00",
+       "stops": 0,
+       "flightCode": "B6",
+       "flightNumber": "2744",
+       "legindicator": 0
+      }
+     ],
+     "totalFare": 1200.76,
+     "ourprice": 1280.09
+    },
+    {
+     "stops": 0,
+     "flights": [
+      {
+       "triptime": 379,
+       "airline": "Jetblue Airways",
+       "departure": "JFK",
+       "arrival": "LAX",
+       "departureTime": "2026-12-20T11:00:00",
+       "arrivalTime": "2026-12-20T14:19:00",
+       "stops": 0,
+       "flightCode": "B6",
+       "flightNumber": "323",
+       "legindicator": 0
+      }
+     ],
+     "totalFare": 1200.76,
+     "ourprice": 1280.09
+    }
+   ]
+  }
+ },
+ "jsonrpc": "2.0",
+ "id": 1
+}
