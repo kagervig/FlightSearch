@@ -105,6 +105,24 @@ describe("addCityCosts", () => {
     const after = rankTrips("LGW", [...STOPS, { code: first.code, nights: 3 }], DATE, "price")[0].price;
     expect(first.extra).toBe(after - before);
   });
+
+  it("should only price flights to the busiest airports, because pricing every one freezes the page", () => {
+    const busiest = SAMPLE_FLIGHTS.airports[0];
+    const quiet = Array.from({ length: 500 }, (_, i) => ({ ...busiest, code: `Q${i}`, city: `Quiet ${i}` }));
+    const priced = new Set<string>();
+    setFlightSource({
+      ...SAMPLE_FLIGHTS,
+      airports: [...SAMPLE_FLIGHTS.airports, ...quiet],
+      airportByCode: new Map([...SAMPLE_FLIGHTS.airportByCode, ...quiet.map((a) => [a.code, a] as const)]),
+      flightsBetween: (from, to, date) => {
+        priced.add(to);
+        const sampled = (code: string) => (code.startsWith("Q") ? busiest.code : code);
+        return SAMPLE_FLIGHTS.flightsBetween(sampled(from), sampled(to), date);
+      },
+    });
+    addCityCosts("LGW", STOPS, DATE);
+    expect(priced.size).toBeLessThanOrEqual(100);
+  });
 });
 
 describe("flightsOf", () => {

@@ -28,6 +28,7 @@ export const MAX_NIGHTS = 14;
 export const DEFAULT_NIGHTS = 3;
 /** How far ahead a search starts, until the traveller picks a date. */
 export const DEFAULT_LEAD_DAYS = 42;
+const MAX_CITIES_COMPARED = 80;
 const MAX_CITIES_TRIED = 15;
 
 /** The same trip from another home, which takes the old home as a stop if it was one itself. */
@@ -90,9 +91,11 @@ export function addCityCosts(home: string, stops: Stop[], departureDate: string)
   const current = stops.length > 0 ? bestPrice(stops) : 0;
   const detour = ({ code }: Airport) =>
     legBetween(home, code, departureDate).price + legBetween(code, home, departureDate).price;
-  // Trying every order with each of hundreds of airports is too slow, so only the cheapest to reach are tried
+  // Pricing hundreds of airports freezes the page, and so does trying every order with many of them.
+  // So the busiest are compared, and only the cheapest of those to reach are tried
   return listAirports()
     .filter((a) => !citiesInTrip.has(a.city))
+    .slice(0, MAX_CITIES_COMPARED)
     .map((airport) => ({ code: airport.code, cost: detour(airport) }))
     .sort((a, b) => a.cost - b.cost)
     .slice(0, MAX_CITIES_TRIED)

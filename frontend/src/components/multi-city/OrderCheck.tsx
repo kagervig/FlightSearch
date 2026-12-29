@@ -13,15 +13,15 @@ import { RouteSketch } from "@/components/shared/RouteSketch";
 import { cityOf } from "@/lib/airports";
 import { formatMoney } from "@/lib/currency";
 import type { SortBy } from "@/lib/flights";
-import { addCityCosts, MAX_STOPS, searchTrips, toTripText, type Stop, type Trip } from "@/lib/trips";
+import { MAX_STOPS, searchTrips, toTripText, type Stop, type Trip } from "@/lib/trips";
 import { cn, formatDuration } from "@/lib/utils";
+import { AddCity } from "./AddCity";
 import { FlightList } from "./FlightList";
 import { OrderBars, type BarMark } from "./OrderBars";
 import { TripStrip } from "./TripStrip";
 import { TripSummary } from "./TripSummary";
 import { useSearchReplay } from "./useSearchReplay";
 
-const SUGGESTION_COUNT = 5;
 const WRAP = "mx-auto max-w-[1240px] px-5 sm:px-8";
 
 export interface TripSearch {
@@ -75,10 +75,6 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
   const formatValue = isByPrice ? formatMoney : formatDuration;
 
   const orders = useMemo(() => searchTrips(home, stops, date), [home, stops, date]);
-  const extras = useMemo(
-    () => (stops.length < MAX_STOPS ? addCityCosts(home, stops, date).slice(0, SUGGESTION_COUNT) : []),
-    [home, stops, date]
-  );
   const { step, isPlaying, isScrubbing, scrubTo, replay, finish } = useSearchReplay(JSON.stringify(search), orders.length);
 
   // Scrubbing compares against the final winner; the replay only knows what it has checked
@@ -167,16 +163,7 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
 
       {isDone && (
         <div className={cn(WRAP, "py-12")}>
-          {extras.length > 0 && (
-            <div className="mb-12 flex flex-wrap items-center gap-2">
-              <h3 className="mr-2 text-lg font-semibold">Add one more city</h3>
-              {extras.map(({ code, extra }) => (
-                <button key={code} type="button" disabled={isOutdated} onClick={() => onAddCity(code)} className={SECONDARY}>
-                  {cityOf(code)} {extra < 0 ? `saves ${formatMoney(-extra)}` : `+${formatMoney(extra)}`}
-                </button>
-              ))}
-            </div>
-          )}
+          {stops.length < MAX_STOPS && <AddCity search={search} disabled={isOutdated} onAdd={onAddCity} />}
           <h3 className="display-type mb-2 text-3xl font-bold">Your flights</h3>
           <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <FlightList trip={best} />
