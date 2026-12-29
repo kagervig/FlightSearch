@@ -4,15 +4,18 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { cityOf } from "@/lib/airports";
+import { useFaresVersion, useLiveLegs } from "@/hooks/useLiveFares";
 import { placeOf } from "@/lib/citySearch";
 import { formatMoney, subscribeToCurrency } from "@/lib/currency";
-import { shiftIsoDate, todayIso } from "@/lib/dates";
+import { nextFriday, shiftIsoDate, todayIso } from "@/lib/dates";
 import type { SortBy } from "@/lib/flights";
+import { getFlightSource } from "@/lib/flightSource";
 import { createHistoryStore } from "@/lib/historyStore";
 import { DEFAULT_HOME, getHomeAirport, setHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
-import { addStop, buildRoute, changeHome, describeChange, MAX_ROUTE_NIGHTS, MAX_ROUTE_STOPS, removeStop, updateStop, type Ending, type Haul, type PlannedStop, type RoutePlan, type WeekendOption } from "@/lib/routePlan";
+import { TRIP_TYPE_PARAM } from "@/lib/paths";
+import { addStop, buildRoute, changeHome, describeChange, describeTotals, legsToPrice, MAX_ROUTE_NIGHTS, MAX_ROUTE_STOPS, removeStop, updateStop, type Ending, type Haul, type PlannedStop, type RoutePlan, type WeekendOption } from "@/lib/routePlan";
 import { readFromTab, saveToTab } from "@/lib/tabStorage";
-import { currentPlan as planOf, hasStarted, switchFlow, type FlowTrip } from "@/lib/tripFlows";
+import { currentPlan as planOf, hasStarted, keepKnownPlaces, switchFlow, usesKnownPlaces, type FlowTrip } from "@/lib/tripFlows";
 import { DEFAULT_LEAD_DAYS, DEFAULT_NIGHTS } from "@/lib/trips";
 import { MODES, type Mode, type ModeId } from "./modes";
 
@@ -121,20 +124,66 @@ function withCurrentHome(session: Session): Session {
   };
 }
 
+/** Leaves out places the flights no longer include, because a saved trip can be older than the flights. */
+function withKnownPlaces(session: Session): Session {
+  const beforeHome = session.notice?.beforeHome;
+  const trips = [session, ...Object.values(session.savedTrips), ...(beforeHome ? [beforeHome] : [])];
+  if (trips.every(usesKnownPlaces)) return session;
+  const mode = MODES.find((m) => m.id === session.modeId);
+  const savedTrips = Object.fromEntries(
+    Object.entries(session.savedTrips).flatMap(([id, trip]) => {
+      const kept = keepKnownPlaces(trip);
+      return kept ? [[id, kept]] : [];
+    })
+  );
+  return {
+    ...session,
+    ...(keepKnownPlaces(tripOf(session)) ?? emptyTrip(getHomeAirport(), session.startDate, mode)),
+    savedTrips,
+    notice: null,
+  };
+}
+
+function bringUpToDate(saved: Session): Session {
+  return withCurrentHome(withKnownPlaces(saved));
+}
+
 function describeHomeChange(before: RoutePlan, after: RoutePlan): string {
   const isDropped = after.stops.length < before.stops.length;
   const dropped = isDropped ? ` ${cityOf(after.home)} is no longer a stop.` : "";
-  const total = `Total ${formatMoney(buildRoute(after).price)}, was ${formatMoney(buildRoute(before).price)}.`;
-  return `Your trip now starts from ${placeOf(after.home)}.${dropped} ${total}`;
+  const totals = describeTotals(buildRoute(after).price, buildRoute(before).price);
+  return [`Your trip now starts from ${placeOf(after.home)}.${dropped}`, ...totals].join(" ");
 }
 
-/** A fresh visit opens on the start screen, which offers the trips this tab was planning. */
+/** Opens a kind of trip where it was left, or a fresh one. */
+function withMode(session: Session, mode: Mode): Session {
+  const { modeId, isBudgetOwn, budget, savedTrips, startDate } = session;
+  if (mode.id === modeId && hasStarted(session)) return { ...session, isChoosing: false };
+  // Weekends open on the next one, until the traveller picks a date
+  const date = mode.id === "weekend" && startDate === START_DATE ? nextFriday(todayIso()) : startDate;
+  const fresh = emptyTrip(planOf(session).home, date, mode);
+  const { current, saved } = switchFlow(modeId, tripOf(session), savedTrips, mode.id, fresh);
+  return {
+    ...session,
+    modeId: mode.id,
+    isChoosing: false,
+    ...current,
+    savedTrips: saved,
+    budget: isBudgetOwn ? budget : mode.budget,
+    notice: null,
+  };
+}
+
+/** A fresh visit opens the kind of trip in its address, or the start screen, which offers the trips this tab was planning. */
 function readLastTrip(): Session {
   const saved = readFromTab<Session>(STORAGE_KEY);
-  return saved ? { ...saved, isChoosing: true, notice: null } : INITIAL;
+  const session = saved ? { ...saved, isChoosing: true, notice: null } : INITIAL;
+  const type = new URLSearchParams(window.location.search).get(TRIP_TYPE_PARAM);
+  const mode = MODES.find((m) => m.id === type);
+  return mode ? withMode(session, mode) : session;
 }
 
-const store = createHistoryStore<Session>(STORAGE_KEY, INITIAL, readLastTrip, withCurrentHome);
+const store = createHistoryStore<Session>(STORAGE_KEY, INITIAL, readLastTrip, bringUpToDate);
 const subscribeToSession = subscribeWithHome(store, withCurrentHome);
 
 function subscribe(listener: () => void) {
@@ -176,38 +225,30 @@ function commit(next: RoutePlan, patch: Partial<Session> = {}) {
 function edit(next: RoutePlan, afterStops: number) {
   const { notice } = store.get();
   let text = describeChange(planOf(store.get()), next);
-  if (!text && notice) text = `Trip updated. Total ${formatMoney(buildRoute(next).price)}.`;
+  if (!text && notice) text = getFlightSource().live ? "Trip updated." : `Trip updated. Total ${formatMoney(buildRoute(next).price)}.`;
   commit(next, { notice: text ? { text, afterStops: Math.min(afterStops, notice?.afterStops ?? afterStops) } : null });
 }
 
 export function useRouteSession() {
   const session = useSyncExternalStore(subscribe, store.get, store.getInitial);
   const plan = planOf(session);
-  const route = useMemo(() => buildRoute(plan), [plan]);
+  const faresVersion = useFaresVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a live price arriving changes the route without changing the plan
+  const route = useMemo(() => buildRoute(plan), [plan, faresVersion]);
+  const liveSearch = useLiveLegs(legsToPrice(plan, session.pending));
 
   return {
     ...session,
-    plan, route,
+    plan, route, faresVersion, liveSearch,
+    /** Live prices are on, but part of the total isn't one. */
+    hasStoredPrices: route.segments.some((s) => s.kind === "flight" && s.flight.isStored),
     mode: MODES.find((m) => m.id === session.modeId) ?? null,
     step: stepOf(session),
     isFull: plan.stops.length >= MAX_ROUTE_STOPS,
     fareLeft: session.budget === null ? null : session.budget - route.price,
     canUndo: session.plans.length > 1 || session.pending !== null,
 
-    chooseMode(mode: Mode) {
-      const { modeId, isBudgetOwn, budget, savedTrips, startDate } = session;
-      if (mode.id === modeId && hasStarted(session)) return update({ isChoosing: false });
-      const fresh = emptyTrip(plan.home, startDate, mode);
-      const { current, saved } = switchFlow(modeId, tripOf(session), savedTrips, mode.id, fresh);
-      update({
-        modeId: mode.id,
-        isChoosing: false,
-        ...current,
-        savedTrips: saved,
-        budget: isBudgetOwn ? budget : mode.budget,
-        notice: null,
-      });
-    },
+    chooseMode: (mode: Mode) => update(withMode(session, mode)),
     reopenStart: () => update({ isChoosing: true }),
     closeStart: () => update({ isChoosing: false }),
     /** The nights and journey time are kept with the city, so Back and a refresh return to the same answers. */

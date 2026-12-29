@@ -4,6 +4,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { LiveStatus } from "@/components/live/LiveStatus";
 import { TEXT_BUTTON } from "@/components/shared/buttonStyles";
 import { DateInput } from "@/components/shared/DateInput";
 import { FlightFacts } from "@/components/shared/FlightFacts";
@@ -152,6 +153,10 @@ export function TripPanel({ session }: { session: RouteSession }) {
           </span>
         </button>
         <div ref={listRef} className={cn("lg:min-h-0 lg:overflow-y-auto lg:px-8 lg:pb-6", !isOpen && "max-lg:hidden")}>
+          <LiveStatus search={session.liveSearch} />
+          {session.hasStoredPrices && !session.liveSearch.isLoading && (
+            <p className="mb-2 font-semibold">This total includes prices that aren’t live.</p>
+          )}
           <BudgetMeter session={session} />
           <ol className="mt-4 space-y-3">
             <li className="flex items-center justify-between gap-3 font-semibold">

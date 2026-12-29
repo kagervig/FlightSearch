@@ -3,7 +3,7 @@
 /** The multi-city form and last search, kept in browser history. Starts from a date in the URL. */
 
 import { useSyncExternalStore } from "react";
-import { cityOf } from "@/lib/airports";
+import { cityOf, isKnownPlace } from "@/lib/airports";
 import { latestDeparture } from "@/lib/calendar";
 import { shiftIsoDate, todayIso } from "@/lib/dates";
 import { createHistoryStore } from "@/lib/historyStore";
@@ -48,13 +48,41 @@ function withCurrentHome(state: SearchState): SearchState {
   return { ...moveHome(state, home), ownStops: ownStops.length > 0 ? ownStops : null };
 }
 
-const store = createHistoryStore<SearchState>("multiCitySearch", INITIAL, readFromUrl, withCurrentHome);
+/** Leaves out places the flights no longer include, because a saved search can be older than the flights. */
+function withKnownPlaces(state: SearchState): SearchState {
+  const { search } = state;
+  const keepKnown = (stops: Stop[]) => stops.filter((s) => isKnownPlace(s.code));
+  const ownStops = keepKnown(state.ownStops ?? []);
+  const isSearchKnown = search !== null && [search.home, ...search.stops.map((s) => s.code)].every(isKnownPlace);
+  return {
+    ...state,
+    stops: keepKnown(state.stops),
+    ownStops: ownStops.length > 0 ? ownStops : null,
+    search: isSearchKnown ? search : null,
+  };
+}
+
+const store = createHistoryStore<SearchState>("multiCitySearch", INITIAL, readFromUrl, (saved) =>
+  withCurrentHome(withKnownPlaces(saved))
+);
 const subscribe = subscribeWithHome(store, withCurrentHome);
 
 /** Applies a change to the form. New cities replace whatever was saved. */
 function withDraft(state: SearchState, { stops, date, sortBy }: TripDraft): SearchState {
   const isEntry = JSON.stringify(stops) !== JSON.stringify(state.stops);
-  return { ...state, stops, date, sortBy, ...(isEntry && { isIdea: false, ownStops: null }) };
+  return {
+    ...state, stops, date, sortBy,
+    ...(isEntry && { isIdea: false, ownStops: null }),
+    // A form with no cities can't be searched again, so a result left under it would lead nowhere
+    ...(stops.length === 0 && { search: null }),
+  };
+}
+
+/** Clears the trip but keeps the home airport. It is a step of its own, so Back undoes it. */
+function startOver() {
+  const current = store.get();
+  const fresh = { ...INITIAL, home: current.home };
+  if (JSON.stringify(current) !== JSON.stringify(fresh)) store.set(fresh, true);
 }
 
 function loadIdea(stops: Stop[]) {
@@ -74,6 +102,7 @@ export function useMultiCitySearch() {
     restoreOwnStops() {
       if (ownStops) store.set({ ...store.get(), stops: ownStops, isIdea: false, ownStops: null }, true);
     },
+    startOver,
     /** Runs a search on its own step, so Back returns to the form as it was. */
     setSearch: (next: TripSearch) => store.set({ ...withDraft(store.get(), next), search: next }, true),
   };

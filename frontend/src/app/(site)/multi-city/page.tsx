@@ -1,10 +1,16 @@
-/** Multi-city search, kept out of search engines until it is the home page. */
+/** Multi-city search. */
 
 import type { Metadata } from "next";
 import { MultiCitySearch } from "@/components/multi-city/MultiCitySearch";
+import { FlightNetworkGate } from "@/components/site/FlightNetworkGate";
+import { MULTI_CITY_INTRO } from "@/lib/introductions";
 
-export const metadata: Metadata = { title: "Find the best order for your cities | CityHopper", robots: { index: false } };
+export const metadata: Metadata = { title: "Find the best order for your cities | CityHopper" };
 
 export default function MultiCityPage() {
-  return <MultiCitySearch />;
+  return (
+    <FlightNetworkGate intro={MULTI_CITY_INTRO}>
+      <MultiCitySearch />
+    </FlightNetworkGate>
+  );
 }

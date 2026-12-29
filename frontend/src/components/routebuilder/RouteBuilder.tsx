@@ -58,7 +58,7 @@ export function RouteBuilder() {
   const count = plan.stops.length;
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader onBrandClick={session.reopenStart} className="border-b-2 border-(--d-ink) px-5 py-2 sm:px-8">
+      <SiteHeader className="border-b-2 border-(--d-ink) px-5 py-2 sm:px-8">
         <p className="max-sm:order-last max-sm:flex max-sm:w-full max-sm:items-center max-sm:justify-between">
           <span>{mode.title}</span>
           <button type="button" onClick={session.reopenStart} className={`${TEXT_BUTTON} max-sm:-mr-2 sm:ml-1`}>

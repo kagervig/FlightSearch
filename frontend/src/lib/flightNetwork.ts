@@ -3,7 +3,7 @@
  * joins flights together, leaving time to change planes.
  */
 
-import { distanceKm, type Airport } from "./airports";
+import { directMinutesBetween, type Airport } from "./airports";
 import { formatClock, shiftIsoDate } from "./dates";
 import type { Flight, FlightSource } from "./flightSource";
 import { CITY_SERVED, regionOfCountry } from "./regions";
@@ -54,8 +54,6 @@ const MIN_CONNECTION_MINUTES = 120;
 const MAX_COMFORTABLE_WAIT_MINUTES = 720;
 const MAX_CONNECTING_OPTIONS = 5;
 const MINUTES_PER_DAY = 1440;
-const CRUISE_KMH = 852;
-const TAXI_MINUTES = 21;
 // Outweighs any fare, so a route has as few stops as it can and only then the lowest price
 const STOP_COST = 1_000_000;
 
@@ -154,7 +152,7 @@ export function createFlightNetwork(data: FlightNetworkData): FlightSource {
         directMinutes:
           journey.via.length === 0
             ? journey.minutes
-            : Math.round((distanceKm(origin, destination) / CRUISE_KMH) * 60) + TAXI_MINUTES,
+            : directMinutesBetween(origin, destination),
         via: journey.via.length > 0 ? journey.via : undefined,
         price: journey.price,
       };

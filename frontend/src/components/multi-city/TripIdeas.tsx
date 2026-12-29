@@ -5,7 +5,8 @@ import { POPULAR_ROUTES } from "@/data/popular-routes";
 import { cityOf, listAirports } from "@/lib/airports";
 import { placeOf } from "@/lib/citySearch";
 import { formatMoney } from "@/lib/currency";
-import { rankTrips } from "@/lib/trips";
+import { getFlightSource } from "@/lib/flightSource";
+import { priceTrip, rankTrips } from "@/lib/trips";
 import type { TripPlan } from "./tripPlan";
 
 export function TripIdeas({ plan, onLoad }: { plan: TripPlan; onLoad: () => void }) {
@@ -15,7 +16,9 @@ export function TripIdeas({ plan, onLoad }: { plan: TripPlan; onLoad: () => void
         const stops = values.destinations
           .filter(({ code }) => listAirports().some((a) => a.code === code) && cityOf(code) !== cityOf(plan.home))
           .map(({ code, days }) => ({ code, nights: days }));
-        const [best] = rankTrips(plan.home, stops, plan.date, "price");
+        // Pricing an idea live would cost searches before anyone has asked for it
+        const isLive = getFlightSource().live !== undefined;
+        const best = isLive ? priceTrip(plan.home, stops, plan.date) : rankTrips(plan.home, stops, plan.date, "price")[0];
         return (
           <button
             key={title}
@@ -35,7 +38,7 @@ export function TripIdeas({ plan, onLoad }: { plan: TripPlan; onLoad: () => void
             </span>
             <span className="display-type mt-4 block text-2xl font-bold group-hover:underline">{title}</span>
             <span className="block">{best.stops.map(({ code }) => cityOf(code)).join(", ")}</span>
-            <span className="mt-1 block font-bold">From {placeOf(plan.home)}, {formatMoney(best.price)}</span>
+            <span className="mt-1 block font-bold">From {placeOf(plan.home)}{!isLive && `, ${formatMoney(best.price)}`}</span>
           </button>
         );
       })}
