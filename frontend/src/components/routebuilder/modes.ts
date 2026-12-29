@@ -20,22 +20,22 @@ export interface Mode {
 export const MODES: Mode[] = [
   {
     id: "weekend",
-    title: "A long weekend",
-    description: "Set your days. See return flights, both ways priced.",
+    title: "Long weekend",
+    description: "Return flights for the next weekend, or any other.",
     sceneCode: "LIS",
     haul: "short", isGrouped: false, budget: null, hasOverland: false,
   },
   {
     id: "budget",
-    title: "An adventure on a budget",
-    description: "Hop city to city, by air or overland. Fly home, or finish anywhere.",
+    title: "Adventure on a budget",
+    description: "Set an amount. Hop from city to city until it runs out, or fly home with change.",
     sceneCode: "RAK",
     haul: "any", isGrouped: false, budget: 600, hasOverland: true,
   },
   {
     id: "date",
-    title: "Cheap flights on a date",
-    description: "The best fares that day, region by region.",
+    title: "Inspire me",
+    description: "Bring a date. See the lowest fares that day, region by region.",
     sceneCode: "JFK",
     haul: "any", isGrouped: true, budget: null, hasOverland: false,
   },

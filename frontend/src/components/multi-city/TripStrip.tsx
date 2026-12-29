@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cityOf } from "@/lib/airports";
 import { formatMoney } from "@/lib/currency";
 import { formatDay } from "@/lib/dates";
-import type { Flight } from "@/lib/flights";
+import { countStops, type Flight } from "@/lib/flights";
 import { flightsOf, type Trip } from "@/lib/trips";
 import { formatDuration } from "@/lib/utils";
 
@@ -18,7 +18,6 @@ const REORDER_SECONDS = 0.5;
 
 /** Sits across the join between two posters, so the pictures can touch. */
 function FlightPill({ leg }: { leg: Flight }) {
-  const stopCount = leg.via?.length ?? 0;
   return (
     <li className="relative z-10 w-0 shrink-0">
       <div className="absolute top-[58%] left-0 flex w-[92px] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-full bg-(--d-panel) px-1 py-5 text-center leading-snug shadow-lg">
@@ -27,7 +26,7 @@ function FlightPill({ leg }: { leg: Flight }) {
         <span className="display-type font-bold whitespace-nowrap tabular-nums">{formatMoney(leg.price)}</span>
         <span className="text-sm font-semibold tabular-nums">{leg.departureTime}</span>
         <span className="text-sm">{formatDuration(leg.minutes)}</span>
-        <span className="text-sm">{stopCount === 0 ? "Direct" : `${stopCount} ${stopCount === 1 ? "stop" : "stops"}`}</span>
+        <span className="text-sm">{countStops(leg)}</span>
         {/* One line per plane */}
         {leg.flightNumber.split(" and ").map((number) => (
           <span key={number} className="text-sm whitespace-nowrap">{number}</span>

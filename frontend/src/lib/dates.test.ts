@@ -1,7 +1,7 @@
 /** Tests for ISO days and clock times. */
 
 import { describe, expect, it } from "vitest";
-import { formatClock, formatDay, shiftIsoDate } from "./dates";
+import { formatClock, formatDay, nextFriday, shiftIsoDate } from "./dates";
 
 describe("shiftIsoDate", () => {
   it("should cross month boundaries", () => {
@@ -10,6 +10,17 @@ describe("shiftIsoDate", () => {
 
   it("should go back across a year", () => {
     expect(shiftIsoDate("2027-01-01", -1)).toBe("2026-12-31");
+  });
+});
+
+describe("nextFriday", () => {
+  it("should find the Friday of this week", () => {
+    expect(nextFriday("2026-12-29")).toBe("2027-01-01");
+  });
+
+  it("should move on to next week from Friday itself, because the day's flights may have left", () => {
+    expect(nextFriday("2027-01-01")).toBe("2027-01-08");
+    expect(nextFriday("2027-01-02")).toBe("2027-01-08");
   });
 });
 

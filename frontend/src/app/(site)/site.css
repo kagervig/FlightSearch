@@ -9,6 +9,7 @@
   --d-action: #c8321f;
   --d-on-action: #ffffff;
   --d-mark: #ffd9cf;
+  --d-hover: #000000;
   --d-good: #146c43;
   --d-on-good: #ffffff;
   --d-bad: #b3261e;
@@ -25,6 +26,7 @@
   --d-action: #ff927d;
   --d-on-action: #2a0a04;
   --d-mark: #5b2f2c;
+  --d-hover: #e6f8f4;
   --d-good: #7fe0ae;
   --d-on-good: #06291a;
   --d-bad: #ff9d90;

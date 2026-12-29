@@ -1,0 +1,94 @@
+{
+  "destinations": [
+    {
+      "name": "Dublin",
+      "destination_airport": {
+        "code": "DUB"
+      },
+      "start_date": "2027-06-01",
+      "flight_price": 60,
+      "flight_duration": 85,
+      "number_of_stops": 0,
+      "airline": "British Airways",
+      "airline_code": "BA"
+    },
+    {
+      "name": "Lisbon",
+      "destination_airport": {
+        "code": "LIS"
+      },
+      "start_date": "2027-06-01",
+      "flight_price": 112,
+      "flight_duration": 170,
+      "number_of_stops": 0,
+      "airline": "Tap Air Portugal",
+      "airline_code": "TP"
+    },
+    {
+      "name": "Athens",
+      "destination_airport": {
+        "code": "ATH"
+      },
+      "start_date": "2027-06-01",
+      "flight_price": 109,
+      "flight_duration": 215,
+      "number_of_stops": 0,
+      "airline": "Aegean",
+      "airline_code": "A3"
+    },
+    {
+      "name": "Paris",
+      "destination_airport": {
+        "code": "CDG"
+      },
+      "start_date": "2027-06-01",
+      "flight_price": 75,
+      "flight_duration": 85,
+      "number_of_stops": 0,
+      "airline": "British Airways",
+      "airline_code": "BA"
+    },
+    {
+      "name": "Amsterdam",
+      "destination_airport": {
+        "code": "AMS"
+      },
+      "start_date": "2027-06-01",
+      "flight_price": 57,
+      "flight_duration": 70,
+      "number_of_stops": 0,
+      "airline": "KLM",
+      "airline_code": "KL"
+    },
+    {
+      "name": "Rome",
+      "destination_airport": {
+        "code": "FCO"
+      },
+      "start_date": "2027-06-01",
+      "flight_price": 93,
+      "flight_duration": 445,
+      "number_of_stops": 1,
+      "airline": "Iberia",
+      "airline_code": "IB"
+    },
+    {
+      "name": "Barcelona",
+      "destination_airport": {
+        "code": "BCN"
+      },
+      "start_date": "2027-06-01",
+      "flight_price": 78,
+      "flight_duration": 140,
+      "number_of_stops": 0,
+      "airline": "Vueling",
+      "airline_code": "VY"
+    },
+    {
+      "name": "Lyon"
+    },
+    {
+      "name": "Palermo"
+    }
+  ]
+}

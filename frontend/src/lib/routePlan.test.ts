@@ -143,6 +143,21 @@ describe("removeStop", () => {
     const plan: RoutePlan = { ...EMPTY, stops: [ROME], ending: { kind: "flight", to: "LGW", variant: 0 } };
     expect(removeStop(plan, 0).ending).toEqual({ kind: "open" });
   });
+
+  it("should take the cheapest flight to the next stop, which now leaves from another city", () => {
+    const plan: RoutePlan = { ...EMPTY, stops: [ROME, { ...BANGKOK, variant: 3 }] };
+    expect(removeStop(plan, 0).stops).toEqual([BANGKOK]);
+  });
+
+  it("should take the cheapest last flight when the city it left from goes", () => {
+    const plan: RoutePlan = { ...EMPTY, stops: [ROME, BANGKOK], ending: { kind: "flight", to: "LGW", variant: 3 } };
+    expect(removeStop(plan, 1).ending).toEqual({ kind: "flight", to: "LGW", variant: 0 });
+  });
+
+  it("should keep the last flight when the city it leaves from stays", () => {
+    const plan: RoutePlan = { ...EMPTY, stops: [ROME, BANGKOK], ending: { kind: "flight", to: "LGW", variant: 3 } };
+    expect(removeStop(plan, 0).ending).toEqual(plan.ending);
+  });
 });
 
 describe("weekendOptions", () => {

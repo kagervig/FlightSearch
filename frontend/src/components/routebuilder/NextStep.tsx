@@ -3,13 +3,16 @@
 /** After a stay: fly to another city, fly home, carry on overland, or finish there. */
 
 import { useState } from "react";
+import { LiveStatus } from "@/components/live/LiveStatus";
 import { SECONDARY } from "@/components/shared/buttonStyles";
 import { CitySearch } from "@/components/shared/CitySearch";
+import { useLiveLegs } from "@/hooks/useLiveFares";
 import { cityOf, listAirports, listHomes } from "@/lib/airports";
 import { placeOf, sharingCity } from "@/lib/citySearch";
 import { formatMoney } from "@/lib/currency";
 import { formatDay } from "@/lib/dates";
 import { flightsBetween } from "@/lib/flights";
+import { getFlightSource } from "@/lib/flightSource";
 import { cn } from "@/lib/utils";
 import { BudgetTag } from "./BudgetTag";
 import { CityFlights } from "./CityFlights";
@@ -22,7 +25,10 @@ const CHOICE = "min-h-16 rounded-2xl border-2 border-(--d-ink) px-5 py-2 text-le
 function HomeFlights({ session, hasFinish }: { session: RouteSession; hasFinish: boolean }) {
   const { plan, route, fareLeft, setEnding } = session;
   const [destination, setDestination] = useState(plan.home);
-  const flights = flightsBetween(route.origin, destination, route.leaveDate);
+  const { live } = getFlightSource();
+  const search = useLiveLegs(live ? [live.legFor(route.origin, destination, route.leaveDate)] : []);
+  const isWaiting = search.isLoading || search.error !== null;
+  const flights = isWaiting ? [] : flightsBetween(route.origin, destination, route.leaveDate);
   return (
     <>
       <CitySearch
@@ -37,6 +43,7 @@ function HomeFlights({ session, hasFinish }: { session: RouteSession; hasFinish:
         selectedCity={placeOf(destination)}
         className="mb-6 max-w-md"
       />
+      <LiveStatus search={search} />
       <ul className="grid gap-3 xl:grid-cols-2">
         {flights.map((flight) => (
           <FlightChoice
@@ -90,7 +97,7 @@ export function NextStep({ session }: { session: RouteSession }) {
   const [cheapestHome] = flightsBetween(route.origin, plan.home, route.leaveDate);
   const directions: { value: Direction; label: string; note: string }[] = [
     ...(isFull ? [] : [{ value: "onward" as const, label: "Another city", note: "See flights onward" }]),
-    { value: "home", label: "Fly home", note: `${cityOf(plan.home)} from ${formatMoney(cheapestHome.price)}` },
+    { value: "home", label: "Fly home", note: cheapestHome.isStored ? `See flights to ${cityOf(plan.home)}` : `${cityOf(plan.home)} from ${formatMoney(cheapestHome.price)}` },
     ...(mode?.hasOverland && !isFull
       ? [{ value: "overland" as const, label: "Go overland", note: "Fly on from elsewhere" }]
       : []),
@@ -114,7 +121,7 @@ export function NextStep({ session }: { session: RouteSession }) {
           >
             <span className="block text-lg leading-tight font-bold">{label}</span>
             <span className="block">{note}</span>
-            {value === "home" && fareLeft !== null && <BudgetTag left={fareLeft - cheapestHome.price} className="mt-1 mb-2 -ml-1" />}
+            {value === "home" && fareLeft !== null && !cheapestHome.isStored && <BudgetTag left={fareLeft - cheapestHome.price} className="mt-1 mb-2 -ml-1" />}
           </button>
         ))}
         {isOpenEnded && (
