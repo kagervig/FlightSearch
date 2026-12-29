@@ -46,7 +46,7 @@ const VIA_ROME: Row[] = [
 
 describe("direct flights", () => {
   it("should list the cheapest first", () => {
-    expect(createNetwork(RETURN_TO_ROME).flightsBetween("LGW", "FCO", WINTER).map((f) => f.price)).toEqual([40, 80]);
+    expect(createNetwork(RETURN_TO_ROME).flightsBetween("LGW", "FCO", WINTER).map((f) => f.departureTime)).toEqual(["18:00", "06:00"]);
   });
 
   it("should land in the destination's local time", () => {
@@ -71,6 +71,56 @@ describe("direct flights", () => {
   });
 });
 
+describe("fares by date", () => {
+  const SUMMER_FRIDAY = "2027-08-06";
+
+  it("should cost more on a busy day", () => {
+    const network = createNetwork(RETURN_TO_ROME);
+    const [quiet, busy] = ["2027-02-23", SUMMER_FRIDAY].map((date) => network.flightsBetween("LGW", "FCO", date)[0].price);
+    expect(busy).toBeGreaterThan(1.3 * quiet);
+  });
+
+  it("should list the cheapest first once the date is taken into account", () => {
+    const rows: Row[] = Array.from({ length: 12 }, (_, i) => ["LGW", "FCO", (6 + i) * HOUR, 150, 1000 + i]);
+    const network = createNetwork([...rows, ["FCO", "LGW", 9 * HOUR, 150, 60]]);
+    const prices = network.flightsBetween("LGW", "FCO", SUMMER_FRIDAY).map((f) => f.price);
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+  });
+
+  it("should price each plane for the day it leaves", () => {
+    // Lands in Rome at 09:30 on Thanksgiving week's Monday, too late for the 11:00, so leaves on the Tuesday
+    const network = createNetwork([
+      ["LGW", "FCO", 6 * HOUR, 150, 1000], ["FCO", "LGW", 9 * HOUR, 150, 1000],
+      ["FCO", "JFK", 11 * HOUR, 540, 1000], ["JFK", "FCO", 20 * HOUR, 480, 1000],
+    ]);
+    const [there] = network.flightsBetween("LGW", "JFK", "2027-11-22");
+    const [first] = network.flightsBetween("LGW", "FCO", "2027-11-22");
+    const [second] = network.flightsBetween("FCO", "JFK", "2027-11-23");
+    expect(there.price).toBe(first.price + second.price);
+  });
+});
+
+describe("choosing the plane after a change", () => {
+  // Lands in Rome at 08:30, so the 09:00 is too tight and leaves it waiting for the next day
+  const connecting = (onward: [departs: number, price: number][]) =>
+    createNetwork([
+      ["LGW", "FCO", 5 * HOUR, 150, 100], ["FCO", "LGW", 9 * HOUR, 150, 100], ["JFK", "FCO", 20 * HOUR, 480, 200],
+      ...onward.map(([departs, price]): Row => ["FCO", "JFK", departs, 540, price]),
+    ]).flightsBetween("LGW", "JFK", "2027-02-23")[0];
+
+  it("should pass over a cheaper plane with a long wait", () => {
+    expect(connecting([[9 * HOUR, 100], [12 * HOUR, 300]]).minutes).toBe(150 + 3.5 * HOUR + 540);
+  });
+
+  it("should take the cheaper of two with short waits", () => {
+    expect(connecting([[12 * HOUR, 300], [14 * HOUR, 200]]).minutes).toBe(150 + 5.5 * HOUR + 540);
+  });
+
+  it("should take the cheaper of two when both waits are long", () => {
+    expect(connecting([[9 * HOUR, 300], [10 * HOUR, 200]]).minutes).toBe(150 + 25.5 * HOUR + 540);
+  });
+});
+
 describe("flight numbers", () => {
   it("should set the airline code apart", () => {
     expect(createNetwork(RETURN_TO_ROME).flightsBetween("FCO", "LGW", WINTER)[0].flightNumber).toBe("U2 102");
@@ -84,7 +134,10 @@ describe("connections", () => {
 
   it("should add up both fares", () => {
     // The cheaper evening flight to Rome would mean waiting there overnight
-    expect(createNetwork(VIA_ROME).flightsBetween("LGW", "JFK", WINTER)[0].price).toBe(80 + 200);
+    const network = createNetwork(VIA_ROME);
+    const morning = network.flightsBetween("LGW", "FCO", WINTER).find((f) => f.departureTime === "06:00")!;
+    const [onward] = network.flightsBetween("FCO", "JFK", WINTER);
+    expect(network.flightsBetween("LGW", "JFK", WINTER)[0].price).toBe(morning.price + onward.price);
   });
 
   it("should count the wait between planes", () => {
@@ -148,7 +201,7 @@ describe("cities with several airports", () => {
   });
 
   it("should compare flights from every airport, cheapest first", () => {
-    expect(network.flightsBetween("London*", "FCO", WINTER).map((f) => [f.from, f.price])).toEqual([["LHR", 50], ["LGW", 80]]);
+    expect(network.flightsBetween("London*", "FCO", WINTER).map((f) => f.from)).toEqual(["LHR", "LGW"]);
   });
 
   it("should number the flights in the order they are listed", () => {

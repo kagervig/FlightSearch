@@ -5,23 +5,25 @@ import type { Region } from "./airports";
 const COUNTRIES: Record<Region, string[]> = {
   Europe: [
     "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czech Republic", "Denmark", "Estonia", "Finland", "France",
-    "Germany", "Greece", "Hungary", "Iceland", "Ireland", "Italy", "Jersey", "Kosovo", "Lithuania", "Luxembourg",
+    "Germany", "Greece", "Hungary", "Iceland", "Ireland", "Italy", "Jersey", "Kosovo", "Latvia", "Lithuania", "Luxembourg",
     "Malta", "Netherlands", "Norway", "Poland", "Portugal", "Romania", "Serbia", "Slovakia", "Slovenia", "Spain",
     "Sweden", "Switzerland", "Turkey", "United Kingdom",
   ],
   "Africa and the Middle East": [
-    "Bahrain", "Botswana", "Cameroon", "Egypt", "Ethiopia", "Israel", "Jordan", "Kenya", "Madagascar", "Morocco",
-    "Qatar", "Saudi Arabia", "Seychelles", "South Africa", "South Sudan", "United Arab Emirates",
+    "Bahrain", "Botswana", "Cameroon", "Egypt", "Ethiopia", "Ghana", "Israel", "Jordan", "Kenya", "Kuwait", "Madagascar",
+    "Mauritius", "Morocco", "Nigeria", "Oman", "Qatar", "Saudi Arabia", "Seychelles", "South Africa", "South Sudan",
+    "Tanzania", "Tunisia", "United Arab Emirates",
   ],
   "North America": ["Canada", "United States"],
   "Latin America": [
-    "Argentina", "Aruba", "Bolivia", "Brazil", "Chile", "Colombia", "Costa Rica", "Dominica", "Dominican Republic",
-    "Ecuador", "El Salvador", "Guatemala", "Jamaica", "Mexico", "Panama", "Peru", "Virgin Islands",
+    "Argentina", "Aruba", "Bahamas", "Bolivia", "Brazil", "Chile", "Colombia", "Costa Rica", "Cuba", "Dominica", "Dominican Republic",
+    "Ecuador", "El Salvador", "Guatemala", "Jamaica", "Mexico", "Panama", "Peru", "Puerto Rico",
+    "Uruguay", "Virgin Islands",
   ],
   "East Asia": ["China", "Hong Kong", "Japan", "Macau", "South Korea", "Taiwan"],
   "Southeast Asia": ["Cambodia", "Indonesia", "Malaysia", "Philippines", "Singapore", "Thailand", "Vietnam"],
-  "South Asia": ["India", "Sri Lanka"],
-  Australia: ["Australia", "New Zealand"],
+  "South Asia": ["Bangladesh", "India", "Maldives", "Nepal", "Pakistan", "Sri Lanka"],
+  Australia: ["Australia", "Fiji", "French Polynesia", "New Zealand"],
 };
 
 /** Airports filed under a nearby town that travellers count as the city's own. */
