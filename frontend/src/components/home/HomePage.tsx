@@ -1,11 +1,11 @@
 "use client";
 
-/** Shows what each tool does with an example from the traveller's own airport, one moving at a time. */
+/** Shows what each tool does with an example from the traveller's own airport, one at a time. */
 
 import { useMemo, useSyncExternalStore } from "react";
+import { CalendarDays, Lightbulb, Plane, Route } from "lucide-react";
 import { SCENE_CODES } from "@/components/posters/CityScene";
 import { MODES, type ModeId } from "@/components/routebuilder/modes";
-import { TEXT_BUTTON } from "@/components/shared/buttonStyles";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useLivePassphrase } from "@/hooks/useLivePassphrase";
@@ -20,11 +20,11 @@ import { DEFAULT_LEAD_DAYS } from "@/lib/trips";
 import { BudgetPicture, budgetLength } from "./BudgetPicture";
 import { InspirePicture, inspireLength } from "./InspirePicture";
 import { cheapestOf, listCities, OrderPicture, orderLength } from "./OrderPicture";
-import { ToolTile } from "./ToolTile";
-import { useTileTurns } from "./useTileTurns";
+import { ToolCarousel, type Tool } from "./ToolCarousel";
 import { WEEKEND_LENGTH, WeekendPicture } from "./WeekendPicture";
 
 const modeOf = (id: ModeId) => MODES.find((m) => m.id === id)!;
+const detailsOf = (id: ModeId) => ({ title: modeOf(id).title, description: modeOf(id).description });
 const BUDGET = modeOf("budget").budget!;
 
 const sumOf = (prices: { price: number }[]) => prices.reduce((sum, { price }) => sum + price, 0);
@@ -47,64 +47,54 @@ export function HomePage() {
       lengths: [budgetLength(budget), WEEKEND_LENGTH, inspireLength(inspire), orderLength(orders)],
     };
   }, [home]);
-  const { canPlay, isPlaying, toggle, clockOf, pictureRef } = useTileTurns(lengths);
   const best = cheapestOf(orders);
 
+  const tools: Tool[] = [
+    {
+      ...detailsOf("budget"),
+      icon: Plane,
+      action: "Start hopping",
+      href: tripTypePath("budget"),
+      example: budget.length === 0 ? "" : `For example, ${[budget[0].from, ...budget.map((f) => f.to)].map(cityOf).join(" to ")} for ${formatMoney(sumOf(budget))}.`,
+      picture: (clock) => budget.length > 0 && <BudgetPicture flights={budget} budget={BUDGET} clock={clock} />,
+    },
+    {
+      ...detailsOf("weekend"),
+      icon: CalendarDays,
+      action: "See weekends",
+      href: tripTypePath("weekend"),
+      example: weekend.length === 0 ? "" : `For example, ${cityOf(weekend[0].out.to)} on ${formatDay(friday)}, ${formatMoney(weekend[0].price)} return.`,
+      picture: (clock) => <WeekendPicture friday={friday} options={weekend} clock={clock} />,
+    },
+    {
+      ...detailsOf("date"),
+      icon: Lightbulb,
+      action: "Show me where",
+      href: tripTypePath("date"),
+      example: `For example, ${inspire.map((f) => `${cityOf(f.to)} for ${formatMoney(f.price)}`).join(", ")}.`,
+      picture: (clock) => <InspirePicture flights={inspire} clock={clock} />,
+    },
+    {
+      title: MULTI_CITY_TITLE,
+      description: "Name up to five cities. We price every order and pick the best one.",
+      icon: Route,
+      action: "Find the best order",
+      href: MULTI_CITY_PATH,
+      example: `For example, ${listCities(best)} for ${formatMoney(best.price)}, the cheapest of ${orders.length} orders.`,
+      picture: (clock) => <OrderPicture trips={orders} clock={clock} />,
+    },
+  ];
+
   return (
-    <main className="bg-(--d-ground)">
-      <div className="mx-auto max-w-[1240px] px-5 pt-4 pb-14 sm:px-8">
+    <main className="bg-(--d-ground) pb-8">
+      <div className="mx-auto max-w-[1240px] px-5 pt-4 sm:px-8">
         <SiteHeader />
-        <div className="my-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <h1 className="display-type max-w-[24ch] text-[clamp(2.25rem,5.2vw,4.1rem)] leading-[1.06] font-bold tracking-tight text-balance">
-            {HOME_INTRO.title}
-          </h1>
-          {canPlay && (
-            <button type="button" onClick={toggle} className={`${TEXT_BUTTON} -mx-2`}>
-              {isPlaying ? "Pause animations" : "Play animations"}
-            </button>
-          )}
-          {isLive && <p className="w-full font-semibold">The fares on this page are stored ones. Live prices start once you open a tool.</p>}
-        </div>
-        <ul className="grid gap-5 lg:grid-cols-2">
-          <ToolTile
-            {...modeOf("budget")}
-            action="Start hopping"
-            href={tripTypePath("budget")}
-            pictureRef={pictureRef(0)}
-            example={budget.length === 0 ? "" : `For example, ${[budget[0].from, ...budget.map((f) => f.to)].map(cityOf).join(" to ")} for ${formatMoney(sumOf(budget))}.`}
-          >
-            {budget.length > 0 && <BudgetPicture flights={budget} budget={BUDGET} clock={clockOf(0)} />}
-          </ToolTile>
-          <ToolTile
-            {...modeOf("weekend")}
-            action="See weekends"
-            href={tripTypePath("weekend")}
-            pictureRef={pictureRef(1)}
-            example={weekend.length === 0 ? "" : `For example, ${cityOf(weekend[0].out.to)} on ${formatDay(friday)}, ${formatMoney(weekend[0].price)} return.`}
-          >
-            <WeekendPicture friday={friday} options={weekend} clock={clockOf(1)} />
-          </ToolTile>
-          <ToolTile
-            {...modeOf("date")}
-            action="Show me where"
-            href={tripTypePath("date")}
-            pictureRef={pictureRef(2)}
-            example={`For example, ${inspire.map((f) => `${cityOf(f.to)} for ${formatMoney(f.price)}`).join(", ")}.`}
-          >
-            <InspirePicture flights={inspire} clock={clockOf(2)} />
-          </ToolTile>
-          <ToolTile
-            title={MULTI_CITY_TITLE}
-            description="Name up to five cities. We price every order and pick the best one."
-            action="Find the best order"
-            href={MULTI_CITY_PATH}
-            pictureRef={pictureRef(3)}
-            example={`For example, ${listCities(best)} for ${formatMoney(best.price)}, the cheapest of ${orders.length} orders.`}
-          >
-            <OrderPicture trips={orders} clock={clockOf(3)} />
-          </ToolTile>
-        </ul>
+        <h1 className="display-type my-5 text-center text-[clamp(1.9rem,3.9vw,3rem)] leading-[1.08] font-bold tracking-tight text-balance">
+          {HOME_INTRO.title}
+        </h1>
+        {isLive && <p className="mb-4 text-center font-semibold">The fares on this page are stored ones. Live prices start once you open a tool.</p>}
       </div>
+      <ToolCarousel tools={tools} lengths={lengths} />
     </main>
   );
 }

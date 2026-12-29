@@ -1,6 +1,5 @@
 /** One tool on the home page: a picture of it at work, what it does, and the way in. All of it can be clicked. */
 
-import type { Ref } from "react";
 import Link from "next/link";
 import { PRIMARY } from "@/components/shared/buttonStyles";
 import { cn } from "@/lib/utils";
@@ -12,15 +11,14 @@ interface ToolTileProps {
   href: string;
   /** What the picture shows, for travellers who can't see it. */
   example: string;
-  pictureRef: Ref<HTMLDivElement>;
   children: React.ReactNode;
 }
 
-export function ToolTile({ title, description, action, href, example, pictureRef, children }: ToolTileProps) {
+export function ToolTile({ title, description, action, href, example, children }: ToolTileProps) {
   return (
-    <li className="relative flex min-w-0 flex-col overflow-hidden rounded-[22px] bg-(--d-panel) focus-within:outline-3 focus-within:outline-(--d-hover) hover:outline-3 hover:outline-(--d-hover)">
-      <div ref={pictureRef} aria-hidden="true" className="@container">{children}</div>
-      <div className="mt-auto flex flex-wrap items-end gap-x-4 gap-y-3 px-6 pt-5 pb-6">
+    <div className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] bg-(--d-panel) focus-within:outline-3 focus-within:outline-(--d-hover) hover:outline-3 hover:outline-(--d-hover)">
+      <div aria-hidden="true" className="@container flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3 px-6 pt-4 pb-5">
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="display-type text-[1.8rem] leading-tight font-bold">{title}</h2>
           <p className="mt-1">{description}</p>
@@ -31,6 +29,6 @@ export function ToolTile({ title, description, action, href, example, pictureRef
           {action}
         </Link>
       </div>
-    </li>
+    </div>
   );
 }

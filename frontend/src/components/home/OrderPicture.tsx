@@ -21,7 +21,7 @@ export const OrderPicture = memo(function OrderPicture({ trips, clock }: { trips
   const shown = isDone ? cheapestOf(trips) : trips[checked];
   const dearest = Math.max(...trips.map((t) => t.price));
   return (
-    <div className="flex h-52 flex-col border-b-2 border-(--d-ink) px-6 pt-5">
+    <div className="flex min-h-52 flex-1 flex-col border-b-2 border-(--d-ink) px-6 pt-5">
       <p className="flex items-baseline justify-between gap-3 font-semibold">
         <span className="min-w-0 truncate">{isDone && "Best: "}{listCities(shown)}</span>
         <span className="display-type text-[1.7rem] leading-none font-bold tabular-nums">{formatMoney(shown.price)}</span>
