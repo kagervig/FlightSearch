@@ -36,6 +36,7 @@ public class Server {
     // This is efficient because we don't reload data for every request
     private static FlightGraph flightNetwork; // Graph structure: airports connected by flights
     private static AirportStore airportStore; // Provides airport lookup by code
+    private static byte[] flightNetworkJson; // Every flight in the form the browser searches, ready to send
     private static HashMap<String, ArrayList<Flight>> flightIndex; // Flights indexed by route (e.g., "JFKLAX")
 
     // RateLimiter(maxRequests, windowMillis): multicity search is expensive, so 1 req/2 s per IP;
@@ -43,6 +44,7 @@ public class Server {
     // endpoints share a generous 3 req/60 s.
     private static final RateLimiter MULTICITY_LIMITER = new RateLimiter(1, 2_000);
     private static final RateLimiter AIRPORT_SEARCH_LIMITER = new RateLimiter(1, 1_000);
+    private static final RateLimiter NETWORK_LIMITER = new RateLimiter(10, 60_000);
     private static final RateLimiter DEFAULT_LIMITER = new RateLimiter(3, 60_000);
 
     public static void main(String[] args) {
@@ -82,6 +84,8 @@ public class Server {
                 limiter = MULTICITY_LIMITER;
             } else if (ctx.path().equals("/api/airports/search")) {
                 limiter = AIRPORT_SEARCH_LIMITER;
+            } else if (ctx.path().equals("/api/flights/network")) {
+                limiter = NETWORK_LIMITER;
             } else {
                 limiter = DEFAULT_LIMITER;
             }
@@ -104,6 +108,9 @@ public class Server {
         // Search flights between two airports
         // Example: /api/flights/search?from=JFK&to=LAX
         app.get("/api/flights/search", Server::searchFlights);
+
+        // Every airport and flight at once, for screens that compare trips in the browser
+        app.get("/api/flights/network", Server::getFlightNetwork);
 
         // Find cheapest route using Dijkstra's algorithm
         // Example: /api/routes/cheapest?from=JFK
@@ -164,10 +171,17 @@ public class Server {
         HashMap<String, Flight> flightList = flightStore.readFlights();
 
         flightIndex = FlightGenerator.flightMapper(flightList);
+        flightNetworkJson = FlightNetwork.from(flightList.values()).toJson();
 
         FlightGraph.addFlightEdges(flightNetwork, flightIndex);
 
         // System.out.println("Loaded " + airports.length + " airports and " + flightList.size() + " flights");
+    }
+
+    private static void getFlightNetwork(Context ctx) {
+        // The flights only change when the server restarts and loads the database again
+        ctx.header("Cache-Control", "public, max-age=3600");
+        ctx.contentType("application/json").result(flightNetworkJson);
     }
 
     private static void searchRoutes(Context ctx){
