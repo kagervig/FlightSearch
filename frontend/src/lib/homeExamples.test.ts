@@ -55,9 +55,9 @@ describe("inspireExample", () => {
 });
 
 describe("orderExample", () => {
-  it.each(HOMES)("should price all six orders of three cities from %s, none of them home", (home) => {
+  it.each(HOMES)("should price all 120 orders of five cities from %s, none of them home", (home) => {
     const trips = orderExample(home, DATE);
-    expect(trips).toHaveLength(6);
+    expect(trips).toHaveLength(120);
     expect(trips[0].stops.map((s) => cityOf(s.code))).not.toContain(cityOf(home));
   });
 });
