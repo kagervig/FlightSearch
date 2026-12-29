@@ -100,6 +100,16 @@ describe("loadTrip", () => {
   });
 });
 
+describe("loadTrip once it is no longer wanted", () => {
+  it("should make no more searches after the stage underway", async () => {
+    const app = await openApp();
+    let isWanted = true;
+    await app.loadTrip(HOME, [ROME, PARIS], DATE, () => { isWanted = false; }, () => isWanted);
+    // Only the two ways out, not the legs that depend on when they land
+    expect(searches.map((leg) => leg.from)).toEqual([HOME, HOME]);
+  });
+});
+
 describe("searchTrips with live prices", () => {
   it("should leave out an order with a leg nobody flies", async () => {
     answer = ({ from, to, date }) => (from === "FCO" && to === "CDG" ? [] : [offer(date, 50)]);
