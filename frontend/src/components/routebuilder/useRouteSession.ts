@@ -4,13 +4,15 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { cityOf } from "@/lib/airports";
+import { useFaresVersion, useLiveLegs } from "@/hooks/useLiveFares";
 import { placeOf } from "@/lib/citySearch";
 import { formatMoney, subscribeToCurrency } from "@/lib/currency";
 import { shiftIsoDate, todayIso } from "@/lib/dates";
 import type { SortBy } from "@/lib/flights";
+import { getFlightSource } from "@/lib/flightSource";
 import { createHistoryStore } from "@/lib/historyStore";
 import { DEFAULT_HOME, getHomeAirport, setHomeAirport, subscribeWithHome } from "@/lib/homeAirport";
-import { addStop, buildRoute, changeHome, describeChange, MAX_ROUTE_NIGHTS, MAX_ROUTE_STOPS, removeStop, updateStop, type Ending, type Haul, type PlannedStop, type RoutePlan, type WeekendOption } from "@/lib/routePlan";
+import { addStop, buildRoute, changeHome, describeChange, describeTotals, legsToPrice, MAX_ROUTE_NIGHTS, MAX_ROUTE_STOPS, removeStop, updateStop, type Ending, type Haul, type PlannedStop, type RoutePlan, type WeekendOption } from "@/lib/routePlan";
 import { readFromTab, saveToTab } from "@/lib/tabStorage";
 import { currentPlan as planOf, hasStarted, keepKnownPlaces, switchFlow, usesKnownPlaces, type FlowTrip } from "@/lib/tripFlows";
 import { DEFAULT_LEAD_DAYS, DEFAULT_NIGHTS } from "@/lib/trips";
@@ -148,8 +150,8 @@ function bringUpToDate(saved: Session): Session {
 function describeHomeChange(before: RoutePlan, after: RoutePlan): string {
   const isDropped = after.stops.length < before.stops.length;
   const dropped = isDropped ? ` ${cityOf(after.home)} is no longer a stop.` : "";
-  const total = `Total ${formatMoney(buildRoute(after).price)}, was ${formatMoney(buildRoute(before).price)}.`;
-  return `Your trip now starts from ${placeOf(after.home)}.${dropped} ${total}`;
+  const totals = describeTotals(buildRoute(after).price, buildRoute(before).price);
+  return [`Your trip now starts from ${placeOf(after.home)}.${dropped}`, ...totals].join(" ");
 }
 
 /** A fresh visit opens on the start screen, which offers the trips this tab was planning. */
@@ -200,18 +202,23 @@ function commit(next: RoutePlan, patch: Partial<Session> = {}) {
 function edit(next: RoutePlan, afterStops: number) {
   const { notice } = store.get();
   let text = describeChange(planOf(store.get()), next);
-  if (!text && notice) text = `Trip updated. Total ${formatMoney(buildRoute(next).price)}.`;
+  if (!text && notice) text = getFlightSource().live ? "Trip updated." : `Trip updated. Total ${formatMoney(buildRoute(next).price)}.`;
   commit(next, { notice: text ? { text, afterStops: Math.min(afterStops, notice?.afterStops ?? afterStops) } : null });
 }
 
 export function useRouteSession() {
   const session = useSyncExternalStore(subscribe, store.get, store.getInitial);
   const plan = planOf(session);
-  const route = useMemo(() => buildRoute(plan), [plan]);
+  const faresVersion = useFaresVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a live price arriving changes the route without changing the plan
+  const route = useMemo(() => buildRoute(plan), [plan, faresVersion]);
+  const liveSearch = useLiveLegs(legsToPrice(plan, session.pending));
 
   return {
     ...session,
-    plan, route,
+    plan, route, faresVersion, liveSearch,
+    /** Live prices are on, but part of the total isn't one. */
+    hasStoredPrices: route.segments.some((s) => s.kind === "flight" && s.flight.isStored),
     mode: MODES.find((m) => m.id === session.modeId) ?? null,
     step: stepOf(session),
     isFull: plan.stops.length >= MAX_ROUTE_STOPS,

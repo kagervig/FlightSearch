@@ -9,15 +9,19 @@ import { CitySearch } from "@/components/shared/CitySearch";
 import { DateInput } from "@/components/shared/DateInput";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { useCurrency } from "@/hooks/useCurrency";
+import { useFaresVersion } from "@/hooks/useLiveFares";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { listAirports } from "@/lib/airports";
+import { getAirport, listAirports } from "@/lib/airports";
+import { getFlightSource } from "@/lib/flightSource";
 import { placeOf, sharingCity } from "@/lib/citySearch";
 import type { SortBy } from "@/lib/flights";
+import { estimateSearches, loadTrip } from "@/lib/liveTrips";
 import { MULTI_CITY_INTRO } from "@/lib/introductions";
 import { ROUTE_BUILDER_PATH } from "@/lib/paths";
 import { DEFAULT_NIGHTS, listOrders } from "@/lib/trips";
 import { cn } from "@/lib/utils";
 import { CitySlots } from "./CitySlots";
+import { LiveResult } from "./LiveResult";
 import { OrderCheck, type TripSearch } from "./OrderCheck";
 import { TripIdeas } from "./TripIdeas";
 import { useMultiCitySearch } from "./useMultiCitySearch";
@@ -41,6 +45,14 @@ export function MultiCitySearch() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const behavior = prefersReducedMotion ? "auto" : "smooth";
 
+  useFaresVersion();
+  const isLive = getFlightSource().live !== undefined;
+  const homeAirports = getAirport(home).airports;
+  const searchesNeeded = estimateSearches(home, stops, date);
+  // Null unless live prices are being fetched, or couldn't be
+  const [liveProgress, setLiveProgress] = useState<{ found: number; problem: string } | null>(null);
+  const isFetching = liveProgress !== null && liveProgress.problem === "";
+
   const draft: TripSearch = { home, stops, date, sortBy };
   const orderCount = listOrders(stops).length;
   const hasCities = stops.length > 0;
@@ -52,7 +64,19 @@ export function MultiCitySearch() {
     resultRef.current?.querySelector<HTMLElement>("[data-result-heading]")?.focus({ preventScroll: true });
   }, [searchCount, behavior]);
 
-  function runSearch(next: TripSearch) {
+  async function runSearch(next: TripSearch) {
+    if (isLive) {
+      setLiveProgress({ found: 0, problem: "" });
+      try {
+        await loadTrip(next.home, next.stops, next.date, (count) =>
+          setLiveProgress((progress) => progress && { ...progress, found: progress.found + count })
+        );
+      } catch (error) {
+        setLiveProgress({ found: 0, problem: (error as Error).message });
+        return;
+      }
+      setLiveProgress(null);
+    }
     setSearch(next);
     setSearchCount((count) => count + 1);
   }
@@ -153,10 +177,10 @@ export function MultiCitySearch() {
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
               <button
                 type="submit"
-                disabled={!hasCities}
+                disabled={!hasCities || isFetching}
                 className={cn(PRIMARY, "min-h-14 w-full px-8 text-xl font-bold sm:w-auto")}
               >
-                {isOutdated ? "Update search" : "Search flights"}
+                {isFetching ? "Getting live prices…" : isOutdated ? "Update search" : "Search flights"}
               </button>
               <p className="font-medium">
                 {!hasCities
@@ -166,18 +190,31 @@ export function MultiCitySearch() {
                   : `We’ll check all ${orderCount} route options to find the best one.`}
               </p>
             </div>
+            {isLive && hasCities && (
+              <p role="status" className="mt-3 font-semibold">
+                {isFetching && `${liveProgress.found} live ${liveProgress.found === 1 ? "price" : "prices"} found so far. A long trip can take a minute.`}
+                {liveProgress?.problem}
+                {!liveProgress &&
+                  (searchesNeeded > 0
+                    ? `This will use about ${searchesNeeded} paid ${searchesNeeded === 1 ? "search" : "searches"}.`
+                    : "These live prices are saved, so searching is free.")}
+                {homeAirports && !isFetching && ` Live prices are from ${homeAirports[0]}. Choose another home airport to compare.`}
+              </p>
+            )}
           </form>
         </div>
 
         {search && (
           <section ref={resultRef} aria-label="Best order">
-            <OrderCheck
-              key={searchCount}
-              search={search}
-              isOutdated={isOutdated}
-              onAddCity={handleAddCity}
-              onUpdate={hasCities ? () => runSearch(draft) : undefined}
-            />
+            <LiveResult search={search} onSearch={runSearch}>
+              <OrderCheck
+                key={searchCount}
+                search={search}
+                isOutdated={isOutdated}
+                onAddCity={handleAddCity}
+                onUpdate={hasCities ? () => runSearch(draft) : undefined}
+              />
+            </LiveResult>
           </section>
         )}
         <section ref={ideasRef} id="ideas" tabIndex={-1} aria-label="Trip ideas" className="outline-none bg-(--d-mark)">

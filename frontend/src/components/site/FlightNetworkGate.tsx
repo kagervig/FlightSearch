@@ -2,12 +2,15 @@
 
 /** Loads the database's flights before showing a screen, which then searches them without further requests. */
 
+import { Fragment, useMemo } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { PRIMARY } from "@/components/shared/buttonStyles";
+import { useLivePassphrase } from "@/hooks/useLivePassphrase";
 import { createFlightNetwork, type FlightNetworkData } from "@/lib/flightNetwork";
 import { setFlightSource, type FlightSource } from "@/lib/flightSource";
 import type { Introduction } from "@/lib/introductions";
+import { createLiveSource } from "@/lib/liveSource";
 import { MULTI_CITY_PATH } from "@/lib/paths";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -32,10 +35,14 @@ export function FlightNetworkGate({ intro, children }: FlightNetworkGateProps) {
     gcTime: Infinity,
   });
 
-  if (data) {
+  const isLive = useLivePassphrase() !== null;
+  const source = useMemo(() => (data && isLive ? createLiveSource(data) : data), [data, isLive]);
+
+  if (source) {
     // Set while rendering, because the screens below read flights as they first render
-    setFlightSource(data);
-    return children;
+    setFlightSource(source);
+    // Starts the screen again when live prices go on or off, so no price from before is left behind
+    return <Fragment key={isLive ? "live" : "stored"}>{children}</Fragment>;
   }
   const hasFailed = isError && !isFetching;
   return (

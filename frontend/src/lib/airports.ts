@@ -28,6 +28,8 @@ export interface Airport extends Coordinates {
 }
 
 const EARTH_RADIUS_KM = 6371;
+const CRUISE_KMH = 852;
+const TAXI_MINUTES = 21;
 
 /** Every airport that can be searched. */
 export function listAirports(): Airport[] {
@@ -61,4 +63,9 @@ export function distanceKm(a: Coordinates, b: Coordinates): number {
     Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
     Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
+}
+
+/** About how long a flight without a stop would take. */
+export function directMinutesBetween(a: Coordinates, b: Coordinates): number {
+  return Math.round((distanceKm(a, b) / CRUISE_KMH) * 60) + TAXI_MINUTES;
 }

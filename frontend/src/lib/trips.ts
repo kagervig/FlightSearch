@@ -4,6 +4,7 @@ import { cityOf, listAirports, type Airport } from "./airports";
 import { formatMoney } from "./currency";
 import { shiftIsoDate } from "./dates";
 import { comparing, describeFlight, flightsBetween, type Flight, type SortBy } from "./flights";
+import { getFlightSource } from "./flightSource";
 
 export interface Stop {
   code: string;
@@ -70,9 +71,15 @@ export function priceTrip(home: string, stops: Stop[], departureDate: string): T
   };
 }
 
+/** With live prices on, an order counts only if every leg has one. A stored price could make it look cheapest. */
+function hasLivePrices({ legs }: Trip): boolean {
+  const { live } = getFlightSource();
+  return !live || legs.every(({ from, to, date }) => live.statusOf(live.legFor(from, to, date)) === "found");
+}
+
 /** Prices every order in listing sequence, which is the sequence the search checks them in. */
 export function searchTrips(home: string, stops: Stop[], departureDate: string): Trip[] {
-  return listOrders(stops).map((order) => priceTrip(home, order, departureDate));
+  return listOrders(stops).map((order) => priceTrip(home, order, departureDate)).filter(hasLivePrices);
 }
 
 export function rankTrips(home: string, stops: Stop[], departureDate: string, sortBy: SortBy): Trip[] {

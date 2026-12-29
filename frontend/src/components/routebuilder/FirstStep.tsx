@@ -3,7 +3,9 @@
 /** The first flight out of home: return trips for a weekend, one-way flights for everything else. */
 
 import { useMemo } from "react";
+import { LiveStatus } from "@/components/live/LiveStatus";
 import { DateInput } from "@/components/shared/DateInput";
+import { useLiveExplore } from "@/hooks/useLiveFares";
 import { placeOf } from "@/lib/citySearch";
 import { formatDay, shiftIsoDate } from "@/lib/dates";
 import { weekendOptions } from "@/lib/routePlan";
@@ -18,11 +20,14 @@ const WEEKEND_NIGHTS = [2, 3, 4, 5];
 const FIELD_HEIGHT = "h-[52px]";
 
 function Weekend({ session }: { session: RouteSession }) {
-  const { plan, settings, fareLeft, weekendNights } = session;
+  const { plan, settings, fareLeft, weekendNights, faresVersion } = session;
   const { haul, sortBy } = settings;
+  const explore = useLiveExplore(plan.home, plan.date, shiftIsoDate(plan.date, weekendNights));
+  const isWaiting = explore.isLoading || explore.error !== null;
   const options = useMemo(
     () => weekendOptions(plan.home, plan.date, weekendNights, haul, sortBy),
-    [plan.home, plan.date, weekendNights, haul, sortBy]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a live price arriving adds options
+    [plan.home, plan.date, weekendNights, haul, sortBy, faresVersion]
   );
   return (
     <>
@@ -45,7 +50,8 @@ function Weekend({ session }: { session: RouteSession }) {
       <div className="mt-4 mb-6">
         <ListControls settings={settings} onChange={session.setSettings} hasGrouping={false} />
       </div>
-      {options.length === 0 && <p className="text-lg">No return flights of that length. Try “Any length”.</p>}
+      <LiveStatus search={explore} />
+      {options.length === 0 && !isWaiting && <p className="text-lg">No return flights of that length. Try “Any length”.</p>}
       <ul className="grid gap-3 xl:grid-cols-2">
         {options.map((option) => (
           <FlightChoice
@@ -53,7 +59,7 @@ function Weekend({ session }: { session: RouteSession }) {
             flights={[option.out, option.back]}
             price={option.price}
             hasCity
-            note="You can change either flight after you pick"
+            note={option.out.departureTime ? "You can change either flight after you pick" : "We’ll check both flights once you pick, so the total can change"}
             fareLeft={fareLeft}
             onPick={() => session.pickReturnTrip(option)}
           />
