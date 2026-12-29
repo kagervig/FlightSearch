@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kristian.flightsearch.db.AirportStore;
 import com.kristian.flightsearch.models.Airport;
 import com.kristian.flightsearch.models.Flight;
@@ -41,6 +43,15 @@ public record FlightNetwork(List<AirportEntry> airports, List<String> airlines, 
                     flight.getPrice()));
         }
         return new FlightNetwork(airports, airlines, rows);
+    }
+
+    /** The whole response, so the server can prepare it once instead of on every request. */
+    public byte[] toJson() {
+        try {
+            return new ObjectMapper().writeValueAsBytes(this);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Could not write the flight network as JSON", e);
+        }
     }
 
     private static int indexOf(Airport airport, Map<String, Integer> index, List<AirportEntry> airports) {
