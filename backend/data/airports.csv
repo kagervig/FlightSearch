@@ -632,3 +632,29 @@ airport_id,name,city,country,iata_code,icao_code,latitude,longitude,utc_offset,d
 2030,Queenstown International Airport,Queenstown International,New Zealand,ZQN,NZQN,-45.0210990906,168.738998413,12,Z,Pacific/Auckland,airport,OurAirports,1171,6204
 1678,Zürich Airport,Zurich,Switzerland,ZRH,LSZH,47.464699,8.54917,1,E,Europe/Zurich,airport,OurAirports,1417,12139
 1488,"Zakynthos International Airport ""Dionysios Solomos""",Zakynthos,Greece,ZTH,LGZA,37.7509,20.8843,2,E,Europe/Athens,airport,OurAirports,12,7310
+90001,Kotoka International Airport,Accra,Ghana,ACC,DGAA,5.605189800262451,-0.16678600013256073,0,U,Africa/Accra,airport,OurAirports,205,11165
+90002,"Bergen Airport, Flesland",Bergen,Norway,BGO,ENBR,60.2934,5.21814,1,E,Europe/Oslo,airport,OurAirports,170,9810
+90003,Kempegowda International Airport Bengaluru,Bangalore,India,BLR,VOBL,13.1979,77.706299,5.5,U,Asia/Calcutta,airport,OurAirports,3000,13123
+90004,Charlotte Douglas International Airport,Charlotte,United States,CLT,KCLT,35.2140007019043,-80.94309997558594,-5,A,America/New_York,airport,OurAirports,748,10000
+90005,Catania-Fontanarossa Airport,Catania,Italy,CTA,LICC,37.466801,15.0664,1,E,Europe/Rome,airport,OurAirports,39,7989
+90006,Cancún International Airport,Cancun,Mexico,CUN,MMUN,21.040817,-86.87347,-5,U,America/Cancun,airport,OurAirports,22,11483
+90007,Hazrat Shahjalal International Airport,Dhaka,Bangladesh,DAC,VGHS,23.843347,90.397783,6,U,Asia/Dhaka,airport,OurAirports,30,10499
+90008,Julius Nyerere International Airport,Dar es Salaam,Tanzania,DAR,HTDA,-6.873499,39.207288,3,U,Africa/Dar_es_Salaam,airport,OurAirports,182,9843
+90009,José Martí International Airport,Havana,Cuba,HAV,MUHA,22.989200592041016,-82.40910339355469,-5,A,America/Havana,airport,OurAirports,210,13123
+90010,Rajiv Gandhi International Airport,Hyderabad,India,HYD,VOHS,17.231318,78.429855,5.5,U,Asia/Calcutta,airport,OurAirports,2024,13976
+90011,Islamabad International Airport,Islamabad,Pakistan,ISB,OPIS,33.549,72.82566,5,U,Asia/Karachi,airport,OurAirports,1761,12001
+90012,Tribhuvan International Airport,Kathmandu,Nepal,KTM,VNKT,27.6966,85.3591,5.75,U,Asia/Katmandu,airport,OurAirports,4390,10991
+90013,Kuwait International Airport,Kuwait,Kuwait,KWI,OKKK,29.224487,47.969813,3,U,Asia/Kuwait,airport,OurAirports,206,15026
+90014,Murtala Muhammed International Airport,Lagos,Nigeria,LOS,DNMM,6.57737,3.32116,1,U,Africa/Lagos,airport,OurAirports,135,12794
+90015,Muscat International Airport,Muscat,Oman,MCT,OOMS,23.600218,58.285268,4,U,Asia/Muscat,airport,OurAirports,48,13386
+90016,Jose Maria Córdova International Airport,Medellin,Colombia,MDE,SKRG,6.16454,-75.4231,-5,U,America/Bogota,airport,OurAirports,6955,11286
+90017,Velana International Airport,Male,Maldives,MLE,VRMM,4.19183,73.529099,5,U,Indian/Maldives,airport,OurAirports,6,11155
+90018,Sir Seewoosagur Ramgoolam International Airport,Mauritius,Mauritius,MRU,FIMP,-20.430201,57.683601,4,U,Indian/Mauritius,airport,OurAirports,186,11056
+90019,Carrasco General Cesáreo L. Berisso International Airport,Montevideo,Uruguay,MVD,SUMU,-34.835647,-56.026497,-3,U,America/Montevideo,airport,OurAirports,105,10499
+90020,Nadi International Airport,Nadi,Fiji,NAN,NFFN,-17.761822,177.437843,12,U,Pacific/Fiji,airport,OurAirports,59,10739
+90021,Lynden Pindling International Airport,Nassau,Bahamas,NAS,MYNN,25.039,-77.466202,-5,A,America/Nassau,airport,OurAirports,16,11107
+90022,Fa'a'ā International Airport,Papeete,French Polynesia,PPT,NTAA,-17.553472,-149.606936,-10,U,Pacific/Tahiti,airport,OurAirports,5,11360
+90023,Riga International Airport,Riga,Latvia,RIX,EVRA,56.920752,23.970711,2,E,Europe/Riga,airport,OurAirports,36,10499
+90024,Luis Munoz Marin International Airport,San Juan,Puerto Rico,SJU,TJSJ,18.4394,-66.001801,-4,U,America/Puerto_Rico,airport,OurAirports,9,10400
+90025,Tunis Carthage International Airport,Tunis,Tunisia,TUN,DTTA,36.851002,10.2272,1,U,Africa/Tunis,airport,OurAirports,22,10499
+90026,Abeid Amani Karume International Airport,Zanzibar,Tanzania,ZNZ,HTZA,-6.22202,39.224899,3,U,Africa/Dar_es_Salaam,airport,OurAirports,54,9915

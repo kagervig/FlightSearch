@@ -118,6 +118,24 @@ Drop all tables (to reset before re-seeding):
 ./backend/scripts/drop_tables.sh "<connection-string>"
 ```
 
+#### Realistic flights and fares
+
+`backend/scripts/flight_seeder/` rebuilds the flights already in a database. It moves closed airlines' flights to airlines that still fly, gives every flight an aircraft its airline owns and that has the range, adds missing airports and routes, and sets fares in US dollars. Running it twice changes nothing the second time.
+
+```bash
+cd backend/scripts/flight_seeder
+pg_dump "<connection-string>" -t flights -Fc -f flights-backup.dump   # back up first
+python3 seed_flights.py "<connection-string>"                         # report what would change
+python3 seed_flights.py "<connection-string>" --apply                 # write it, then restart the backend
+python3 -m unittest                                                   # tests
+```
+
+Production gets the same result from `008_realistic_flights.sql`, which the backend runs once as it starts. It only runs on the exact flights it was made from, and keeps the old ones in `flights_before_realistic_fares`.
+
+To undo the script, run `pg_restore --clean --if-exists -d "<connection-string>" flights-backup.dump` and restart the backend.
+
+`ticket_price` holds the fare for a quiet day. The browser searches the flights, so it adds the surcharge for the day each plane leaves (`frontend/src/lib/dateFares.ts`): season, weekday, holidays and a small daily variation, up to 1.9 times the quiet-day fare. The backend always returns quiet-day fares.
+
 #### Useful Database Commands
 
 | Task                   | Command                                                    |
