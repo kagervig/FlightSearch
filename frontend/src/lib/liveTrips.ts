@@ -41,11 +41,17 @@ export function estimateSearches(home: string, stops: Stop[], date: string): num
   return live && stops.length > 0 ? legsNeeded(live, home, stops, date, { isEstimate: true }).length : 0;
 }
 
-/** Makes every search the trip needs, one stage of the journey at a time. */
-export async function loadTrip(home: string, stops: Stop[], date: string, onFound: (count: number) => void): Promise<void> {
+/** Makes every search the trip needs, one stage of the journey at a time, for as long as the trip is still wanted. */
+export async function loadTrip(
+  home: string,
+  stops: Stop[],
+  date: string,
+  onFound: (count: number) => void,
+  isWanted: () => boolean = () => true
+): Promise<void> {
   const { live } = getFlightSource();
   if (!live) return;
-  for (;;) {
+  while (isWanted()) {
     const legs = legsNeeded(live, home, stops, date, { isEstimate: false });
     if (legs.length === 0) return;
     await loadLegs(legs, onFound);

@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { cityOf } from "@/lib/airports";
 import { formatMoney } from "@/lib/currency";
 import { formatDay } from "@/lib/dates";
-import { ROUTE_BUILDER_INTRO } from "@/lib/introductions";
+import { MULTI_CITY_TITLE, ROUTE_BUILDER_INTRO } from "@/lib/introductions";
 import { MULTI_CITY_PATH } from "@/lib/paths";
 import { buildRoute, type RoutePlan } from "@/lib/routePlan";
 import { currentPlan } from "@/lib/tripFlows";
@@ -90,7 +90,7 @@ export function StartScreen({ session, mainRef }: { session: RouteSession; mainR
               <Link href={`${MULTI_CITY_PATH}?date=${startDate}`} className={CARD}>
                 <CardBody
                   sceneCode="FCO"
-                  title="I know my cities"
+                  title={MULTI_CITY_TITLE}
                   description="Search up to five and we’ll find the best order."
                 />
               </Link>

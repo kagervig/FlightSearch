@@ -33,7 +33,7 @@ const GOALS: { value: SortBy; label: string }[] = [
 ];
 
 export function MultiCitySearch() {
-  const { plan, search, setSearch, ownStops, restoreOwnStops } = useMultiCitySearch();
+  const { plan, search, setSearch, ownStops, restoreOwnStops, startOver } = useMultiCitySearch();
   const { home, stops, date, sortBy } = plan;
   useCurrency();
   // Counts presses, so repeating the same search still replays the check
@@ -51,6 +51,8 @@ export function MultiCitySearch() {
   const searchesNeeded = estimateSearches(home, stops, date);
   // Null unless live prices are being fetched, or couldn't be
   const [liveProgress, setLiveProgress] = useState<{ found: number; problem: string } | null>(null);
+  // The latest search asked for, so one that was given up on doesn't bring its result back
+  const latestRun = useRef(0);
   const isFetching = liveProgress !== null && liveProgress.problem === "";
 
   const draft: TripSearch = { home, stops, date, sortBy };
@@ -64,14 +66,24 @@ export function MultiCitySearch() {
     resultRef.current?.querySelector<HTMLElement>("[data-result-heading]")?.focus({ preventScroll: true });
   }, [searchCount, behavior]);
 
+  // Leaving the page gives up on the search, so it stops spending
+  useEffect(() => () => {
+    latestRun.current += 1;
+  }, []);
+
   async function runSearch(next: TripSearch) {
+    const run = ++latestRun.current;
+    const isWanted = () => run === latestRun.current;
     if (isLive) {
       setLiveProgress({ found: 0, problem: "" });
+      function handleFound(count: number) {
+        if (isWanted()) setLiveProgress((progress) => progress && { ...progress, found: progress.found + count });
+      }
       try {
-        await loadTrip(next.home, next.stops, next.date, (count) =>
-          setLiveProgress((progress) => progress && { ...progress, found: progress.found + count })
-        );
+        await loadTrip(next.home, next.stops, next.date, handleFound, isWanted);
+        if (!isWanted()) return;
       } catch (error) {
+        if (!isWanted()) return;
         setLiveProgress({ found: 0, problem: (error as Error).message });
         return;
       }
@@ -79,6 +91,15 @@ export function MultiCitySearch() {
     }
     setSearch(next);
     setSearchCount((count) => count + 1);
+  }
+
+  /** The button goes away once used, so the keyboard returns to the top of the form. */
+  function handleStartOver() {
+    latestRun.current += 1;
+    setLiveProgress(null);
+    startOver();
+    window.scrollTo({ top: 0, behavior });
+    formRef.current?.focus({ preventScroll: true });
   }
 
   function handleAddCity(code: string) {
@@ -182,6 +203,11 @@ export function MultiCitySearch() {
               >
                 {isFetching ? "Getting live prices…" : isOutdated ? "Update search" : "Search flights"}
               </button>
+              {hasCities && (
+                <button type="button" onClick={handleStartOver} className={cn(SECONDARY, "min-h-14 w-full sm:w-auto")}>
+                  Start over
+                </button>
+              )}
               <p className="font-medium">
                 {!hasCities
                   ? "Add at least one city to search."
