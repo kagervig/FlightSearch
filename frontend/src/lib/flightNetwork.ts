@@ -4,6 +4,7 @@
  */
 
 import { directMinutesBetween, type Airport } from "./airports";
+import { fareOn } from "./dateFares";
 import { formatClock, shiftIsoDate } from "./dates";
 import type { Flight, FlightSource } from "./flightSource";
 import { CITY_SERVED, regionOfCountry } from "./regions";
@@ -36,6 +37,7 @@ interface Plane {
   flightNumber: string;
   departs: number;
   minutes: number;
+  /** For a quiet day. The date adds to it. */
   price: number;
 }
 
@@ -47,7 +49,14 @@ interface Journey {
   longestWait: number;
 }
 
-/** Planes by origin, then destination, cheapest first. */
+/** A plane caught after a change. */
+interface Connection {
+  plane: Plane;
+  wait: number;
+  fare: number;
+}
+
+/** Planes by origin, then destination, cheapest first on a quiet day. */
 type Timetable = Map<string, Map<string, Plane[]>>;
 
 const MIN_CONNECTION_MINUTES = 120;
@@ -65,23 +74,59 @@ export function createFlightNetwork(data: FlightNetworkData): FlightSource {
   const airportByCode = new Map(homes.map((a) => [a.code, a]));
   const flightCache = new Map<string, Flight[]>();
   const routeCache = new Map<string, Map<string, string>>();
+  const fareCache = new Map<string, Map<Plane, number>>();
 
   function clockOffset(code: string, date: string): number {
     const { timezone, utcOffset } = entries.get(code)!;
     return timezone ? zoneOffset(timezone, date) : utcOffset * 60;
   }
 
+  /** Remembered, because the same plane out is priced again for everywhere it connects to. */
+  function fareFor(plane: Plane, from: string, to: string, date: string): number {
+    let fares = fareCache.get(date);
+    if (!fares) fareCache.set(date, (fares = new Map()));
+    let fare = fares.get(plane);
+    if (fare === undefined) {
+      fare = fareOn(plane.price, plane.flightNumber, entries.get(from)!, entries.get(to)!, date);
+      fares.set(plane, fare);
+    }
+    return fare;
+  }
+
+  /** The cheapest plane after a change, passing over long waits unless there is nothing sooner. */
+  function nextPlane(from: string, to: string, landed: number, date: string): Connection {
+    const earliest = landed + MIN_CONNECTION_MINUTES;
+    let best: Connection | null = null;
+    let isBestLong = false;
+    for (const plane of planesBetween(timetable, from, to)) {
+      // The date only ever adds to a fare, so once a quiet-day fare is no lower, none of the planes after it can be either
+      if (best && !isBestLong && plane.price >= best.fare) break;
+      const untilDeparture = (((plane.departs - earliest) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+      const wait = MIN_CONNECTION_MINUTES + untilDeparture;
+      const isLong = wait > MAX_COMFORTABLE_WAIT_MINUTES;
+      if (isLong && best && (!isBestLong || plane.price >= best.fare)) continue;
+      // A change can run past midnight, and the plane costs what it does on the day it leaves
+      const daysLater = Math.floor((earliest + untilDeparture) / MINUTES_PER_DAY);
+      const fare = fareFor(plane, from, to, daysLater === 0 ? date : shiftIsoDate(date, daysLater));
+      if (!best || (isBestLong && !isLong) || fare < best.fare) {
+        best = { plane, wait, fare };
+        isBestLong = isLong;
+      }
+    }
+    return best!;
+  }
+
   /** The cheapest way to fly these airports in turn, for each plane that leaves the first. */
   function connect(codes: string[], date: string): Journey[] {
     return planesBetween(timetable, codes[0], codes[1]).map((first) => {
       const journey: Journey = {
-        planes: [first], via: codes.slice(1, -1), price: first.price, minutes: first.minutes, longestWait: 0,
+        planes: [first], via: codes.slice(1, -1), price: fareFor(first, codes[0], codes[1], date), minutes: first.minutes, longestWait: 0,
       };
       let landed = first.departs + first.minutes + clockOffset(codes[1], date) - clockOffset(codes[0], date);
       for (let i = 1; i < codes.length - 1; i++) {
-        const { plane, wait } = nextPlane(planesBetween(timetable, codes[i], codes[i + 1]), landed);
+        const { plane, wait, fare } = nextPlane(codes[i], codes[i + 1], landed, date);
         journey.planes.push(plane);
-        journey.price += plane.price;
+        journey.price += fare;
         journey.minutes += wait + plane.minutes;
         journey.longestWait = Math.max(journey.longestWait, wait);
         landed += wait + plane.minutes + clockOffset(codes[i + 1], date) - clockOffset(codes[i], date);
@@ -91,7 +136,7 @@ export function createFlightNetwork(data: FlightNetworkData): FlightSource {
   }
 
   function findJourneys(from: string, to: string, date: string): Journey[] {
-    const direct = connect([from, to], date);
+    const direct = connect([from, to], date).sort(byPrice);
     if (direct.length > 0) return direct;
     const hubs = [...(timetable.get(from)?.keys() ?? [])].filter((hub) => timetable.get(hub)?.has(to));
     if (hubs.length > 0) {
@@ -249,16 +294,6 @@ function reach(start: string, neighborsOf: (code: string) => Iterable<string>): 
 
 function planesBetween(timetable: Timetable, from: string, to: string): Plane[] {
   return timetable.get(from)?.get(to) ?? [];
-}
-
-/** The cheapest plane after a change, passing over long waits unless there is nothing sooner. */
-function nextPlane(planes: Plane[], landed: number): { plane: Plane; wait: number } {
-  const options = planes.map((plane) => {
-    const earliest = landed + MIN_CONNECTION_MINUTES;
-    const untilDeparture = (((plane.departs - earliest) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-    return { plane, wait: MIN_CONNECTION_MINUTES + untilDeparture };
-  });
-  return options.find(({ wait }) => wait <= MAX_COMFORTABLE_WAIT_MINUTES) ?? options[0];
 }
 
 /** Dijkstra from one airport: which airport comes before each of the others on the way there. */
