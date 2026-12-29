@@ -26,7 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 public class RouteStackClient {
 
-    private static final String BASE_URL = "https://evolvemcp.routestack.ai";
+    private static final String BASE_URL = "https://mcp.routestack.ai";
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
     private static final long DAY_SECONDS = 86_400;
