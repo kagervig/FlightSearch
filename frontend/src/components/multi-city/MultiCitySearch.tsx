@@ -66,6 +66,11 @@ export function MultiCitySearch() {
     resultRef.current?.querySelector<HTMLElement>("[data-result-heading]")?.focus({ preventScroll: true });
   }, [searchCount, behavior]);
 
+  // Leaving the page gives up on the search, so it stops spending
+  useEffect(() => () => {
+    latestRun.current += 1;
+  }, []);
+
   async function runSearch(next: TripSearch) {
     const run = ++latestRun.current;
     const isWanted = () => run === latestRun.current;
@@ -118,7 +123,7 @@ export function MultiCitySearch() {
     <div>
       <main>
         <div className="bg-(--d-ground)">
-          <SiteHeader onBrandClick={handleStartOver} className={cn(WRAP, "pt-4")}>
+          <SiteHeader className={cn(WRAP, "pt-4")}>
             <nav aria-label="CityHopper" className="-mx-3 flex flex-wrap lg:ml-auto">
               <Link href={ROUTE_BUILDER_PATH} className="flex min-h-11 items-center px-3 font-medium hover:underline">
                 Build a trip flight by flight
