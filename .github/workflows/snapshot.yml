@@ -1,0 +1,18 @@
+# Temporary: saves the public flight list so new fares can be tried on it. This branch is deleted afterwards.
+name: Flight snapshot
+on:
+  push:
+    branches: [tmp/live-flight-data]
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          curl -fsS --retry 3 https://cityhopper-production-d643.up.railway.app/api/flights/network -o network.json
+          python3 -c "import json;d=json.load(open('network.json'));print(len(d['flights']),len(d['airports']))"
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add network.json && git commit -m "chore: snapshot flights" && git push
