@@ -29,7 +29,8 @@ public class DatabaseManager {
             "db/004_create_flights.sql",
             "db/005_update_flights.sql",
             "db/006_correct_airport_cities.sql",
-            "db/007_create_api_usage.sql"
+            "db/007_create_api_usage.sql",
+            "db/008_realistic_flights.sql"
     };
 
     public static void initialize() {

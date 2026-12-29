@@ -130,7 +130,9 @@ python3 seed_flights.py "<connection-string>" --apply                 # write it
 python3 -m unittest                                                   # tests
 ```
 
-To undo it, run `pg_restore --clean --if-exists -d "<connection-string>" flights-backup.dump` and restart the backend.
+Production gets the same result from `008_realistic_flights.sql`, which the backend runs once as it starts. It only runs on the exact flights it was made from, and keeps the old ones in `flights_before_realistic_fares`.
+
+To undo the script, run `pg_restore --clean --if-exists -d "<connection-string>" flights-backup.dump` and restart the backend.
 
 `ticket_price` holds the fare for a quiet day. The browser searches the flights, so it adds the surcharge for the day each plane leaves (`frontend/src/lib/dateFares.ts`): season, weekday, holidays and a small daily variation, up to 1.9 times the quiet-day fare. The backend always returns quiet-day fares.
 
