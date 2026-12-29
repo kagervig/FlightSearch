@@ -1,0 +1,58 @@
+/* The site's colors by day and by night, its type, and the route builder's motion. */
+
+.site {
+  --d-ground: #8fdfd3;
+  --d-ink: #0b2e36;
+  --d-soft: #2b545b;
+  --d-panel: #ffffff;
+  --d-line: #b9d3d0;
+  --d-action: #c8321f;
+  --d-on-action: #ffffff;
+  --d-mark: #ffd9cf;
+  --d-good: #146c43;
+  --d-on-good: #ffffff;
+  --d-bad: #b3261e;
+  --d-on-bad: #ffffff;
+  --d-second: #c27800;
+  --d-best: var(--d-action);
+}
+[data-night="true"] .site {
+  --d-ground: #0b2e36;
+  --d-ink: #e6f8f4;
+  --d-soft: #a5c9c6;
+  --d-panel: #123f49;
+  --d-line: #2f606a;
+  --d-action: #ff927d;
+  --d-on-action: #2a0a04;
+  --d-mark: #5b2f2c;
+  --d-good: #7fe0ae;
+  --d-on-good: #06291a;
+  --d-bad: #ff9d90;
+  --d-on-bad: #2a0a04;
+  --d-second: #ffc766;
+}
+
+.site {
+  background: var(--d-panel);
+  color: var(--d-ink);
+  font-family: var(--d-body), system-ui, sans-serif;
+}
+.display-type {
+  font-family: var(--d-display), system-ui, sans-serif;
+}
+.site :focus-visible {
+  outline: 3px solid var(--d-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-step {
+    animation: route-step-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes route-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
