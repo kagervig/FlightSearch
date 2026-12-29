@@ -13,6 +13,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { listAirports } from "@/lib/airports";
 import { placeOf, sharingCity } from "@/lib/citySearch";
 import type { SortBy } from "@/lib/flights";
+import { MULTI_CITY_INTRO } from "@/lib/introductions";
 import { ROUTE_BUILDER_PATH } from "@/lib/paths";
 import { DEFAULT_NIGHTS, listOrders } from "@/lib/trips";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,7 @@ export function MultiCitySearch() {
             className={cn(WRAP, "pt-4 pb-10 outline-none")}
           >
             <h1 className="display-type text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.1] font-bold text-balance">
-              Pick your cities. We’ll find the best order.
+              {MULTI_CITY_INTRO.title}
             </h1>
 
             <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_auto]">

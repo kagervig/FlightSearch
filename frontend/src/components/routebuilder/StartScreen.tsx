@@ -11,6 +11,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { cityOf } from "@/lib/airports";
 import { formatMoney } from "@/lib/currency";
 import { formatDay } from "@/lib/dates";
+import { ROUTE_BUILDER_INTRO } from "@/lib/introductions";
 import { MULTI_CITY_PATH } from "@/lib/paths";
 import { buildRoute, type RoutePlan } from "@/lib/routePlan";
 import { currentPlan } from "@/lib/tripFlows";
@@ -73,7 +74,7 @@ export function StartScreen({ session, mainRef }: { session: RouteSession; mainR
             </ul>
           )}
           <h1 className="display-type mt-6 text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.1] font-bold text-balance">
-            Build a trip from the cheapest flights
+            {ROUTE_BUILDER_INTRO.title}
           </h1>
           <div className="mt-6 max-w-60">
             <DateInput label="Leaving" value={startDate} onChange={setStartDate} />
