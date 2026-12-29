@@ -3,7 +3,9 @@
 /** The cheapest flights onward, one per city, as a single list or by region. */
 
 import { useMemo } from "react";
+import { LiveStatus } from "@/components/live/LiveStatus";
 import { SECONDARY } from "@/components/shared/buttonStyles";
+import { useLiveExplore } from "@/hooks/useLiveFares";
 import { cityOf } from "@/lib/airports";
 import type { Flight } from "@/lib/flights";
 import { groupByRegion, LIST_SIZE, onwardOptions, type RegionGroup } from "@/lib/routePlan";
@@ -48,8 +50,10 @@ function RegionSection({ group, origin, isOpen, onOpen, renderFlight }: RegionSe
 export function CityFlights({ session }: { session: RouteSession }) {
   const { plan, route, settings, fareLeft, openRegions, openRegion, setPending, setSettings } = session;
   const { haul, sortBy, isGrouped } = settings;
-  const flights = useMemo(() => onwardOptions(plan, haul, sortBy), [plan, haul, sortBy]);
-  const groups = useMemo(() => (isGrouped ? groupByRegion(plan, haul, sortBy) : []), [plan, haul, sortBy, isGrouped]);
+  const explore = useLiveExplore(route.origin, route.leaveDate);
+  // The route is included because a live price can move the date without changing the plan
+  const flights = useMemo(() => onwardOptions(plan, haul, sortBy), [plan, haul, sortBy, route]); // eslint-disable-line react-hooks/exhaustive-deps
+  const groups = useMemo(() => (isGrouped ? groupByRegion(plan, haul, sortBy) : []), [plan, haul, sortBy, isGrouped, route]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const renderFlight = (flight: Flight) => (
     <FlightChoice
@@ -62,6 +66,7 @@ export function CityFlights({ session }: { session: RouteSession }) {
     />
   );
 
+  if (explore.isLoading || explore.error) return <LiveStatus search={explore} />;
   if (flights.length === 0) {
     return <p className="text-lg">No flights of that length from {cityOf(route.origin)}. Try “Any length”.</p>;
   }

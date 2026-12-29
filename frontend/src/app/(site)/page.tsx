@@ -1,16 +1,16 @@
-/** The home page: multi-city search. */
+/** The home page: the four tools, each shown at work. */
 
 import type { Metadata } from "next";
-import { MultiCitySearch } from "@/components/multi-city/MultiCitySearch";
+import { HomePage } from "@/components/home/HomePage";
 import { FlightNetworkGate } from "@/components/site/FlightNetworkGate";
-import { MULTI_CITY_INTRO } from "@/lib/introductions";
+import { HOME_INTRO } from "@/lib/introductions";
 
-export const metadata: Metadata = { title: "Find the best order for your cities | CityHopper" };
+export const metadata: Metadata = { title: "CityHopper | Long weekends, budget adventures and multi-city trips" };
 
-export default function MultiCityPage() {
+export default function Home() {
   return (
-    <FlightNetworkGate intro={MULTI_CITY_INTRO}>
-      <MultiCitySearch />
+    <FlightNetworkGate intro={HOME_INTRO} hasLivePrices={false}>
+      <HomePage />
     </FlightNetworkGate>
   );
 }

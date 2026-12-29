@@ -13,6 +13,7 @@ import { RouteSketch } from "@/components/shared/RouteSketch";
 import { cityOf } from "@/lib/airports";
 import { formatMoney } from "@/lib/currency";
 import type { SortBy } from "@/lib/flights";
+import { getFlightSource } from "@/lib/flightSource";
 import { MAX_STOPS, searchTrips, toTripText, type Stop, type Trip } from "@/lib/trips";
 import { cn, formatDuration } from "@/lib/utils";
 import { AddCity } from "./AddCity";
@@ -56,7 +57,9 @@ function marksFor(orders: Trip[]): BarMark[] {
 }
 
 /** States the saving against the order the user typed, including when there is none. */
-function describeSaving(best: Trip, orders: Trip[], sortBy: SortBy): string {
+function describeSaving(best: Trip, orders: Trip[], stops: Stop[], sortBy: SortBy): string {
+  // An order is missing when live prices are on and nobody flies part of it
+  if (orders[0].id !== stops.map((s) => s.code).join("-")) return "The order you added them in has a leg with no live flights.";
   if (orders.length === 1) return "One city has only one order. Add another to give us something to compare.";
   const measure = (t: Trip) => (sortBy === "price" ? t.price : t.minutes);
   const saving = measure(orders[0]) - measure(best);
@@ -70,6 +73,8 @@ function describeSaving(best: Trip, orders: Trip[], sortBy: SortBy): string {
 
 export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderCheckProps) {
   const { home, stops, date, sortBy } = search;
+  // Suggesting another city would take dozens of paid searches
+  const isLive = getFlightSource().live !== undefined;
   const isByPrice = sortBy === "price";
   const measure = (t: Trip) => (isByPrice ? t.price : t.minutes);
   const formatValue = isByPrice ? formatMoney : formatDuration;
@@ -93,7 +98,7 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
     detail = overBest === 0 ? "This is the best route" : `${formatValue(overBest)} more than the best route`;
   } else if (isDone) {
     status = `${isByPrice ? "Cheapest" : "Quickest"} of ${orders.length} route ${orders.length === 1 ? "option" : "options"}`;
-    detail = describeSaving(best, orders, sortBy);
+    detail = describeSaving(best, orders, stops, sortBy);
   }
 
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -163,7 +168,7 @@ export function OrderCheck({ search, isOutdated, onAddCity, onUpdate }: OrderChe
 
       {isDone && (
         <div className={cn(WRAP, "py-12")}>
-          {stops.length < MAX_STOPS && <AddCity search={search} disabled={isOutdated} onAdd={onAddCity} />}
+          {stops.length < MAX_STOPS && !isLive && <AddCity search={search} disabled={isOutdated} onAdd={onAddCity} />}
           <h3 className="display-type mb-2 text-3xl font-bold">Your flights</h3>
           <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <FlightList trip={best} />

@@ -3,6 +3,7 @@
 /** Asked straight after a city is picked, because the answer sets the date of every later search. */
 
 import { useState } from "react";
+import { LiveStatus } from "@/components/live/LiveStatus";
 import { Poster } from "@/components/posters/Poster";
 import { PRIMARY, SECONDARY, TEXT_BUTTON } from "@/components/shared/buttonStyles";
 import { FlightFacts } from "@/components/shared/FlightFacts";
@@ -131,6 +132,7 @@ export function StayStep({ session, pending }: { session: RouteSession; pending:
             Pick a different city
           </button>
         </div>
+        <div className="mt-6"><LiveStatus search={session.liveSearch} /></div>
         {flight ? (
           <FlightThere flight={flight} onSwap={(variant) => setPending({ ...pending, variant })} />
         ) : (

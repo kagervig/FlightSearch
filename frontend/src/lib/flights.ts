@@ -1,6 +1,6 @@
 /** Finds the flights on a route and puts one into words. */
 
-import { cityOf } from "./airports";
+import { cityOf, isKnownPlace } from "./airports";
 import { formatMoney } from "./currency";
 import { formatDay } from "./dates";
 import { getFlightSource, type Flight } from "./flightSource";
@@ -35,10 +35,21 @@ export function comparing(sortBy: SortBy): (a: { price: number; minutes: number 
     : (a, b) => a.minutes - b.minutes || a.price - b.price;
 }
 
+export function stopsOn({ via, stopCount = 0 }: Flight): number {
+  return via?.length ?? stopCount;
+}
+
+export function countStops(flight: Flight): string {
+  const count = stopsOn(flight);
+  if (count === 0) return "Direct";
+  return `${count} ${count === 1 ? "stop" : "stops"}`;
+}
+
 export function describeStops(flight: Flight): string {
-  if (!flight.via) return "Direct";
-  const cities = flight.via.map(cityOf).join(" and ");
-  return flight.via.length === 1 ? `1 stop in ${cities}` : `${flight.via.length} stops in ${cities}`;
+  if (!flight.via) return countStops(flight);
+  // Live flights can change planes at airports that aren't among the stored ones
+  const cities = flight.via.map((code) => (isKnownPlace(code) ? cityOf(code) : code)).join(" and ");
+  return `${countStops(flight)} in ${cities}`;
 }
 
 export function describeDayShift({ dayShift }: Flight): string {
@@ -52,6 +63,6 @@ export function describeFlight(flight: Flight): string {
   return (
     `${formatDay(flight.date, { weekday: "short" })}  ${flight.fromName} (${flight.from}) ${flight.departureTime} to ` +
     `${flight.toName} (${flight.to}) ${flight.arriveTime}${shift && ` ${shift}`}, ${flight.airline} ${flight.flightNumber}, ` +
-    `${formatDuration(flight.minutes)}, ${describeStops(flight)}, ${formatMoney(flight.price)}`
+    `${formatDuration(flight.minutes)}, ${describeStops(flight)}, ${formatMoney(flight.price)}${flight.isStored ? " (not a live price)" : ""}`
   );
 }

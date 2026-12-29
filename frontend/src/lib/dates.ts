@@ -13,6 +13,14 @@ export function todayIso(): string {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 }
 
+const FRIDAY = 5;
+
+/** The Friday after this day. On a Friday that is next week's, because the day's flights may have left. */
+export function nextFriday(isoDate: string): string {
+  const weekday = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
+  return shiftIsoDate(isoDate, ((FRIDAY - weekday + 6) % 7) + 1);
+}
+
 export function formatDay(isoDate: string, options: Intl.DateTimeFormatOptions = {}): string {
   return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-GB", {
     day: "numeric",

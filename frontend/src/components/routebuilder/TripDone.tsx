@@ -57,6 +57,7 @@ export function TripDone({ session }: { session: RouteSession }) {
           {route.nights} {route.nights === 1 ? "night" : "nights"}{cities.length === 1 && ` in ${cities[0]}`},{" "}
           {isLoop ? `finishing back home in ${placeOf(finish)}` : `finishing in ${placeOf(finish)}`}.
           {plan.stops.some((s) => s.arriveBy === "overland") && " Overland travel isn’t in the price."}
+          {session.liveSearch.isLoading ? " Checking live prices…" : session.hasStoredPrices && " Some of these prices aren’t live."}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <BookNow />

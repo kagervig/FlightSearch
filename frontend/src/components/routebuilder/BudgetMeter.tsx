@@ -40,8 +40,11 @@ export function BudgetMeter({ session }: { session: RouteSession }) {
       </div>
     );
   }
-  const isAway = plan.stops.length > 0 && plan.ending.kind === "open";
-  const fareHome = isAway ? flightsBetween(route.origin, plan.home, route.leaveDate)[0].price : 0;
+  const canFlyHome = plan.stops.length > 0 && plan.ending.kind === "open";
+  const flightHome = canFlyHome ? flightsBetween(route.origin, plan.home, route.leaveDate)[0] : undefined;
+  // Left out until it has a live price, when those are on
+  const isAway = flightHome !== undefined && !flightHome.isStored;
+  const fareHome = isAway ? flightHome.price : 0;
 
   const leftOnceHome = fareLeft - fareHome;
   const isOver = leftOnceHome < 0;
