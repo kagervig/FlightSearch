@@ -36,7 +36,7 @@ public class Server {
     // This is efficient because we don't reload data for every request
     private static FlightGraph flightNetwork; // Graph structure: airports connected by flights
     private static AirportStore airportStore; // Provides airport lookup by code
-    private static FlightNetwork flightNetworkData; // Every flight in the form the browser searches
+    private static byte[] flightNetworkJson; // Every flight in the form the browser searches, ready to send
     private static HashMap<String, ArrayList<Flight>> flightIndex; // Flights indexed by route (e.g., "JFKLAX")
 
     // RateLimiter(maxRequests, windowMillis): multicity search is expensive, so 1 req/2 s per IP;
@@ -171,7 +171,7 @@ public class Server {
         HashMap<String, Flight> flightList = flightStore.readFlights();
 
         flightIndex = FlightGenerator.flightMapper(flightList);
-        flightNetworkData = FlightNetwork.from(flightList.values());
+        flightNetworkJson = FlightNetwork.from(flightList.values()).toJson();
 
         FlightGraph.addFlightEdges(flightNetwork, flightIndex);
 
@@ -181,7 +181,7 @@ public class Server {
     private static void getFlightNetwork(Context ctx) {
         // The flights only change when the server restarts and loads the database again
         ctx.header("Cache-Control", "public, max-age=3600");
-        ctx.json(flightNetworkData);
+        ctx.contentType("application/json").result(flightNetworkJson);
     }
 
     private static void searchRoutes(Context ctx){
