@@ -14,6 +14,7 @@ import java.util.Set;
 
 import com.kristian.flightsearch.datagenerator.FlightGenerator;
 import com.kristian.flightsearch.db.AirportStore;
+import com.kristian.flightsearch.db.ApiUsageStore;
 import com.kristian.flightsearch.db.DatabaseManager;
 import com.kristian.flightsearch.db.FlightStore;
 import com.kristian.flightsearch.db.RouteStore;
@@ -25,6 +26,7 @@ import com.kristian.flightsearch.models.Flight;
 import com.kristian.flightsearch.models.FlightResult;
 import com.kristian.flightsearch.models.Route;
 import com.kristian.flightsearch.multicitysearch.MultiCitySearch;
+import com.kristian.flightsearch.routestack.RouteStackClient;
 
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -36,7 +38,7 @@ public class Server {
     // This is efficient because we don't reload data for every request
     private static FlightGraph flightNetwork; // Graph structure: airports connected by flights
     private static AirportStore airportStore; // Provides airport lookup by code
-    private static FlightNetwork flightNetworkData; // Every flight in the form the browser searches
+    private static byte[] flightNetworkJson; // Every flight in the form the browser searches, ready to send
     private static HashMap<String, ArrayList<Flight>> flightIndex; // Flights indexed by route (e.g., "JFKLAX")
 
     // RateLimiter(maxRequests, windowMillis): multicity search is expensive, so 1 req/2 s per IP;
@@ -45,7 +47,14 @@ public class Server {
     private static final RateLimiter MULTICITY_LIMITER = new RateLimiter(1, 2_000);
     private static final RateLimiter AIRPORT_SEARCH_LIMITER = new RateLimiter(1, 1_000);
     private static final RateLimiter NETWORK_LIMITER = new RateLimiter(10, 60_000);
+    // A five-city trip can need 20 requests, and browsers send a check ahead of each
+    private static final RateLimiter LIVE_LIMITER = new RateLimiter(120, 60_000);
     private static final RateLimiter DEFAULT_LIMITER = new RateLimiter(3, 60_000);
+
+    // One search costs one token. Matches the RouteStack plan, so raise the variable if the plan changes.
+    private static final int ROUTESTACK_MONTHLY_TOKENS =
+            Integer.parseInt(System.getenv().getOrDefault("ROUTESTACK_MONTHLY_TOKENS", "1000"));
+    private static LivePrices livePrices; // Paid flight searches, behind a passphrase
 
     public static void main(String[] args) {
         // Step 1: Load all flight data before starting the server
@@ -86,6 +95,8 @@ public class Server {
                 limiter = AIRPORT_SEARCH_LIMITER;
             } else if (ctx.path().equals("/api/flights/network")) {
                 limiter = NETWORK_LIMITER;
+            } else if (ctx.path().startsWith("/api/live/")) {
+                limiter = LIVE_LIMITER;
             } else {
                 limiter = DEFAULT_LIMITER;
             }
@@ -111,6 +122,10 @@ public class Server {
 
         // Every airport and flight at once, for screens that compare trips in the browser
         app.get("/api/flights/network", Server::getFlightNetwork);
+
+        // Live prices from RouteStack, for whoever has the passphrase
+        app.get("/api/live/usage", livePrices::getUsage);
+        app.post("/api/live/flights", livePrices::priceFlights);
 
         // Find cheapest route using Dijkstra's algorithm
         // Example: /api/routes/cheapest?from=JFK
@@ -156,6 +171,9 @@ public class Server {
         DatabaseManager.initialize();
 
         airportStore = new AirportStore(DatabaseManager.getDataSource());
+        livePrices = new LivePrices(airportStore,
+                new ApiUsageStore(DatabaseManager.getDataSource(), "routestack", ROUTESTACK_MONTHLY_TOKENS),
+                new RouteStackClient(System.getenv("ROUTESTACK_API_KEY"), System.getenv("ROUTESTACK_API_SECRET")));
 
         if (!DatabaseManager.areNewTablesPopulated()) {
             System.out
@@ -171,7 +189,7 @@ public class Server {
         HashMap<String, Flight> flightList = flightStore.readFlights();
 
         flightIndex = FlightGenerator.flightMapper(flightList);
-        flightNetworkData = FlightNetwork.from(flightList.values());
+        flightNetworkJson = FlightNetwork.from(flightList.values()).toJson();
 
         FlightGraph.addFlightEdges(flightNetwork, flightIndex);
 
@@ -181,7 +199,7 @@ public class Server {
     private static void getFlightNetwork(Context ctx) {
         // The flights only change when the server restarts and loads the database again
         ctx.header("Cache-Control", "public, max-age=3600");
-        ctx.json(flightNetworkData);
+        ctx.contentType("application/json").result(flightNetworkJson);
     }
 
     private static void searchRoutes(Context ctx){
