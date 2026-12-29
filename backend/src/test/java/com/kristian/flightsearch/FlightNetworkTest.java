@@ -7,6 +7,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kristian.flightsearch.models.Airport;
 import com.kristian.flightsearch.models.Flight;
 
@@ -49,5 +51,14 @@ class FlightNetworkTest {
     void shouldUseTheAirlineCodeWhenTheNameIsMissing() {
         FlightNetwork network = FlightNetwork.from(List.of(flight(GATWICK, FIUMICINO, "U21299", null)));
         assertEquals(List.of("U2"), network.airlines());
+    }
+
+    @Test
+    void shouldWriteTheListsTheBrowserReads() throws Exception {
+        byte[] json = FlightNetwork.from(List.of(flight(GATWICK, FIUMICINO, "U21299", "easyJet"))).toJson();
+        JsonNode network = new ObjectMapper().readTree(json);
+        assertEquals("FCO", network.at("/airports/1/code").asText());
+        assertEquals("easyJet", network.at("/airlines/0").asText());
+        assertEquals("U21299", network.at("/flights/0/3").asText());
     }
 }
