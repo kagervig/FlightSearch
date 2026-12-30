@@ -80,7 +80,7 @@ export function HomePage() {
       icon: Route,
       action: "Find the best order",
       href: MULTI_CITY_PATH,
-      example: `For example, ${listCities(best)} for ${formatMoney(best.price)}, the cheapest of ${orders.length} orders.`,
+      example: `For example, ${listCities(best)} for ${formatMoney(best.price)}, the cheapest of ${orders.length} routes.`,
       picture: (clock) => <OrderPicture trips={orders} clock={clock} />,
     },
   ];
