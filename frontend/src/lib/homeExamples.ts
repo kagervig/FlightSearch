@@ -9,9 +9,10 @@ export const WEEKEND_NIGHTS = 2;
 const WEEKENDS_SHOWN = 5;
 const REGIONS_SHOWN = 4;
 const BUDGET_CITIES = 4;
-const CITIES_TO_ORDER = 3;
-// The fourth is for a traveller who lives in one of the others
-const ORDER_CITIES = ["FCO", "ATH", "LIS", "BUD"];
+const CITIES_TO_ORDER = 5;
+// Far enough apart to need a globe, but close enough to all face the same way.
+// The last two stand in for the traveller's own city, or one with no flights
+const ORDER_CITIES = ["JFK", "GIG", "LIS", "DXB", "CPT", "FCO", "KEF"];
 
 export function weekendExample(home: string, friday: string): WeekendOption[] {
   return weekendOptions(home, friday, WEEKEND_NIGHTS, "short", "price").slice(0, WEEKENDS_SHOWN);
@@ -51,7 +52,7 @@ export function inspireExample(home: string, date: string, pictured: ReadonlySet
     .slice(0, REGIONS_SHOWN);
 }
 
-/** Every order of three cities. */
+/** Every order of five cities. */
 export function orderExample(home: string, date: string): Trip[] {
   const stops = ORDER_CITIES.filter((code) => isKnownPlace(code) && cityOf(code) !== cityOf(home))
     .slice(0, CITIES_TO_ORDER)

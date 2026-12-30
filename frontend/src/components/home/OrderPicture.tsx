@@ -1,13 +1,15 @@
-/** Every order of the same cities is priced in turn, ending on the cheapest. */
+/** Every order of the same cities is checked in turn on a globe, ending on the cheapest. */
 
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { cityOf } from "@/lib/airports";
 import { formatMoney } from "@/lib/currency";
 import type { Trip } from "@/lib/trips";
-import { cn } from "@/lib/utils";
+import { ScanGlobe } from "./ScanGlobe";
 
-const ORDER_MS = 550;
-const REST_MS = 1900;
+const ORDER_MS = 45;
+const REST_MS = 2600;
+/** Orders still fading out behind the one being checked. */
+const TRAIL = 5;
 
 export const orderLength = (trips: Trip[]) => trips.length * ORDER_MS + REST_MS;
 
@@ -16,25 +18,27 @@ export const listCities = (trip: Trip) => trip.stops.map((s) => cityOf(s.code)).
 export const cheapestOf = (trips: Trip[]) => trips.reduce((best, trip) => (trip.price < best.price ? trip : best));
 
 export const OrderPicture = memo(function OrderPicture({ trips, clock }: { trips: Trip[]; clock: number }) {
-  const checked = Math.floor(clock / ORDER_MS);
-  const isDone = checked >= trips.length;
-  const shown = isDone ? cheapestOf(trips) : trips[checked];
-  const dearest = Math.max(...trips.map((t) => t.price));
+  const cheapestSoFar = useMemo(() => {
+    const cheapest: Trip[] = [];
+    trips.forEach((trip, i) => cheapest.push(i > 0 && cheapest[i - 1].price <= trip.price ? cheapest[i - 1] : trip));
+    return cheapest;
+  }, [trips]);
+  const checked = Math.min(trips.length, Math.floor(clock / ORDER_MS) + 1);
+  const isDone = clock >= trips.length * ORDER_MS;
+  const best = cheapestSoFar[checked - 1];
+  const checking = useMemo(
+    () => (isDone ? [] : trips.slice(Math.max(0, checked - TRAIL), checked).map((t) => t.codes)),
+    [trips, checked, isDone]
+  );
+
   return (
-    <div className="flex h-52 flex-col border-b-2 border-(--d-ink) px-6 pt-5">
-      <p className="flex items-baseline justify-between gap-3 font-semibold">
-        <span className="min-w-0 truncate">{isDone && "Best: "}{listCities(shown)}</span>
-        <span className="display-type text-[1.7rem] leading-none font-bold tabular-nums">{formatMoney(shown.price)}</span>
+    // The picture keeps its colors at night, so its labels do too
+    <div className="flex min-h-52 flex-1 flex-col bg-[#0b2e36] pt-4 text-white">
+      <p className="flex items-baseline justify-between gap-3 px-6 font-semibold">
+        <span className="min-w-0 text-[clamp(13px,3.6cqw,17px)] whitespace-nowrap tabular-nums">{isDone ? `Cheapest of ${trips.length} orders` : `Checking ${checked} of ${trips.length} orders`}</span>
+        <span className="display-type text-[1.7rem] leading-none font-bold tabular-nums">{formatMoney(best.price)}</span>
       </p>
-      <div className="mt-3 flex flex-1 items-end gap-1.5">
-        {trips.map((trip, i) => (
-          <span
-            key={trip.id}
-            className={cn("flex-1 rounded-t-md", trip === shown ? "bg-(--d-action)" : i < checked ? "bg-(--d-ink)" : "bg-(--d-line)")}
-            style={{ height: `${(trip.price / dearest) * 100}%` }}
-          />
-        ))}
-      </div>
+      <ScanGlobe best={best.codes} checking={checking} turned={checked / trips.length} isDone={isDone} className="min-h-0 flex-1 overflow-hidden" />
     </div>
   );
 });

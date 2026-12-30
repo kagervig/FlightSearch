@@ -16,7 +16,7 @@ export const InspirePicture = memo(function InspirePicture({ flights, clock }: {
   const open = Math.floor(clock / OPEN_MS);
   const isSettled = open >= flights.length;
   return (
-    <ul className="flex h-52">
+    <ul className="flex min-h-52 flex-1">
       {flights.map(({ to, price }, i) => (
         <li
           key={to}
