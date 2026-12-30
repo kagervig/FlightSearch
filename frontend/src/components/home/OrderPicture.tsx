@@ -35,7 +35,7 @@ export const OrderPicture = memo(function OrderPicture({ trips, clock }: { trips
     // The picture keeps its colors at night, so its labels do too
     <div className="flex min-h-52 flex-1 flex-col bg-[#0b2e36] pt-4 text-white">
       <p className="flex items-baseline justify-between gap-3 px-6 font-semibold">
-        <span className="min-w-0 text-[clamp(13px,3.6cqw,17px)] whitespace-nowrap tabular-nums">{isDone ? `Cheapest of ${trips.length} orders` : `Checking ${checked} of ${trips.length} orders`}</span>
+        <span className="min-w-0 text-[clamp(13px,3.6cqw,17px)] whitespace-nowrap tabular-nums">{isDone ? `Cheapest of ${trips.length} routes` : `Checking ${checked} of ${trips.length} routes`}</span>
         <span className="display-type text-[1.7rem] leading-none font-bold tabular-nums">{formatMoney(best.price)}</span>
       </p>
       <ScanGlobe best={best.codes} checking={checking} turned={checked / trips.length} isDone={isDone} className="min-h-0 flex-1 overflow-hidden" />
