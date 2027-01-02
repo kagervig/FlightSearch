@@ -28,6 +28,7 @@ public class LivePrices {
     static final int MAX_LEGS = 10;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    private final RateLimiter wrongGuesses = new RateLimiter(10, 10 * 60_000);
     private final AirportStore airports;
     private final ApiUsageStore usage;
     private final RouteStackClient client;
@@ -112,7 +113,14 @@ public class LivePrices {
     }
 
     private boolean checkAccess(Context ctx) {
-        if (!LiveAccess.isAllowed(ctx.header(LiveAccess.HEADER))) {
+        String given = ctx.header(LiveAccess.HEADER);
+        String visitor = Server.clientIp(ctx);
+        if (wrongGuesses.isExhausted(visitor)) {
+            ctx.status(429).json(Map.of("message", "Too many wrong passwords. Try again in 10 minutes"));
+            return false;
+        }
+        if (!LiveAccess.isAllowed(given)) {
+            if (given != null && !given.isEmpty()) wrongGuesses.isAllowed(visitor);
             ctx.status(401).json(Map.of("message", "Wrong passphrase for live prices"));
             return false;
         }

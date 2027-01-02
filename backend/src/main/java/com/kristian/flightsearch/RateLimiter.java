@@ -42,4 +42,15 @@ public class RateLimiter {
 
         return allowed[0];
     }
+
+    /** Returns true if the key has used up its limit. Doesn't count as a request. */
+    public boolean isExhausted(String key) {
+        long cutoff = System.currentTimeMillis() - windowMillis;
+        boolean[] exhausted = {false};
+        requestTimes.computeIfPresent(key, (k, times) -> {
+            exhausted[0] = times.stream().filter(time -> time >= cutoff).count() >= maxRequests;
+            return times;
+        });
+        return exhausted[0];
+    }
 }

@@ -2,6 +2,7 @@
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { LIVE_HEADER } from "./liveData";
+import { isBlocked, recordWrongGuess } from "./wrongGuesses";
 
 /** Refuses everything when no password is set, so a missing setting can't open up paid searches. */
 export function isPassphraseValid(given: string | null, expected: string | undefined): boolean {
@@ -12,7 +13,14 @@ export function isPassphraseValid(given: string | null, expected: string | undef
 
 /** The error to answer with, or the SerpAPI key when the request may use it. */
 export function checkLiveAccess(headers: Headers): { apiKey: string } | { error: Response } {
-  if (!isPassphraseValid(headers.get(LIVE_HEADER), process.env.LIVE_DATA_PASSPHRASE)) {
+  const given = headers.get(LIVE_HEADER);
+  // Vercel sets this to the visitor's address and replaces any value they send
+  const visitor = headers.get("x-real-ip") ?? "unknown";
+  if (isBlocked(visitor)) {
+    return { error: Response.json({ message: "Too many wrong passwords. Try again in 10 minutes" }, { status: 429 }) };
+  }
+  if (!isPassphraseValid(given, process.env.LIVE_DATA_PASSPHRASE)) {
+    if (given) recordWrongGuess(visitor);
     return { error: Response.json({ message: "Wrong password for live prices" }, { status: 401 }) };
   }
   const apiKey = process.env.SERPAPI_KEY;

@@ -78,15 +78,8 @@ public class Server {
 
         // Reject requests that exceed the per-IP rate limit before they reach any
         // handler.
-        // Render sits behind a load balancer, so the real client IP is in
-        // X-Forwarded-For.
         app.before(ctx -> {
-            String ip = ctx.header("X-Forwarded-For");
-            if (ip != null && !ip.isBlank()) {
-                ip = ip.split(",")[0].trim();
-            } else {
-                ip = ctx.ip();
-            }
+            String ip = clientIp(ctx);
 
             RateLimiter limiter;
             if (ctx.path().equals("/api/flights/multicity")) {
@@ -158,6 +151,14 @@ public class Server {
         // System.out.println("  GET /api/routes/cheapest?from=XXX");
         // System.out.println("  GET /api/flights/multicity?from=XXX&destinations=YYY,ZZZ");
         // System.out.println("  GET /api/airports/search?city=XXX");
+    }
+
+    /**
+     * The visitor's address. The app sits behind a load balancer, which puts it in X-Forwarded-For.
+     */
+    static String clientIp(Context ctx) {
+        String ip = ctx.header("X-Forwarded-For");
+        return ip != null && !ip.isBlank() ? ip.split(",")[0].trim() : ctx.ip();
     }
 
     /**
